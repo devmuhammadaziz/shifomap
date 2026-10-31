@@ -110,6 +110,8 @@ export const app = new Elysia()
   .use(
     cors({
       origin: [
+        "https://shifoyol.uz",
+        "https://www.shifoyol.uz",
         "https://clinic.shifoyol.uz",
         "https://console.shifoyol.uz",
         "http://localhost:3000",
