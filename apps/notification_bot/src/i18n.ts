@@ -16,6 +16,9 @@ export const copy = {
     clinicWord: "Klinika",
     planWord: "Tarif",
     doctorWord: "Shifokor",
+    alreadyConnected:
+      "⚠️ Bu Telegram hisobi allaqachon ulangan.\n\nAgar bu xato bo'lsa, biz bilan bog'laning.",
+    contactBtn: "@shifoyol_admin",
     badCode:
       "⚠️ Ushbu kod eskirgan yoki noto'g'ri.\n\nKabinet → Sozlamalar → Telegram bo'limidan yangi havola oling.",
     needCode:
@@ -53,6 +56,9 @@ export const copy = {
     clinicWord: "Клиника",
     planWord: "Тариф",
     doctorWord: "Врач",
+    alreadyConnected:
+      "⚠️ Этот Telegram уже подключён к другому аккаунту.\n\nЕсли это ошибка, свяжитесь с нами.",
+    contactBtn: "@shifoyol_admin",
     badCode:
       "⚠️ Код устарел или неверный.\n\nВозьмите новую ссылку: кабинет → Настройки → Telegram.",
     needCode:

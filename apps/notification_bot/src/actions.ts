@@ -1,6 +1,14 @@
 import { ObjectId } from "mongodb"
 import { getDb } from "./mongo.js"
-import { upsertNotifyUser, type NotifyRole } from "./users.js"
+import { deactivateNotifyChat, upsertNotifyUser, type NotifyRole } from "./users.js"
+
+const SUPPORT_URL = "https://t.me/shifoyol_admin"
+
+export type LinkResult =
+  | { status: "linked"; fullName: string; lang: "uz" | "ru"; role: NotifyRole }
+  | { status: "taken"; lang: "uz" | "ru" }
+
+export { SUPPORT_URL }
 
 export type ActorHit = {
   clinicId: ObjectId
@@ -46,7 +54,37 @@ export async function findActorByChat(chatId: number): Promise<ActorHit | null> 
   }
 }
 
-export async function linkByCode(code: string, chatId: number, username: string | null) {
+async function chatUsedBySomeoneElse(
+  chatId: number,
+  self: { role: NotifyRole; actorId: ObjectId }
+): Promise<boolean> {
+  const db = getDb()
+  const doctorClinic = await db.collection("clinics").findOne({
+    deletedAt: null,
+    "doctors.telegramChatId": chatId,
+  })
+  const doctor = doctorClinic?.doctors?.find(
+    (d: { _id: ObjectId; telegramChatId?: number }) => d.telegramChatId === chatId
+  )
+  if (doctor) return !(self.role === "doctor" && String(doctor._id) === String(self.actorId))
+
+  const ownerClinic = await db.collection("clinics").findOne({
+    deletedAt: null,
+    "owners.telegramChatId": chatId,
+  })
+  const owner = ownerClinic?.owners?.find(
+    (o: { _id: ObjectId; telegramChatId?: number; removedAt?: Date | null }) =>
+      o.telegramChatId === chatId && !o.removedAt
+  )
+  if (owner) return !(self.role === "owner" && String(owner._id) === String(self.actorId))
+  return false
+}
+
+export async function linkByCode(
+  code: string,
+  chatId: number,
+  username: string | null
+): Promise<LinkResult | null> {
   const now = new Date()
   const clinic = await getDb().collection("clinics").findOne({
     deletedAt: null,
@@ -59,6 +97,11 @@ export async function linkByCode(code: string, chatId: number, username: string 
       d.telegramLinkCode === code && d.telegramLinkExpiresAt && new Date(d.telegramLinkExpiresAt) > now
   )
   if (!doctor) return null
+  const lang = doctor.notifyLang === "ru" ? ("ru" as const) : ("uz" as const)
+  if (await chatUsedBySomeoneElse(chatId, { role: "doctor", actorId: doctor._id })) {
+    return { status: "taken", lang }
+  }
+  const previousChat = typeof doctor.telegramChatId === "number" ? doctor.telegramChatId : null
 
   await getDb().collection("clinics").updateOne(
     { _id: clinic._id, "doctors._id": doctor._id },
@@ -73,7 +116,7 @@ export async function linkByCode(code: string, chatId: number, username: string 
       },
     }
   )
-  const lang = doctor.notifyLang === "ru" ? ("ru" as const) : ("uz" as const)
+  if (previousChat && previousChat !== chatId) await deactivateNotifyChat(previousChat)
   await upsertNotifyUser({
     chatId,
     username,
@@ -85,13 +128,18 @@ export async function linkByCode(code: string, chatId: number, username: string 
     clinicName: String(clinic.clinicDisplayName ?? ""),
   })
   return {
+    status: "linked",
     fullName: String(doctor.fullName ?? ""),
     lang,
-    role: "doctor" as const,
+    role: "doctor",
   }
 }
 
-export async function linkOwnerByCode(code: string, chatId: number, username: string | null) {
+export async function linkOwnerByCode(
+  code: string,
+  chatId: number,
+  username: string | null
+): Promise<LinkResult | null> {
   const now = new Date()
   const clinic = await getDb().collection("clinics").findOne({
     deletedAt: null,
@@ -108,6 +156,11 @@ export async function linkOwnerByCode(code: string, chatId: number, username: st
       o.isActive !== false
   )
   if (!owner) return null
+  const lang = owner.notifyLang === "ru" ? ("ru" as const) : ("uz" as const)
+  if (await chatUsedBySomeoneElse(chatId, { role: "owner", actorId: owner._id })) {
+    return { status: "taken", lang }
+  }
+  const previousChat = typeof owner.telegramChatId === "number" ? owner.telegramChatId : null
 
   await getDb().collection("clinics").updateOne(
     { _id: clinic._id, "owners._id": owner._id },
@@ -121,7 +174,7 @@ export async function linkOwnerByCode(code: string, chatId: number, username: st
       },
     }
   )
-  const lang = owner.notifyLang === "ru" ? ("ru" as const) : ("uz" as const)
+  if (previousChat && previousChat !== chatId) await deactivateNotifyChat(previousChat)
   await upsertNotifyUser({
     chatId,
     username,
@@ -133,9 +186,10 @@ export async function linkOwnerByCode(code: string, chatId: number, username: st
     clinicName: String(clinic.clinicDisplayName ?? ""),
   })
   return {
+    status: "linked",
     fullName: String(owner.displayName ?? ""),
     lang,
-    role: "owner" as const,
+    role: "owner",
   }
 }
 

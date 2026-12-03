@@ -1,7 +1,14 @@
 import { Telegraf } from "telegraf"
 import { cabinetUrl, env } from "./env.js"
 import { copy } from "./i18n.js"
-import { applyBookingAction, findActorByChat, linkByCode, linkOwnerByCode } from "./actions.js"
+import {
+  SUPPORT_URL,
+  applyBookingAction,
+  findActorByChat,
+  linkByCode,
+  linkOwnerByCode,
+  type LinkResult,
+} from "./actions.js"
 import { pollOnce } from "./poll.js"
 
 function escHtml(s: string) {
@@ -18,7 +25,7 @@ export function createBot() {
       return
     }
     const username = ctx.from?.username ?? null
-    const linked =
+    const linked: LinkResult | null =
       (await linkByCode(code, ctx.chat.id, username)) ||
       (await linkOwnerByCode(code, ctx.chat.id, username))
     if (!linked) {
@@ -26,6 +33,14 @@ export function createBot() {
       return
     }
     const t = copy[linked.lang]
+    if (linked.status === "taken") {
+      await ctx.reply(t.alreadyConnected, {
+        reply_markup: {
+          inline_keyboard: [[{ text: t.contactBtn, url: SUPPORT_URL }]],
+        },
+      })
+      return
+    }
     const name = escHtml(linked.fullName || ctx.from?.first_name || "")
     const hello = linked.role === "owner" ? t.ownerLinked(name) : t.linked(name)
     await ctx.reply(hello, { parse_mode: "HTML" })

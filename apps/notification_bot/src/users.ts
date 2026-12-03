@@ -24,6 +24,13 @@ export async function upsertNotifyUser(input: {
   )
 }
 
+export async function deactivateNotifyChat(chatId: number) {
+  await getDb().collection("notify_bot_users").updateOne(
+    { chatId },
+    { $set: { active: false, updatedAt: new Date() } }
+  )
+}
+
 export async function syncLinkedUsers() {
   const clinics = await getDb()
     .collection("clinics")
