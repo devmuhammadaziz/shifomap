@@ -2,7 +2,14 @@
 
 import { useLanguage } from '@/contexts/language-context'
 import { Button } from '@/components/ui/button'
-import { X, Briefcase, FileText, MapPin, Clock, Stethoscope } from 'lucide-react'
+import {
+  X,
+  Clock,
+  Briefcase,
+  MapPin,
+  Stethoscope,
+  FileText
+} from '@/components/icons'
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=200&h=200&fit=crop'
 

@@ -3,6 +3,7 @@ import { requireAuth } from "@/common/middleware/auth"
 import {
   getClinicBookings,
   getClinicDashboardStats,
+  getDoctorDashboardStats,
   getDoctorTodayBookings,
   getDoctorBookings,
   getClinicBookingById,
@@ -23,9 +24,17 @@ export const bookingsManageRoutes = new Elysia({ prefix: "/bookings-manage" })
     set.status = 200
     return { success: true, data }
   })
-  // Clinic owner/admin: aggregated dashboard stats
-  .get("/clinic/dashboard-stats", async ({ auth, set }) => {
-    const data = await getClinicDashboardStats(auth)
+  // Clinic owner/admin: aggregated dashboard stats (?range=7d|30d|60d|90d|365d|all)
+  .get("/clinic/dashboard-stats", async ({ auth, query, set }) => {
+    const range = typeof query.range === "string" ? query.range : undefined
+    const data = await getClinicDashboardStats(auth, range)
+    set.status = 200
+    return { success: true, data }
+  })
+  // Doctor: aggregated dashboard stats (?range=7d|30d|60d|90d|365d|all)
+  .get("/doctor/dashboard-stats", async ({ auth, query, set }) => {
+    const range = typeof query.range === "string" ? query.range : undefined
+    const data = await getDoctorDashboardStats(auth, range)
     set.status = 200
     return { success: true, data }
   })

@@ -37,7 +37,7 @@
       "needHelpDesc": "Hujjatlarni ko'ring yoki GitHub-da muammo oching, jamoaviy qo'llab-quvvatlash bir marta bosish uzoqligida."
     },
     "branding": {
-      "healthMap": "HealthMap",
+      "healthMap": "ShifoYo'l",
       "tagline": "Sog'liqni saqlash boshqaruvi oddiy",
       "allInOne": "Hamma narsa bitta platformada",
       "allInOneDesc": "Uchrashuvlardan bemor yozuvlarigacha hamma narsani bitta joyda boshqaring"
@@ -72,8 +72,20 @@
       "cityPlaceholder": "Toshkent",
       "street": "Ko'cha / manzil",
       "streetPlaceholder": "Chilonzor 5",
-      "mapLabel": "Xaritada joylashuvni tanlang",
+      "mapLabel": "Filial joylashuvini belgilang",
       "useCurrentLocation": "Joriy joydan foydalanish",
+      "pickFromMap": "Xaritadan tanlash",
+      "changeLocation": "O'zgartirish",
+      "locationSelected": "Joylashuv tanlandi",
+      "locationHint": "Bu joylashuv bemorlarga ilovada yo'nalishni bir bosishda ochishga yordam beradi.",
+      "mapPickerTitle": "Xaritadan joy tanlang",
+      "mapSearchPlaceholder": "Manzil yoki joy nomini qidiring...",
+      "mapSearching": "Qidirilmoqda…",
+      "mapNoResults": "Hech narsa topilmadi",
+      "mapConfirm": "Shu joyni tanlash",
+      "mapTapHint": "Qidiruvdan tanlang yoki xaritaga bosing",
+      "mapSearch": "Qidirish",
+      "locationSetViaGps": "GPS orqali belgilandi",
       "workingHours": "Ish vaqtlari",
       "dayMon": "Dushanba",
       "dayTue": "Seshanba",
@@ -98,7 +110,7 @@
       "setActive": "Qayta faollashtirish",
       "inactive": "Nofaol",
       "deleteConfirm": "Ushbu filialni o'chirmoqchimisiz?",
-      "locationError": "Joylashuv aniqlanmadi. Lat/lng ni qo'lda kiriting.",
+      "locationError": "Joylashuv aniqlanmadi. Xaritadan tanlang yoki qayta urinib ko'ring.",
       "modalEditTitle": "Filialni tahrirlash",
       "viewDetails": "To'liq ma'lumot",
       "actions": "Amallar",
@@ -197,8 +209,14 @@
       "titlePlaceholder": "Masalan: Stomatologik konsultatsiya",
       "description": "Tavsif",
       "descriptionPlaceholder": "Xizmat haqida qisqacha",
-      "serviceImage": "Rasm URL",
-      "serviceImagePlaceholder": "https://...",
+      "serviceImage": "Xizmat rasmi",
+      "serviceImagePlaceholder": "Rasm yuklash",
+      "uploadImage": "Rasm yuklash",
+      "uploadingImage": "Yuklanmoqda…",
+      "changeImage": "Almashtirish",
+      "removeImage": "Olib tashlash",
+      "imageUploadSuccess": "Rasm muvaffaqiyatli yuklandi",
+      "imageHint": "JPEG, PNG, WEBP, GIF · max 15MB",
       "category": "Kategoriya",
       "selectCategory": "Kategoriyani tanlang",
       "durationMin": "Davomiyligi (daqiqa)",
@@ -266,8 +284,14 @@
     "clinicInfo": {
       "title": "Klinika ma'lumotlari",
       "subtitle": "Logotip, muqova va kontaktlarni boshqaring",
-      "coverImage": "Muqova rasm (URL)",
-      "logoImage": "Logotip (URL)",
+      "branding": "Brending",
+      "coverImage": "Muqova rasm",
+      "logoImage": "Logotip",
+      "uploadCover": "Muqova yuklash",
+      "uploadLogo": "Logotip yuklash",
+      "uploadingImage": "Yuklanmoqda…",
+      "changeImage": "Almashtirish",
+      "removeImage": "Olib tashlash",
       "contacts": "Kontaktlar",
       "phone": "Telefon",
       "email": "Elektron pochta",
@@ -287,6 +311,7 @@
       "placeholderFull": "Batafsil tavsif...",
       "updatedSuccess": "Ma'lumotlar yangilandi",
       "addInfoPrompt": "Kontaktlar va tavsifni qo'shing — ular shu yerda ko'rinadi.",
+      "imageUploadSuccess": "Rasm muvaffaqiyatli yuklandi",
       "mobilePreview": "Ilovada ko'rinishi"
     },
     "clinicPlan": {
@@ -303,7 +328,8 @@
       "noExpiry": "Cheksiz",
       "upgradeCta": "Rejani yangilamoqchimisiz?",
       "contactUs": "Biz bilan bog'laning",
-      "telegramLabel": "Telegram"
+      "telegramLabel": "Telegram",
+      "remaining": "qoldi"
     },
     "accounts": {
       "title": "Hisoblar",
@@ -555,7 +581,8 @@
       "serviceNeedDoctor": "Avval shifokor qo'shing yoki o'tkazib yuboring.",
       "errorGeneric": "Xatolik yuz berdi. Qayta urinib ko'ring.",
       "errorNetwork": "Tarmoq xatosi",
-      "uploadFailed": "Rasm yuklanmadi"
+      "uploadFailed": "Rasm yuklanmadi",
+      "imageUploadSuccess": "Rasm muvaffaqiyatli yuklandi"
     }
   },
   "ru": {
@@ -596,7 +623,7 @@
       "needHelpDesc": "Посмотрите документацию или создайте задачу на GitHub, поддержка сообщества в одном клике."
     },
     "branding": {
-      "healthMap": "HealthMap",
+      "healthMap": "ShifoYo'l",
       "tagline": "Управление здравоохранением — просто",
       "allInOne": "Всё в одной платформе",
       "allInOneDesc": "Управляйте всем от записей до медицинских карт в одном месте"
@@ -631,8 +658,20 @@
       "cityPlaceholder": "Ташкент",
       "street": "Улица / адрес",
       "streetPlaceholder": "Чиланзар 5",
-      "mapLabel": "Выберите местоположение на карте",
+      "mapLabel": "Укажите местоположение филиала",
       "useCurrentLocation": "Использовать текущее местоположение",
+      "pickFromMap": "Выбрать на карте",
+      "changeLocation": "Изменить",
+      "locationSelected": "Местоположение выбрано",
+      "locationHint": "Это помогает пациентам открыть маршрут в приложении одним нажатием.",
+      "mapPickerTitle": "Выберите точку на карте",
+      "mapSearchPlaceholder": "Поиск адреса или места...",
+      "mapSearching": "Поиск…",
+      "mapNoResults": "Ничего не найдено",
+      "mapConfirm": "Выбрать это место",
+      "mapTapHint": "Найдите место или нажмите на карту",
+      "mapSearch": "Найти",
+      "locationSetViaGps": "Указано через GPS",
       "workingHours": "Часы работы",
       "dayMon": "Понедельник",
       "dayTue": "Вторник",
@@ -657,7 +696,7 @@
       "setActive": "Активировать снова",
       "inactive": "Неактивный",
       "deleteConfirm": "Удалить этот филиал?",
-      "locationError": "Местоположение не определено. Введите широту и долготу вручную.",
+      "locationError": "Местоположение не определено. Выберите на карте или попробуйте снова.",
       "modalEditTitle": "Редактировать филиал",
       "viewDetails": "Подробнее",
       "actions": "Действия",
@@ -756,8 +795,14 @@
       "titlePlaceholder": "Например: Консультация стоматолога",
       "description": "Описание",
       "descriptionPlaceholder": "Кратко об услуге",
-      "serviceImage": "URL изображения",
-      "serviceImagePlaceholder": "https://...",
+      "serviceImage": "Изображение услуги",
+      "serviceImagePlaceholder": "Загрузить изображение",
+      "uploadImage": "Загрузить изображение",
+      "uploadingImage": "Загрузка…",
+      "changeImage": "Заменить",
+      "removeImage": "Удалить",
+      "imageUploadSuccess": "Изображение успешно загружено",
+      "imageHint": "JPEG, PNG, WEBP, GIF · макс. 15MB",
       "category": "Категория",
       "selectCategory": "Выберите категорию",
       "durationMin": "Длительность (мин)",
@@ -838,8 +883,8 @@
     "clinicInfo": {
       "title": "Информация о клинике",
       "subtitle": "Управляйте логотипом, обложкой и контактами",
-      "coverImage": "Обложка (URL)",
-      "logoImage": "Логотип (URL)",
+      "coverImage": "Обложка",
+      "logoImage": "Логотип",
       "contacts": "Контакты",
       "phone": "Телефон",
       "email": "Эл. почта",
@@ -859,6 +904,13 @@
       "placeholderFull": "Подробное описание...",
       "updatedSuccess": "Данные обновлены",
       "addInfoPrompt": "Добавьте контакты и описание — они отобразятся здесь.",
+      "branding": "Брендинг",
+      "uploadCover": "Загрузить обложку",
+      "uploadLogo": "Загрузить логотип",
+      "uploadingImage": "Загрузка…",
+      "changeImage": "Заменить",
+      "removeImage": "Удалить",
+      "imageUploadSuccess": "Изображение успешно загружено",
       "mobilePreview": "Как выглядит в приложении"
     },
     "clinicPlan": {
@@ -875,7 +927,8 @@
       "noExpiry": "Без ограничения",
       "upgradeCta": "Хотите обновить план?",
       "contactUs": "Свяжитесь с нами",
-      "telegramLabel": "Telegram"
+      "telegramLabel": "Telegram",
+      "remaining": "осталось"
     },
     "accounts": {
       "title": "Аккаунты",
@@ -1114,7 +1167,8 @@
       "serviceNeedDoctor": "Сначала добавьте врача или пропустите шаг.",
       "errorGeneric": "Произошла ошибка. Попробуйте ещё раз.",
       "errorNetwork": "Ошибка сети",
-      "uploadFailed": "Не удалось загрузить изображение"
+      "uploadFailed": "Не удалось загрузить изображение",
+      "imageUploadSuccess": "Изображение успешно загружено"
     }
   }
 }

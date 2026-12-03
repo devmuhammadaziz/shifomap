@@ -8,7 +8,7 @@ import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Loader2, X } from 'lucide-react'
+import { X, Loader2 } from '@/components/icons'
 
 const PANEL_WIDTH = 'min(100%, 42rem)'
 const ANIMATION_MS = 300
@@ -171,7 +171,7 @@ export function CreateDoctorModal({
 
   const panelContent = (
     <div
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-[1200] flex justify-end"
       style={{
         top: 0,
         left: 0,

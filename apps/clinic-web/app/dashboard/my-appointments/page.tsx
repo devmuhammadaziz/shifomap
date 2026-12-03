@@ -6,6 +6,7 @@ import Cookies from 'js-cookie'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getApiUrl } from '@/lib/api'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/page-header'
 import Link from 'next/link'
 import { useToast } from '@/contexts/toast-context'
 
@@ -129,10 +130,7 @@ export default function MyAppointmentsPage() {
   if (!isDoctor) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">{t.sidebar.myAppointments}</h1>
-          <p className="text-gray-600 mt-1">{bk.forbidden ?? 'Ruxsat yo\'q'}</p>
-        </div>
+        <PageHeader title={t.sidebar.myAppointments} subtitle={bk.forbidden ?? 'Ruxsat yo\'q'} />
       </div>
     )
   }
@@ -147,20 +145,16 @@ export default function MyAppointmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">{t.sidebar.myAppointments}</h1>
-        <p className="text-gray-600 mt-1">{bk.allBookings ?? 'Barcha bronlar'}</p>
-      </div>
+      <PageHeader title={t.sidebar.myAppointments} subtitle={bk.allBookings ?? 'Barcha bronlar'} />
 
-      {/* Tabs */}
       <div className="flex flex-wrap gap-2">
         {tabs.map((x) => (
           <button
             key={x.key}
             type="button"
             onClick={() => setTab(x.key)}
-            className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
-              tab === x.key ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+            className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              tab === x.key ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
             }`}
           >
             {x.label}
@@ -176,7 +170,7 @@ export default function MyAppointmentsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
           {filtered.map((b: any) => (
-            <div key={b._id} className="rounded-2xl border border-gray-200 bg-white p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+            <div key={b._id} className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
               <div className="mb-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-semibold text-gray-900 truncate text-base">{b.serviceTitle || '—'}</div>

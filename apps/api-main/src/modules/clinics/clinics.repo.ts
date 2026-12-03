@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb"
-import { getDb, CLINICS_COLLECTION, REVIEWS_COLLECTION } from "@/db/mongo"
+import { getDb, CLINICS_COLLECTION, REVIEWS_COLLECTION, SERVICE_CATEGORIES_COLLECTION } from "@/db/mongo"
 import type { ClinicDoc, ClinicOwner, ClinicBranch, ClinicDoctor, ClinicCategory, ClinicService } from "./clinics.model"
 import { toObjectId } from "@/common/utils/id"
 import { badRequest, conflict, notFound } from "@/common/errors"
@@ -382,6 +382,7 @@ export interface ClinicDocPublicListProjection {
   stats: { servicesCount: number; branchesCount: number }
   category: string[]
   categories?: ClinicCategory[]
+  services?: Array<{ categoryId: ObjectId; isActive?: boolean }>
   description: { short: string | null; full: string | null }
   rating: { avg: number; count: number }
   settings?: ClinicDoc["settings"]
@@ -407,6 +408,8 @@ export async function findActiveClinicsForPublic(limit: number = 100): Promise<C
           "stats.branchesCount": 1,
           category: 1,
           categories: 1,
+          "services.categoryId": 1,
+          "services.isActive": 1,
           "description.short": 1,
           "description.full": 1,
           "rating.avg": 1,
@@ -449,6 +452,8 @@ export async function searchClinicsPublic(q: string, limit: number = 10): Promis
           "stats.branchesCount": 1,
           category: 1,
           categories: 1,
+          "services.categoryId": 1,
+          "services.isActive": 1,
           "description.short": 1,
           "description.full": 1,
           "rating.avg": 1,
@@ -1341,15 +1346,34 @@ export async function searchServicesPublic(
     { $match: matchService },
   ]
 
-  // Resolve category name: add lookup from categories array
+  // Resolve category name from platform service_categories (fallback: legacy clinic.categories)
   const withCategory = [
     ...facetPipeline,
     {
+      $lookup: {
+        from: SERVICE_CATEGORIES_COLLECTION,
+        localField: "services.categoryId",
+        foreignField: "_id",
+        as: "_globalCat",
+      },
+    },
+    {
       $addFields: {
         categoryObj: {
-          $arrayElemAt: [
-            { $filter: { input: { $ifNull: ["$categories", []] }, as: "c", cond: { $eq: ["$$c._id", "$services.categoryId"] } } },
-            0,
+          $ifNull: [
+            { $arrayElemAt: ["$_globalCat", 0] },
+            {
+              $arrayElemAt: [
+                {
+                  $filter: {
+                    input: { $ifNull: ["$categories", []] },
+                    as: "c",
+                    cond: { $eq: ["$$c._id", "$services.categoryId"] },
+                  },
+                },
+                0,
+              ],
+            },
           ],
         },
       },
@@ -1456,7 +1480,7 @@ export async function searchServicesPublic(
 }
 
 /**
- * Get filter options: unique category names and ids, min/max price, duration range (from all active clinics' services).
+ * Get filter options: platform categories + min/max price/duration from active services.
  */
 export async function getServiceFilterOptionsPublic(): Promise<{
   categories: { _id: string; name: string }[]
@@ -1466,28 +1490,30 @@ export async function getServiceFilterOptionsPublic(): Promise<{
   maxDuration: number | null
 }> {
   const db = getDb()
+
+  const { ensureServiceCategoriesReady } = await import(
+    "@/modules/service-categories/service-categories.repo"
+  )
+  await ensureServiceCategoriesReady()
+
+  const globalCats = await db
+    .collection(SERVICE_CATEGORIES_COLLECTION)
+    .find({ deletedAt: null, isActive: true })
+    .sort({ sortOrder: 1, name: 1 })
+    .project({ name: 1 })
+    .toArray()
+
+  const categories = globalCats.map((c) => ({
+    _id: c._id.toHexString(),
+    name: (c as { name?: string }).name ?? "",
+  }))
+
   const pipeline = [
     { $match: { status: "active", deletedAt: null } },
     { $unwind: "$services" },
     { $match: { "services.isActive": true } },
     {
-      $addFields: {
-        catObj: {
-          $arrayElemAt: [
-            { $filter: { input: { $ifNull: ["$categories", []] }, as: "c", cond: { $eq: ["$$c._id", "$services.categoryId"] } } },
-            0,
-          ],
-        },
-      },
-    },
-    {
       $facet: {
-        categories: [
-          { $group: { _id: "$services.categoryId", name: { $first: "$catObj.name" } } },
-          { $match: { name: { $nin: [null, ""] } } },
-          { $sort: { name: 1 } },
-          { $project: { _id: { $toString: "$_id" }, name: 1 } },
-        ],
         priceRange: [
           {
             $group: {
@@ -1507,7 +1533,18 @@ export async function getServiceFilterOptionsPublic(): Promise<{
                 $reduce: {
                   input: "$amounts",
                   initialValue: [],
-                  in: { $concatArrays: ["$$value", { $filter: { input: "$$this", as: "a", cond: { $and: [{ $ne: ["$$a", null] }, { $gte: ["$$a", 0] }] } } }] },
+                  in: {
+                    $concatArrays: [
+                      "$$value",
+                      {
+                        $filter: {
+                          input: "$$this",
+                          as: "a",
+                          cond: { $and: [{ $ne: ["$$a", null] }, { $gte: ["$$a", 0] }] },
+                        },
+                      },
+                    ],
+                  },
                 },
               },
             },
@@ -1520,7 +1557,13 @@ export async function getServiceFilterOptionsPublic(): Promise<{
           },
         ],
         durationRange: [
-          { $group: { _id: null, minD: { $min: "$services.durationMin" }, maxD: { $max: "$services.durationMin" } } },
+          {
+            $group: {
+              _id: null,
+              minD: { $min: "$services.durationMin" },
+              maxD: { $max: "$services.durationMin" },
+            },
+          },
         ],
       },
     },
@@ -1529,10 +1572,9 @@ export async function getServiceFilterOptionsPublic(): Promise<{
   const result = await db.collection<ClinicDoc>(CLINICS_COLLECTION).aggregate(pipeline).toArray()
   const facet = (result[0] as any)?.facet ?? result[0]
   if (!facet) {
-    return { categories: [], minPrice: null, maxPrice: null, minDuration: null, maxDuration: null }
+    return { categories, minPrice: null, maxPrice: null, minDuration: null, maxDuration: null }
   }
 
-  const categories = (facet.categories ?? []).map((c: any) => ({ _id: c._id, name: c.name ?? "" }))
   const pr = facet.priceRange?.[0]
   const dr = facet.durationRange?.[0]
   const minPrice = pr?.minPrice != null ? Number(pr.minPrice) : null
@@ -1565,11 +1607,30 @@ export async function getServiceByIdPublic(serviceId: string): Promise<{
       { $unwind: "$services" },
       { $match: { "services._id": sId } },
       {
+        $lookup: {
+          from: SERVICE_CATEGORIES_COLLECTION,
+          localField: "services.categoryId",
+          foreignField: "_id",
+          as: "_globalCat",
+        },
+      },
+      {
         $addFields: {
           categoryObj: {
-            $arrayElemAt: [
-              { $filter: { input: { $ifNull: ["$categories", []] }, as: "c", cond: { $eq: ["$$c._id", "$services.categoryId"] } } },
-              0,
+            $ifNull: [
+              { $arrayElemAt: ["$_globalCat", 0] },
+              {
+                $arrayElemAt: [
+                  {
+                    $filter: {
+                      input: { $ifNull: ["$categories", []] },
+                      as: "c",
+                      cond: { $eq: ["$$c._id", "$services.categoryId"] },
+                    },
+                  },
+                  0,
+                ],
+              },
             ],
           },
         },
@@ -1662,11 +1723,30 @@ export async function getClinicServicesPublic(clinicId: string): Promise<PublicS
       { $unwind: "$services" },
       { $match: { "services.isActive": true } },
       {
+        $lookup: {
+          from: SERVICE_CATEGORIES_COLLECTION,
+          localField: "services.categoryId",
+          foreignField: "_id",
+          as: "_globalCat",
+        },
+      },
+      {
         $addFields: {
           categoryObj: {
-            $arrayElemAt: [
-              { $filter: { input: { $ifNull: ["$categories", []] }, as: "c", cond: { $eq: ["$$c._id", "$services.categoryId"] } } },
-              0,
+            $ifNull: [
+              { $arrayElemAt: ["$_globalCat", 0] },
+              {
+                $arrayElemAt: [
+                  {
+                    $filter: {
+                      input: { $ifNull: ["$categories", []] },
+                      as: "c",
+                      cond: { $eq: ["$$c._id", "$services.categoryId"] },
+                    },
+                  },
+                  0,
+                ],
+              },
             ],
           },
         },

@@ -28,9 +28,6 @@ import {
   findClinicDoctorByUsername,
   updateDoctorLastLogin,
   updateDoctorScheduleInClinic,
-  addCategoryToClinic,
-  updateCategoryInClinic,
-  removeCategoryFromClinic,
   addServiceToClinic,
   updateServiceInClinic,
   setServiceStatusInClinic,
@@ -56,8 +53,6 @@ import type {
   LoginDoctorBody,
   UpdateDoctorByDoctorBody,
   UpdateDoctorScheduleBody,
-  CreateCategoryBody,
-  UpdateCategoryBody,
   CreateServiceBody,
   UpdateServiceBody,
   UpdateClinicInfoBody,
@@ -76,6 +71,8 @@ import { getDb, CLINICS_COLLECTION } from "@/db/mongo"
 import type { ClinicDoc } from "./clinics.model"
 import { getSlotsForDoctorAndDate } from "./clinic-slots.util"
 import { findBookedTimesForDoctorOnDate } from "@/modules/bookings/bookings.repo"
+import { listPublicServiceCategories, assertActiveServiceCategory } from "@/modules/service-categories/service-categories.service"
+import { ensureServiceCategoriesReady } from "@/modules/service-categories/service-categories.repo"
 
 /**
  * Create a new clinic with owner
@@ -196,7 +193,18 @@ export async function getClinicDetails(clinicId: string) {
     throw notFound("Clinic not found")
   }
 
-  return mapDocToDetailedClinic(clinic)
+  const detailed = mapDocToDetailedClinic(clinic)
+  // Platform categories replace clinic-owned categories for clinic-web consumers
+  const globalCats = await listPublicServiceCategories()
+  return {
+    ...detailed,
+    categories: globalCats.map((c) => ({
+      _id: c._id,
+      name: c.name,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+    })),
+  }
 }
 
 /**
@@ -780,67 +788,23 @@ export async function updateMyDoctorSchedule(auth: { role?: string; clinicId?: s
   return { message: "Schedule updated successfully" }
 }
 
-/**
- * Add category (clinic owner)
- */
-export async function addCategory(clinicId: string, body: CreateCategoryBody) {
-  const clinic = await findClinicById(toObjectId(clinicId))
-  if (!clinic) throw notFound("Clinic not found")
-  const category = await addCategoryToClinic(clinicId, body.name)
-  return {
-    message: "Category created successfully",
-    category: {
-      _id: category._id.toHexString(),
-      name: category.name,
-      createdAt: category.createdAt.toISOString(),
-      updatedAt: category.updatedAt.toISOString(),
-    },
-  }
-}
-
-/**
- * Update category (clinic owner)
- */
-export async function updateCategory(clinicId: string, categoryId: string, body: UpdateCategoryBody) {
-  const clinic = await findClinicById(toObjectId(clinicId))
-  if (!clinic) throw notFound("Clinic not found")
-  const hasCategory = (clinic.categories ?? []).some((c) => c._id.toHexString() === categoryId)
-  if (!hasCategory) throw notFound("Category not found")
-  if (body.name == null) return { message: "No changes" }
-  const success = await updateCategoryInClinic(clinicId, categoryId, body.name)
-  if (!success) throw badRequest("Failed to update category")
-  return { message: "Category updated successfully" }
-}
-
-/**
- * Delete category (clinic owner)
- */
-export async function deleteCategory(clinicId: string, categoryId: string) {
-  const clinic = await findClinicById(toObjectId(clinicId))
-  if (!clinic) throw notFound("Clinic not found")
-  const success = await removeCategoryFromClinic(clinicId, categoryId)
-  if (!success) throw notFound("Category not found")
-  return { message: "Category deleted successfully" }
-}
-
 // --- Services ---
 
 /**
- * Add service (clinic owner). Requires at least one branch, one doctor, and one category. Checks plan limits.
+ * Add service (clinic owner). Requires at least one branch, one doctor, and a platform category. Checks plan limits.
  */
 export async function addService(clinicId: string, body: CreateServiceBody) {
+  await ensureServiceCategoriesReady()
   const clinic = await findClinicById(toObjectId(clinicId))
   if (!clinic) throw notFound("Clinic not found")
   if (!clinic.branches?.length) throw conflict("Cannot create a service without an existing branch. Create a branch first.")
   if (!clinic.doctors?.length) throw conflict("Cannot create a service without an existing doctor. Create a doctor first.")
-  if (!clinic.categories?.length) throw conflict("Cannot create a service without an existing category. Create a category first.")
   const currentServiceCount = clinic.services?.length ?? 0
   const maxServices = clinic.plan.limits.maxServices
   if (currentServiceCount >= maxServices) {
     throw conflict(`Service limit reached. Your ${clinic.plan.type} plan allows up to ${maxServices} service(s). Upgrade to add more.`)
   }
-  const hasCategory = (clinic.categories ?? []).some((c) => c._id.toHexString() === body.categoryId)
-  if (!hasCategory) throw notFound("Category not found")
+  await assertActiveServiceCategory(body.categoryId)
   for (const bid of body.branchIds) {
     const hasBranch = clinic.branches.some((b) => b._id.toHexString() === bid)
     if (!hasBranch) throw notFound(`Branch not found: ${bid}`)
@@ -873,13 +837,13 @@ export async function addService(clinicId: string, body: CreateServiceBody) {
  * Update service (clinic owner)
  */
 export async function updateService(clinicId: string, serviceId: string, body: UpdateServiceBody) {
+  await ensureServiceCategoriesReady()
   const clinic = await findClinicById(toObjectId(clinicId))
   if (!clinic) throw notFound("Clinic not found")
   const existing = (clinic.services ?? []).find((s) => s._id.toHexString() === serviceId)
   if (!existing) throw notFound("Service not found")
   if (body.categoryId != null) {
-    const hasCategory = (clinic.categories ?? []).some((c) => c._id.toHexString() === body.categoryId)
-    if (!hasCategory) throw notFound("Category not found")
+    await assertActiveServiceCategory(body.categoryId)
   }
   if (body.branchIds != null && body.branchIds.length > 0) {
     for (const bid of body.branchIds) {
@@ -975,14 +939,20 @@ export async function publicSearchServices(
   }
 }
 
+async function globalCategoryNameMap(): Promise<Map<string, string>> {
+  const cats = await listPublicServiceCategories()
+  return new Map(cats.map((c) => [c._id, c.name]))
+}
+
 /** Unified search results (Services + Clinics separately) */
 export async function publicUnifiedSearch(q: string, limit: number = 15) {
-  const [serviceRes, clinicDocs] = await Promise.all([
+  const [serviceRes, clinicDocs, catMap] = await Promise.all([
     searchServicesPublic({ q }, 0, limit),
     searchClinicsPublic(q, 10),
+    globalCategoryNameMap(),
   ])
 
-  const clinics: PublicClinicListItem[] = clinicDocs.map(toPublicClinicListItem)
+  const clinics: PublicClinicListItem[] = clinicDocs.map((d) => toPublicClinicListItem(d, catMap))
 
   return {
     services: serviceRes.services,
@@ -1062,8 +1032,34 @@ export function publicClinicRating(d: Pick<ClinicDoc, "rating" | "settings">): {
   return { avg: d.rating.avg, count: d.rating.count }
 }
 
-function toPublicClinicListItem(d: ClinicDocPublicListProjection): PublicClinicListItem {
+function toPublicClinicListItem(
+  d: ClinicDocPublicListProjection,
+  globalCatNames?: Map<string, string>
+): PublicClinicListItem {
   const features = getClinicFeatures(d)
+  let categories: string[] | ClinicCategory[] =
+    Array.isArray(d.categories) && d.categories.length > 0
+      ? d.categories
+      : Array.isArray(d.category)
+        ? d.category
+        : []
+
+  if (globalCatNames && d.services?.length) {
+    const names: string[] = []
+    const seen = new Set<string>()
+    for (const svc of d.services) {
+      if (svc.isActive === false) continue
+      const id = svc.categoryId?.toHexString?.()
+      if (!id || seen.has(id)) continue
+      const name = globalCatNames.get(id)
+      if (name) {
+        seen.add(id)
+        names.push(name)
+      }
+    }
+    if (names.length) categories = names
+  }
+
   return {
     id: d._id.toHexString(),
     clinicDisplayName: d.clinicDisplayName,
@@ -1071,7 +1067,7 @@ function toPublicClinicListItem(d: ClinicDocPublicListProjection): PublicClinicL
     coverUrl: d.branding?.coverUrl ?? null,
     servicesCount: d.stats?.servicesCount ?? 0,
     branchesCount: d.stats?.branchesCount ?? 0,
-    categories: (Array.isArray(d.categories) && d.categories.length > 0) ? d.categories : (Array.isArray(d.category) ? d.category : []),
+    categories,
     descriptionShort: d.description?.short ?? null,
     rating: publicClinicRating(d),
     reviewsEnabled: features.reviewsEnabled,
@@ -1090,8 +1086,11 @@ function toPublicClinicListItem(d: ClinicDocPublicListProjection): PublicClinicL
  * List active clinics for patient app (public, no auth)
  */
 export async function publicListClinics(limit: number = 100): Promise<PublicClinicListItem[]> {
-  const docs = await findActiveClinicsForPublic(limit)
-  return docs.map(toPublicClinicListItem)
+  const [docs, catMap] = await Promise.all([
+    findActiveClinicsForPublic(limit),
+    globalCategoryNameMap(),
+  ])
+  return docs.map((d) => toPublicClinicListItem(d, catMap))
 }
 
 /**
@@ -1109,8 +1108,36 @@ export async function publicGetClinicDetails(clinicId: string) {
     throw notFound("Clinic not found")
   }
   const detailed = mapDocToDetailedClinic(clinic)
+  const globalCats = await listPublicServiceCategories()
+  const byId = new Map(globalCats.map((c) => [c._id, c]))
+  const used = new Map<string, { _id: string; name: string; createdAt: string; updatedAt: string }>()
+  for (const svc of clinic.services ?? []) {
+    if (svc.isActive === false) continue
+    const id = svc.categoryId?.toHexString?.()
+    if (!id || used.has(id)) continue
+    const g = byId.get(id)
+    if (g) {
+      used.set(id, {
+        _id: g._id,
+        name: g.name,
+        createdAt: g.createdAt,
+        updatedAt: g.updatedAt,
+      })
+    }
+  }
+  const categories =
+    used.size > 0
+      ? Array.from(used.values())
+      : (Array.isArray(clinic.category) ? clinic.category : []).map((name, i) => ({
+          _id: `tag-${i}`,
+          name: String(name),
+          createdAt: new Date(0).toISOString(),
+          updatedAt: new Date(0).toISOString(),
+        }))
+
   return {
     ...detailed,
+    categories,
     rating: publicClinicRating(clinic),
     // Inactive doctors can't be booked or called home either.
     doctors: detailed.doctors.map((d) => ({

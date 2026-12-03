@@ -6,6 +6,7 @@ import Cookies from 'js-cookie'
 import { getApiUrl } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { PageHeader } from '@/components/page-header'
 import { Input } from '@/components/ui/input'
 import { useLanguage } from '@/contexts/language-context'
 import MedicalHistoryPanel from '@/components/medical-history-panel'
@@ -134,20 +135,26 @@ export default function PrescriptionForBookingPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">{bk.prescription ?? 'Retsept'}</h1>
-        <p className="text-gray-600 mt-1">{bk.booking ?? 'Bron'}: {bookingId}</p>
-      </div>
+      <PageHeader
+        title={bk.prescription ?? 'Retsept'}
+        subtitle={`${bk.booking ?? 'Bron'}: ${bookingId}`}
+        actions={
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => router.back()}>{bk.back ?? 'Orqaga'}</Button>
+            <Button onClick={save} disabled={saving}>{saving ? (bk.saving ?? 'Saqlanmoqda…') : (bk.save ?? 'Saqlash')}</Button>
+          </div>
+        }
+      />
 
       <MedicalHistoryPanel patientId={patientId} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{bk.medicines ?? 'Dorilar'}</CardTitle>
+      <Card className="border-slate-200 shadow-sm">
+        <CardHeader className="p-4 pb-2">
+          <CardTitle className="text-sm font-semibold">{bk.medicines ?? 'Dorilar'}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 p-4 pt-0">
           {meds.map((m, idx) => (
-            <div key={m.key} className="rounded-xl border border-gray-200 p-4 space-y-3">
+            <div key={m.key} className="space-y-3 rounded-lg border border-slate-200 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="font-semibold text-gray-900">{bk.medicine ?? 'Dori'} #{idx + 1}</div>
                 {meds.length > 1 ? (

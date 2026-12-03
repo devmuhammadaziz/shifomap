@@ -2,7 +2,13 @@
 
 import { useLanguage } from '@/contexts/language-context'
 import { Button } from '@/components/ui/button'
-import { X, User, Mail, Calendar, Shield } from 'lucide-react'
+import {
+  X,
+  User,
+  Calendar,
+  Shield,
+  Mail
+} from '@/components/icons'
 
 export interface Admin {
   _id: string

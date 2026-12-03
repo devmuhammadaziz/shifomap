@@ -3,8 +3,17 @@
 import { useSearchParams } from 'next/navigation'
 import { useLanguage } from '@/contexts/language-context'
 import { useCallback, useMemo, useState, useEffect } from 'react'
-import { BarChart3, Star, BarChart2, CreditCard, MessageCircle } from 'lucide-react'
+import {
+  Star,
+  CreditCard,
+  BarChart3,
+  BarChart2,
+  MessageCircle
+} from '@/components/icons'
 import Link from 'next/link'
+import { PageHeader } from '@/components/page-header'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { StatsTab } from './stats-tab'
 import { RankingTab } from './ranking-tab'
 import { getApiUrl } from '@/lib/api'
@@ -99,12 +108,9 @@ export default function AnalyticsPage() {
 
   const pageContent = (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">{t.analytics.title}</h1>
-        <p className="text-gray-600 mt-1">{t.analytics.subtitle}</p>
-      </div>
+      <PageHeader title={t.analytics.title} subtitle={t.analytics.subtitle} />
 
-      <div className="border-b border-gray-200">
+      <div className="border-b border-slate-200">
         <nav className="flex gap-1" aria-label="Analytics sections">
           {TABS.map(({ id, icon: Icon }) => {
             const isActive = activeTab === id
@@ -115,8 +121,8 @@ export default function AnalyticsPage() {
                 href={href}
                 className={`flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-colors -mb-px border ${
                   isActive
-                    ? 'bg-white text-blue-600 border-gray-200 border-b-2 border-b-blue-600'
-                    : 'border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    ? 'bg-white text-blue-600 border-slate-200 border-b-2 border-b-blue-600'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -137,57 +143,54 @@ export default function AnalyticsPage() {
   if (planLoading) {
     return (
       <div className="flex items-center justify-center min-h-[320px]">
-        <div className="animate-pulse text-gray-500">Loading…</div>
+        <div className="animate-pulse text-slate-500">Loading…</div>
       </div>
     )
   }
 
   if (isStarter) {
     return (
-      <div className="relative min-h-[calc(100vh-8rem)] overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100">
-        {/* Slightly blurred analytics background */}
-        <div className="absolute inset-0 blur-[5px] select-none pointer-events-none opacity-30" aria-hidden>
-          {pageContent}
-        </div>
-        {/* Centered upgrade card - integrated design */}
-        <div className="relative flex items-center justify-center min-h-[calc(100vh-8rem)] p-8">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="analytics-upgrade-title"
-            className="rounded-3xl border border-gray-200 bg-white/95 backdrop-blur-xl shadow-2xl p-12 w-full max-w-xl text-center"
-          >
-            <div className="flex justify-center mb-6">
-              <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 p-6">
-                <BarChart2 className="h-10 w-10 text-blue-600" />
+      <div className="space-y-6">
+        <PageHeader title={t.analytics.title} subtitle={t.analytics.subtitle} />
+        <Card className="border-slate-200 shadow-sm">
+          <CardContent className="p-4">
+            <div
+              role="region"
+              aria-labelledby="analytics-upgrade-title"
+              className="flex flex-col gap-4 sm:flex-row sm:items-start"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
+                <BarChart2 className="h-5 w-5 text-blue-600" aria-hidden />
+              </div>
+              <div className="min-w-0 flex-1 space-y-3">
+                <div>
+                  <h2 id="analytics-upgrade-title" className="text-sm font-semibold text-slate-900">
+                    {t.analytics.upgradeGateTitle}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{t.analytics.subtitle}</p>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  <Button asChild className="gap-2">
+                    <Link href="/dashboard/clinic?tab=plan">
+                      <CreditCard className="h-4 w-4" />
+                      {t.analytics.upgradeGateChangePlan}
+                    </Link>
+                  </Button>
+                  <Button variant="outline" asChild className="gap-2">
+                    <a
+                      href={`https://t.me/${TELEGRAM_USERNAME}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      {t.analytics.upgradeGateContactAdmin}
+                    </a>
+                  </Button>
+                </div>
               </div>
             </div>
-            <h2 id="analytics-upgrade-title" className="text-2xl font-bold text-gray-900 mb-2">
-              {t.analytics.upgradeGateTitle}
-            </h2>
-            <p className="text-sm text-gray-600 mb-6 max-w-lg mx-auto">
-              {t.analytics.subtitle}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link
-                href="/dashboard/clinic?tab=plan"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl"
-              >
-                <CreditCard className="h-4 w-4" />
-                {t.analytics.upgradeGateChangePlan}
-              </Link>
-              <a
-                href={`https://t.me/${TELEGRAM_USERNAME}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all hover:border-gray-400"
-              >
-                <MessageCircle className="h-4 w-4" />
-                {t.analytics.upgradeGateContactAdmin}
-              </a>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     )
   }

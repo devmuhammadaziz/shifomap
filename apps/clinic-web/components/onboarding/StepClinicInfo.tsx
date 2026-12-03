@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useLanguage } from '@/contexts/language-context'
+import { useToast } from '@/contexts/toast-context'
 import { getApiUrl } from '@/lib/api'
 import {
   fetchMyClinic,
@@ -12,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Loader2, Upload } from 'lucide-react'
+import { Loader2, Upload } from '@/components/icons'
 
 type Props = {
   clinic: ClinicOnboardingData
@@ -21,6 +22,7 @@ type Props = {
 
 export function StepClinicInfo({ clinic, onDone }: Props) {
   const { t } = useLanguage()
+  const { toast } = useToast()
   const o = t.onboarding
   const logoInputRef = useRef<HTMLInputElement>(null)
   const coverInputRef = useRef<HTMLInputElement>(null)
@@ -44,8 +46,11 @@ export function StepClinicInfo({ clinic, onDone }: Props) {
       const url = await uploadClinicImage(file)
       if (kind === 'logo') setLogoUrl(url)
       else setCoverUrl(url)
+      toast(o.imageUploadSuccess)
     } catch (e) {
-      setError(e instanceof Error ? e.message : o.uploadFailed)
+      const msg = e instanceof Error ? e.message : o.uploadFailed
+      setError(msg)
+      toast(msg, 'error')
     } finally {
       setUploading(null)
     }

@@ -6,7 +6,19 @@ import { useAuthStore } from "@/store/auth-store"
 import { useLanguage } from "@/contexts/language-context"
 import { getApiUrl } from "@/lib/api"
 import { Button } from "@/components/ui/button"
-import { MapPin, Phone, User, Stethoscope, Building2, Clock, CheckCircle2, XCircle, Home, MessageSquareText } from "lucide-react"
+import { PageHeader } from "@/components/page-header"
+import {
+  Building2,
+  CheckCircle2,
+  Clock,
+  Home,
+  MapPin,
+  MessageSquareText,
+  Phone,
+  Stethoscope,
+  User,
+  XCircle,
+} from '@/components/icons'
 
 type HomeVisitItem = {
   _id: string
@@ -104,16 +116,8 @@ export default function InvitationsPage() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
-          <Home className="h-5 w-5" />
-        </div>
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">{labels.title}</h1>
-          <p className="text-sm text-gray-500 mt-1">{labels.subtitle}</p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title={labels.title} subtitle={labels.subtitle} />
 
       <div className="flex flex-wrap gap-2">
         {tabs.map((item) => (
@@ -122,7 +126,7 @@ export default function InvitationsPage() {
             type="button"
             onClick={() => setTab(item.key)}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              tab === item.key ? 'bg-teal-600 text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+              tab === item.key ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
             }`}
           >
             {item.label}
@@ -136,14 +140,14 @@ export default function InvitationsPage() {
       {loading ? (
         <p className="text-gray-500 text-sm py-12 text-center">{labels.loading}</p>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-12 text-center">
+        <div className="rounded-lg border border-dashed border-slate-200 bg-white p-8 text-center shadow-sm">
           <Home className="h-10 w-10 text-gray-300 mx-auto mb-3" />
           <p className="text-gray-600 font-medium">{labels.empty}</p>
         </div>
       ) : (
         <div className="space-y-4">
           {filtered.map((item) => (
-            <article key={item._id} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow">
+            <article key={item._id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
               <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                 <div>
                   <div className="flex items-center gap-2 text-gray-900 font-semibold text-lg">
@@ -207,7 +211,7 @@ export default function InvitationsPage() {
               {(item.status === 'pending' || item.status === 'confirmed') && (
                 <div className="mt-5 flex flex-wrap gap-2 pt-4 border-t border-gray-100">
                   {item.status === 'pending' ? (
-                    <Button size="sm" className="bg-teal-600 hover:bg-teal-700" disabled={actingId === item._id} onClick={() => action(item._id, 'confirm')}>
+                    <Button size="sm" disabled={actingId === item._id} onClick={() => action(item._id, 'confirm')}>
                       <CheckCircle2 className="h-4 w-4 mr-1.5" />
                       {labels.confirm}
                     </Button>

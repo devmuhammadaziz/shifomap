@@ -2,8 +2,9 @@
 
 import { useLanguage } from '@/contexts/language-context'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Star, User } from 'lucide-react'
+import { User, Star } from '@/components/icons'
 import { getApiUrl } from '@/lib/api'
+import { PageHeader } from '@/components/page-header'
 import Cookies from 'js-cookie'
 
 function getAuthHeaders(): HeadersInit {
@@ -258,8 +259,9 @@ export default function RatingsPage() {
 
   if (!clinicId && !loading) {
     return (
-      <div className="p-6">
-        <p className="text-gray-600">{t.ratings.noReviews}</p>
+      <div className="space-y-6">
+        <PageHeader title={t.sidebar.ratingsAndReviews} />
+        <p className="text-muted-foreground">{t.ratings.noReviews}</p>
       </div>
     )
   }
@@ -271,20 +273,20 @@ export default function RatingsPage() {
   ]
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-        <Star className="h-7 w-7 text-amber-500" />
-        {t.sidebar.ratingsAndReviews}
-      </h1>
+    <div className="space-y-6">
+      <PageHeader
+        title={t.sidebar.ratingsAndReviews}
+        actions={<Star className="h-5 w-5 text-amber-500" aria-hidden />}
+      />
 
-      <div className="flex gap-2 border-b border-gray-200 mb-6">
+      <div className="flex gap-2 border-b border-slate-200">
         {tabs.map(({ id, label }) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
             className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
-              tab === id ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-600 hover:bg-gray-50'
+              tab === id ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-slate-600 hover:bg-slate-50'
             }`}
           >
             {label}

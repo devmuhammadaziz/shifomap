@@ -9,7 +9,13 @@ import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Loader2, User, Clock, Building2, Briefcase } from 'lucide-react'
+import {
+  User,
+  Clock,
+  Building2,
+  Briefcase,
+  Loader2
+} from '@/components/icons'
 
 const DAY_KEYS = ['dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat', 'daySun'] as const
 

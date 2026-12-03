@@ -1,13 +1,22 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Cookies from 'js-cookie'
 import Link from 'next/link'
 import { getApiUrl } from '@/lib/api'
 import { useAuthStore } from '@/store/auth-store'
 import { useLanguage } from '@/contexts/language-context'
-import { useToast } from '@/contexts/toast-context'
-import { Button } from '@/components/ui/button'
+import { useShell } from '@/components/shell-context'
+import { ArrowRight, Calendar, Check, ChevronDown, Clock, RefreshCw, Search } from '@/components/icons'
+import { cn } from '@/lib/utils'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 type BookingItem = {
   _id: string
@@ -18,64 +27,138 @@ type BookingItem = {
   doctorName?: string
   serviceTitle?: string
   branchName?: string
+  patientName?: string | null
   price?: number | null
-  consultationPrice?: number | null
+  consultationPrice?: number | { amount?: number; minAmount?: number; maxAmount?: number } | null
   durationMin?: number | null
 }
 
 type NormalizedBooking = BookingItem & { _dt: Date }
-
 type TabKey = 'today' | 'upcoming' | 'past' | 'cancelled' | 'all'
 
 function isSameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }
 
-function formatPrice(value?: number | null): string | null {
-  if (value == null || Number.isNaN(value) || value <= 0) return null
-  return new Intl.NumberFormat('ru-RU').format(value)
-}
-
 function initials(name?: string): string {
-  if (!name) return '—'
+  if (!name) return '?'
   const parts = name.trim().split(/\s+/).slice(0, 2)
-  return parts.map((p) => p[0]?.toUpperCase() ?? '').join('') || '—'
+  return parts.map((p) => p[0]?.toUpperCase() ?? '').join('') || '?'
 }
 
-const STATUS_STYLES: Record<string, { badge: string; accent: string; dot: string }> = {
-  pending: { badge: 'bg-amber-50 text-amber-700 ring-1 ring-amber-200', accent: 'bg-amber-400', dot: 'bg-amber-500' },
-  confirmed: { badge: 'bg-blue-50 text-blue-700 ring-1 ring-blue-200', accent: 'bg-blue-500', dot: 'bg-blue-500' },
-  patient_arrived: { badge: 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200', accent: 'bg-indigo-500', dot: 'bg-indigo-500' },
-  in_progress: { badge: 'bg-purple-50 text-purple-700 ring-1 ring-purple-200', accent: 'bg-purple-500', dot: 'bg-purple-500' },
-  completed: { badge: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200', accent: 'bg-emerald-500', dot: 'bg-emerald-500' },
-  cancelled: { badge: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200', accent: 'bg-rose-400', dot: 'bg-rose-500' },
+const STATUS_META: Record<string, { label: string; dot: string; text: string }> = {
+  pending: { label: 'Kutilmoqda', dot: 'bg-amber-500', text: 'text-amber-700' },
+  confirmed: { label: 'Tasdiqlangan', dot: 'bg-blue-500', text: 'text-blue-700' },
+  patient_arrived: { label: 'Bemor keldi', dot: 'bg-violet-500', text: 'text-violet-700' },
+  in_progress: { label: 'Davomida', dot: 'bg-cyan-500', text: 'text-cyan-700' },
+  completed: { label: 'Yakunlangan', dot: 'bg-green-500', text: 'text-green-700' },
+  cancelled: { label: 'Bekor qilingan', dot: 'bg-red-500', text: 'text-red-700' },
 }
 
-function statusStyle(status: string) {
-  return STATUS_STYLES[status] ?? { badge: 'bg-gray-100 text-gray-700 ring-1 ring-gray-200', accent: 'bg-gray-400', dot: 'bg-gray-500' }
+function DoctorFilter({
+  value,
+  options,
+  allLabel,
+  onChange,
+}: {
+  value: string
+  options: string[]
+  allLabel: string
+  onChange: (v: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const label = value === 'all' ? allLabel : value
+
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [])
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex h-9 min-w-[180px] items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 hover:bg-zinc-50"
+      >
+        <span className="truncate">{label}</span>
+        <ChevronDown
+          className={cn('h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform', open && 'rotate-180')}
+          size={14}
+          variant="Linear"
+        />
+      </button>
+      {open ? (
+        <div className="absolute right-0 z-40 mt-1.5 max-h-64 w-56 overflow-y-auto rounded-xl border border-zinc-200 bg-white py-1 shadow-lg">
+          <button
+            type="button"
+            onClick={() => {
+              onChange('all')
+              setOpen(false)
+            }}
+            className={cn(
+              'flex w-full items-center justify-between px-3 py-2 text-left text-sm',
+              value === 'all' ? 'bg-blue-50 font-medium text-blue-700' : 'text-zinc-700 hover:bg-zinc-50'
+            )}
+          >
+            {allLabel}
+            {value === 'all' ? <Check className="h-4 w-4" size={16} variant="Bold" /> : null}
+          </button>
+          {options.map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => {
+                onChange(d)
+                setOpen(false)
+              }}
+              className={cn(
+                'flex w-full items-center justify-between px-3 py-2 text-left text-sm',
+                value === d ? 'bg-blue-50 font-medium text-blue-700' : 'text-zinc-700 hover:bg-zinc-50'
+              )}
+            >
+              <span className="truncate">{d}</span>
+              {value === d ? <Check className="h-4 w-4" size={16} variant="Bold" /> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 export default function OwnerBookingsPage() {
   const { t } = useLanguage()
-  const { toast } = useToast()
+  const { setMeta } = useShell()
   const user = useAuthStore((s) => s.user)
   const token = useMemo(() => Cookies.get('clinic_auth_token') || null, [])
   const apiUrl = getApiUrl()
 
   const [loading, setLoading] = useState(true)
   const [list, setList] = useState<BookingItem[]>([])
-  const [tab, setTab] = useState<TabKey>('today')
+  const [tab, setTab] = useState<TabKey>('all')
   const [search, setSearch] = useState('')
   const [doctorFilter, setDoctorFilter] = useState<string>('all')
-  const [busyId, setBusyId] = useState<string | null>(null)
+  const bk = ((t as { bookings?: Record<string, string> }).bookings ?? {}) as Record<string, string>
 
-  const bk = ((t as any).bookings ?? {}) as Record<string, string>
+  useEffect(() => {
+    setMeta({
+      title: t.sidebar.bookings,
+      subtitle: '',
+    })
+  }, [setMeta, t.sidebar.bookings])
 
   const load = useCallback(async () => {
     if (!token) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/bookings-manage/clinic`, { headers: { Authorization: `Bearer ${token}` } })
+      const res = await fetch(`${apiUrl}/v1/bookings-manage/clinic`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       const json = await res.json()
       setList(res.ok && json?.success ? (json.data ?? []) : [])
     } catch {
@@ -85,32 +168,6 @@ export default function OwnerBookingsPage() {
     }
   }, [apiUrl, token])
 
-  const action = useCallback(
-    async (id: string, path: string) => {
-      if (!token) return
-      setBusyId(id)
-      try {
-        const res = await fetch(`${apiUrl}/v1/bookings-manage/${id}/${path}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: path === 'cancel' ? JSON.stringify({ reason: null }) : undefined,
-        })
-        const json = await res.json().catch(() => null)
-        if (!res.ok || !json?.success) {
-          toast(json?.error ?? (bk.actionFailed ?? 'Amalni bajarib bo\'lmadi'), 'error')
-          return
-        }
-        toast(bk.actionSuccess ?? 'Bajarildi', 'success')
-        await load()
-      } catch {
-        toast(bk.actionFailed ?? 'Amalni bajarib bo\'lmadi', 'error')
-      } finally {
-        setBusyId(null)
-      }
-    },
-    [apiUrl, token, load, toast, bk]
-  )
-
   useEffect(() => {
     load()
   }, [load])
@@ -118,7 +175,9 @@ export default function OwnerBookingsPage() {
   const normalized = useMemo<NormalizedBooking[]>(() => {
     return (list ?? [])
       .map((b) => {
-        const dt = b.scheduledAt ? new Date(b.scheduledAt) : new Date(`${b.scheduledDate}T${b.scheduledTime}:00`)
+        const dt = b.scheduledAt
+          ? new Date(b.scheduledAt)
+          : new Date(`${b.scheduledDate}T${b.scheduledTime}:00`)
         return { ...b, _dt: dt }
       })
       .sort((a, b) => b._dt.getTime() - a._dt.getTime())
@@ -135,6 +194,7 @@ export default function OwnerBookingsPage() {
     return {
       total: normalized.length,
       today: normalized.filter((b) => isSameDay(b._dt, now) && b.status !== 'cancelled').length,
+      waiting: normalized.filter((b) => b._dt.getTime() >= now.getTime() && b.status !== 'cancelled').length,
       pending: normalized.filter((b) => b.status === 'pending').length,
       confirmed: normalized.filter((b) => b.status === 'confirmed').length,
       completed: normalized.filter((b) => b.status === 'completed').length,
@@ -158,199 +218,235 @@ export default function OwnerBookingsPage() {
     })
   }, [normalized, tab, search, doctorFilter])
 
-  const statusLabel = (status: string) => {
-    if (status === 'pending') return bk.statusPending ?? 'Kutilmoqda'
-    if (status === 'confirmed') return bk.statusConfirmed ?? 'Tasdiqlangan'
-    if (status === 'patient_arrived') return bk.statusArrived ?? 'Keldi'
-    if (status === 'in_progress') return bk.statusInProgress ?? 'Jarayonda'
-    if (status === 'completed') return bk.statusCompleted ?? 'Yakunlangan'
-    if (status === 'cancelled') return bk.statusCancelled ?? 'Bekor qilingan'
-    return status
-  }
+  const statusMeta = (status: string) =>
+    STATUS_META[status] ?? { label: status, dot: 'bg-zinc-400', text: 'text-zinc-700' }
 
   const role = String((user as { role?: string } | null)?.role ?? '')
-  const canSee = role === 'owner' || role === 'admin' || role === 'super_admin' || role.startsWith('clinic_')
+  const canSee =
+    role === 'owner' || role === 'admin' || role === 'super_admin' || role.startsWith('clinic_')
   if (user && !canSee) {
-    return <div className="py-16 text-center text-gray-500">{bk.forbidden ?? 'Ruxsat yo\'q'}</div>
+    return <div className="py-16 text-center text-zinc-500">{bk.forbidden ?? "Ruxsat yo'q"}</div>
   }
 
-  const tabs: { key: TabKey; label: string }[] = [
-    { key: 'today', label: bk.today ?? 'Bugun' },
-    { key: 'upcoming', label: bk.upcoming ?? 'Kutilmoqda' },
-    { key: 'past', label: bk.past ?? 'O\'tganlar' },
-    { key: 'cancelled', label: bk.cancelled ?? 'Bekor qilingan' },
+  const tabs: { key: TabKey; label: string; badge?: number }[] = [
     { key: 'all', label: bk.all ?? 'Barchasi' },
+    { key: 'today', label: bk.today ?? 'Bugun', badge: stats.today },
+    { key: 'upcoming', label: bk.upcoming ?? 'Kutilmoqda', badge: stats.waiting },
+    { key: 'past', label: bk.past ?? "O'tganlar" },
+    { key: 'cancelled', label: bk.cancelled ?? 'Bekor qilingan' },
   ]
 
-  const statCards = [
-    { key: 'total', label: bk.total ?? 'Jami', value: stats.total, color: 'text-gray-900', ring: 'ring-gray-200', bg: 'bg-white' },
-    { key: 'today', label: bk.today ?? 'Bugun', value: stats.today, color: 'text-blue-700', ring: 'ring-blue-200', bg: 'bg-blue-50' },
-    { key: 'pending', label: bk.statusPending ?? 'Kutilmoqda', value: stats.pending, color: 'text-amber-700', ring: 'ring-amber-200', bg: 'bg-amber-50' },
-    { key: 'confirmed', label: bk.statusConfirmed ?? 'Tasdiqlangan', value: stats.confirmed, color: 'text-indigo-700', ring: 'ring-indigo-200', bg: 'bg-indigo-50' },
-    { key: 'completed', label: bk.statusCompleted ?? 'Yakunlangan', value: stats.completed, color: 'text-emerald-700', ring: 'ring-emerald-200', bg: 'bg-emerald-50' },
+  const kpis = [
+    { label: bk.total ?? 'Jami', value: stats.total },
+    { label: bk.today ?? 'Bugun', value: stats.today },
+    { label: bk.statusPending ?? 'Kutilmoqda', value: stats.pending },
+    { label: bk.statusConfirmed ?? 'Tasdiqlangan', value: stats.confirmed },
+    { label: bk.statusCompleted ?? 'Yakunlangan', value: stats.completed },
   ]
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Title row — refresh lives here, not in TopBar */}
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">{t.sidebar.bookings}</h1>
-          <p className="mt-1 text-gray-500">{bk.allBookings ?? 'Barcha shifokorlarning bronlari'}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">{t.sidebar.bookings}</h1>
+          <p className="mt-0.5 text-sm text-zinc-500">
+            {bk.allBookings ?? 'Barcha shifokorlarning bronlari'}
+          </p>
         </div>
-        <Button variant="outline" onClick={() => load()} disabled={loading} className="gap-2">
-          <svg className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
+        <button
+          type="button"
+          onClick={() => load()}
+          disabled={loading}
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-60"
+        >
+          <RefreshCw
+            className={cn('h-4 w-4 text-zinc-500', loading && 'animate-spin')}
+            size={16}
+            variant="Linear"
+          />
           {bk.refresh ?? 'Yangilash'}
-        </Button>
+        </button>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {statCards.map((s) => (
-          <div key={s.key} className={`rounded-2xl ${s.bg} p-4 ring-1 ${s.ring}`}>
-            <div className={`text-2xl font-bold ${s.color}`}>{s.value}</div>
-            <div className="mt-0.5 text-sm font-medium text-gray-500">{s.label}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Controls */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {tabs.map((x) => (
-            <button
-              key={x.key}
-              type="button"
-              onClick={() => setTab(x.key)}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                tab === x.key ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : 'bg-white text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50'
-              }`}
+      {/* Shared KPI strip */}
+      <div className="rounded-xl border border-zinc-200 bg-white">
+        <div className="grid grid-cols-2 divide-y divide-zinc-200 sm:grid-cols-3 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+          {kpis.map((kpi, idx) => (
+            <div
+              key={kpi.label}
+              className={cn(
+                'px-5 py-4',
+                idx >= 2 && 'sm:border-t sm:border-zinc-200 lg:border-t-0'
+              )}
             >
-              {x.label}
-            </button>
+              <p className="text-sm text-zinc-500">{kpi.label}</p>
+              <p className="mt-1 text-2xl font-semibold text-zinc-900">{kpi.value}</p>
+            </div>
           ))}
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative">
-            <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
-            </svg>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={bk.searchPlaceholder ?? 'Shifokor yoki xizmat...'}
-              className="h-10 w-full rounded-full border border-gray-200 bg-white pl-9 pr-4 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-64"
+      </div>
+
+      {/* Table panel */}
+      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+        <div className="flex flex-col gap-3 border-b border-zinc-200 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-0 overflow-x-auto">
+            {tabs.map((x) => (
+              <button
+                key={x.key}
+                type="button"
+                onClick={() => setTab(x.key)}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-1.5 text-sm transition-colors',
+                  tab === x.key
+                    ? 'border-zinc-900 font-medium text-zinc-900'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-700'
+                )}
+              >
+                {x.label}
+                {typeof x.badge === 'number' ? (
+                  <span
+                    className={cn(
+                      'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold',
+                      tab === x.key
+                        ? 'bg-blue-700 text-white'
+                        : 'bg-zinc-100 text-zinc-600'
+                    )}
+                  >
+                    {x.badge}
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <span className="hidden text-xs text-zinc-500 lg:inline">
+              Jami: <span className="font-semibold text-zinc-800">{filtered.length}</span>
+            </span>
+            <div className="flex h-9 w-full items-center gap-1.5 rounded-lg border border-zinc-200 px-3 text-sm text-zinc-500 sm:w-56">
+              <Search className="h-3.5 w-3.5 shrink-0" size={14} variant="Linear" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={bk.searchPlaceholder ?? 'Shifokor yoki xizmat...'}
+                className="w-full bg-transparent text-sm text-zinc-800 outline-none placeholder:text-zinc-400"
+              />
+            </div>
+            <DoctorFilter
+              value={doctorFilter}
+              options={doctorNames}
+              allLabel={bk.allDoctors ?? 'Barcha shifokorlar'}
+              onChange={setDoctorFilter}
             />
           </div>
-          <select
-            value={doctorFilter}
-            onChange={(e) => setDoctorFilter(e.target.value)}
-            className="h-10 rounded-full border border-gray-200 bg-white px-4 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-          >
-            <option value="all">{bk.allDoctors ?? 'Barcha shifokorlar'}</option>
-            {doctorNames.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
         </div>
-      </div>
 
-      {/* Content */}
-      {loading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-44 animate-pulse rounded-2xl bg-gray-100" />
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/60 py-20 text-center">
-          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
-            <svg className="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <p className="font-medium text-gray-700">{bk.noBookings ?? 'Bronlar yo\'q'}</p>
-          <p className="mt-1 text-sm text-gray-400">{bk.noBookingsHint ?? 'Tanlangan filtrlar bo\'yicha bron topilmadi'}</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {filtered.map((b) => {
-            const st = statusStyle(b.status)
-            const price = formatPrice(b.price ?? b.consultationPrice)
-            const isBusy = busyId === b._id
-            return (
-              <div
-                key={b._id}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gray-200/60"
-              >
-                <span className={`absolute inset-x-0 top-0 h-1 ${st.accent}`} />
-                <div className="p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-bold text-white">
-                        {initials(b.doctorName)}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="truncate font-semibold text-gray-900">{b.doctorName || '—'}</div>
-                        <div className="truncate text-sm text-gray-500">{b.serviceTitle || '—'}</div>
-                      </div>
-                    </div>
-                    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${st.badge}`}>
-                      <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
-                      {statusLabel(b.status)}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap gap-2 text-sm">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-2.5 py-1.5 text-gray-600">
-                      <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                      {b.scheduledDate}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-2.5 py-1.5 text-gray-600">
-                      <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                      {b.scheduledTime}
-                    </span>
-                    {b.branchName && (
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-2.5 py-1.5 text-gray-600">
-                        <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                        {b.branchName}
-                      </span>
-                    )}
-                    {price && (
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 font-medium text-emerald-700">
-                        {price} {bk.currency ?? 'so\'m'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2 border-t border-gray-100 p-4">
-                  <Button asChild variant="outline" size="sm" className="flex-1 min-w-0">
-                    <Link href={`/dashboard/bookings/${b._id}`}>{bk.details ?? 'Batafsil'}</Link>
-                  </Button>
-                  {b.status === 'pending' && (
-                    <Button size="sm" className="flex-1 min-w-0" disabled={isBusy} onClick={() => action(b._id, 'confirm')}>
-                      {bk.confirm ?? 'Tasdiqlash'}
-                    </Button>
-                  )}
-                  {b.status === 'confirmed' && (
-                    <Button size="sm" variant="secondary" className="flex-1 min-w-0" disabled={isBusy} onClick={() => action(b._id, 'patient-arrived')}>
-                      {bk.arrived ?? 'Keldi'}
-                    </Button>
-                  )}
-                  {b.status !== 'cancelled' && b.status !== 'completed' && (
-                    <Button size="sm" variant="destructive" className="flex-1 min-w-0" disabled={isBusy} onClick={() => action(b._id, 'cancel')}>
-                      {bk.cancel ?? 'Bekor qilish'}
-                    </Button>
-                  )}
-                </div>
+        {loading ? (
+          <div className="space-y-0 divide-y divide-zinc-100 p-0">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4 px-4 py-4">
+                <div className="h-8 w-8 animate-pulse rounded-full bg-zinc-100" />
+                <div className="h-3 flex-1 animate-pulse rounded bg-zinc-100" />
+                <div className="h-3 w-20 animate-pulse rounded bg-zinc-100" />
+                <div className="h-3 w-16 animate-pulse rounded bg-zinc-100" />
               </div>
-            )
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+              <Calendar className="h-7 w-7" size={28} variant="Bold" />
+            </div>
+            <p className="text-sm font-semibold text-zinc-900">{bk.noBookings ?? "Bronlar yo'q"}</p>
+            <p className="mt-1 max-w-sm text-sm text-zinc-500">
+              {bk.noBookingsHint ?? "Tanlangan filtrlar bo'yicha bron topilmadi"}
+            </p>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b border-zinc-100 hover:bg-transparent">
+                <TableHead className="h-9 px-4 text-xs font-medium uppercase tracking-wide text-zinc-400">
+                  Bron
+                </TableHead>
+                <TableHead className="h-9 px-4 text-xs font-medium uppercase tracking-wide text-zinc-400">
+                  Sana / vaqt
+                </TableHead>
+                <TableHead className="h-9 px-4 text-xs font-medium uppercase tracking-wide text-zinc-400">
+                  Holat
+                </TableHead>
+                <TableHead className="h-9 w-28 px-4 text-right text-xs font-medium uppercase tracking-wide text-zinc-400">
+                  
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((b) => {
+                const st = statusMeta(b.status)
+                return (
+                  <TableRow
+                    key={b._id}
+                    className="border-b border-zinc-100 transition-colors last:border-0 hover:bg-zinc-50"
+                  >
+                    <TableCell className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
+                          {initials(b.doctorName)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-zinc-900">
+                            {b.doctorName || '—'}
+                          </p>
+                          <p className="truncate text-xs text-zinc-500">
+                            {b.serviceTitle || '—'}
+                            {b.branchName ? ` · ${b.branchName}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="inline-flex items-center gap-1.5 text-sm text-zinc-700">
+                          <Calendar className="h-3.5 w-3.5 text-zinc-400" size={14} variant="Linear" />
+                          {b.scheduledDate}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
+                          <Clock className="h-3 w-3 text-zinc-400" size={12} variant="Linear" />
+                          {b.scheduledTime}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <div className="inline-flex items-center gap-1.5">
+                        <span className={cn('h-1.5 w-1.5 rounded-full', st.dot)} />
+                        <span className={cn('text-sm', st.text)}>{st.label}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
+                      <Link
+                        href={`/dashboard/bookings/${b._id}`}
+                        className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:text-blue-800"
+                      >
+                        {bk.details ?? 'Batafsil'}
+                        <ArrowRight className="h-3.5 w-3.5" size={14} variant="Linear" />
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+
+        {!loading ? (
+          <div className="flex items-center justify-between border-t border-zinc-100 px-4 py-2.5">
+            <p className="text-xs text-zinc-500">
+              Jadvaldagi jami:{' '}
+              <span className="font-semibold text-zinc-800">{filtered.length}</span> ta bron
+            </p>
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

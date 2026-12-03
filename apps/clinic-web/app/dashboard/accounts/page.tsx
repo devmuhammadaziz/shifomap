@@ -3,8 +3,9 @@
 import { useSearchParams } from 'next/navigation'
 import { useLanguage } from '@/contexts/language-context'
 import { useCallback, useMemo } from 'react'
-import { Users, Stethoscope } from 'lucide-react'
+import { Users, Stethoscope } from '@/components/icons'
 import Link from 'next/link'
+import { PageHeader } from '@/components/page-header'
 import { AdminsTab } from './admins-tab'
 import { DoctorsTab } from './doctors-tab'
 
@@ -47,13 +48,10 @@ export default function AccountsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">{t.accounts.title}</h1>
-        <p className="text-gray-600 mt-1">{t.accounts.subtitle}</p>
-      </div>
+      <PageHeader title={t.accounts.title} subtitle={t.accounts.subtitle} />
 
       {/* Tab navigation */}
-      <div className="border-b border-gray-200">
+      <div className="border-b border-slate-200">
         <nav className="flex gap-1" aria-label="Accounts sections">
           {TABS.map(({ id, icon: Icon }) => {
             const isActive = activeTab === id
@@ -64,8 +62,8 @@ export default function AccountsPage() {
                 href={href}
                 className={`flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-colors -mb-px border ${
                   isActive
-                    ? 'bg-white text-blue-600 border-gray-200 border-b-2 border-b-blue-600'
-                    : 'border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    ? 'bg-white text-blue-600 border-slate-200 border-b-2 border-b-blue-600'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />

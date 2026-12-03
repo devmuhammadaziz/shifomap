@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/contexts/language-context'
-import { Globe } from 'lucide-react'
+import { Globe } from '@/components/icons'
 
 export default function SignUpPage() {
   const { t, language, setLanguage } = useLanguage()

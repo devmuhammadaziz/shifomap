@@ -7,7 +7,7 @@ import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { X } from 'lucide-react'
+import { X } from '@/components/icons'
 
 function getAuthHeaders(): HeadersInit {
   const token = Cookies.get('clinic_auth_token')

@@ -1,41 +1,45 @@
 'use client'
 
-import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import Cookies from 'js-cookie'
+import {
+  BarChart3,
+  Briefcase,
+  Building2,
+  Calendar,
+  Activity,
+  ChevronLeft,
+  ChevronRight,
+  Home,
+  House,
+  LayoutDashboard,
+  LogOut,
+  MessageSquare,
+  Settings,
+  Star,
+  Tags,
+  Users,
+  X,
+} from '@/components/icons'
 import { useAuthStore } from '@/store/auth-store'
 import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
-import Cookies from 'js-cookie'
-import {
-  LayoutDashboard,
-  Home,
-  House,
-  Briefcase,
-  Users,
-  BarChart3,
-  Building2,
-  Calendar,
-  LogOut,
-  Menu,
-  X,
-  Star,
-  MessageSquare,
-  Tags,
-  Settings,
-} from 'lucide-react'
-import { useState, useMemo, useEffect } from 'react'
-import { Button } from './ui/button'
+import { useShell } from '@/components/shell-context'
+import { cn } from '@/lib/utils'
 
 export default function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { t, language, setLanguage } = useLanguage()
+  const { t, language } = useLanguage()
   const { logout, user } = useAuthStore()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { collapsed, mobileOpen, toggleSidebar, closeMobile } = useShell()
   const [doctorUnreadChats, setDoctorUnreadChats] = useState(0)
   const apiUrl = getApiUrl()
 
   const isDoctor = (user as { role?: string })?.role === 'doctor'
+  const iconOnly = collapsed && !mobileOpen
 
   useEffect(() => {
     if (!isDoctor) return
@@ -54,7 +58,7 @@ export default function Sidebar() {
           setDoctorUnreadChats(total)
         }
       } catch {
-        // ignore transient network errors
+        /* ignore */
       }
     }
 
@@ -63,26 +67,25 @@ export default function Sidebar() {
     return () => clearInterval(timer)
   }, [isDoctor, apiUrl])
 
-  const ownerNavigation = useMemo(
+  const ownerMainNav = useMemo(
     () => [
       { name: t.sidebar.dashboard, href: '/dashboard', icon: LayoutDashboard },
-      { name: t.sidebar.clinic, href: '/dashboard/clinic', icon: Building2 },
       { name: t.sidebar.bookings, href: '/dashboard/bookings', icon: Calendar },
+      { name: t.sidebar.clinic, href: '/dashboard/clinic', icon: Building2 },
       { name: t.sidebar.invitations, href: '/dashboard/invitations', icon: House },
       { name: t.sidebar.accounts, href: '/dashboard/accounts', icon: Users },
       { name: t.sidebar.analytics, href: '/dashboard/analytics', icon: BarChart3 },
       { name: t.sidebar.ratingsAndReviews, href: '/dashboard/ratings', icon: Star },
       { name: t.sidebar.discounts, href: '/dashboard/discounts', icon: Tags },
-      { name: t.dashboard.settingsTitle, href: '/dashboard/settings', icon: Settings },
     ],
-    [t.sidebar, t.dashboard.settingsTitle]
+    [t.sidebar]
   )
 
-  const doctorNavigation = useMemo(
+  const doctorMainNav = useMemo(
     () => [
       { name: t.sidebar.home, href: '/dashboard', icon: Home },
-      { name: t.sidebar.myServices, href: '/dashboard/my-services', icon: Briefcase },
       { name: t.sidebar.myAppointments, href: '/dashboard/my-appointments', icon: Calendar },
+      { name: t.sidebar.myServices, href: '/dashboard/my-services', icon: Briefcase },
       { name: t.sidebar.invitations, href: '/dashboard/invitations', icon: House },
       { name: t.sidebar.myClients, href: '/dashboard/my-clients', icon: Users },
       {
@@ -91,12 +94,19 @@ export default function Sidebar() {
         icon: MessageSquare,
         badge: doctorUnreadChats,
       },
-      { name: t.dashboard.settingsTitle, href: '/dashboard/settings', icon: Building2 },
     ],
-    [t.sidebar, t.dashboard.settingsTitle, language, doctorUnreadChats]
+    [t.sidebar, language, doctorUnreadChats]
   )
 
-  const navigation = isDoctor ? doctorNavigation : ownerNavigation
+  const mainNav = isDoctor ? doctorMainNav : ownerMainNav
+
+  const displayName =
+    (user as { displayName?: string; fullName?: string })?.displayName ||
+    (user as { fullName?: string })?.fullName ||
+    user?.userName ||
+    t.common.adminUser
+  const shortName = displayName.split(/\s+/).slice(0, 2).join(' ')
+  const initial = (displayName || 'A').charAt(0).toUpperCase()
 
   const handleLogout = () => {
     logout()
@@ -106,137 +116,136 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* Mobile menu button */}
-      <div className="lg:hidden fixed top-4 left-4 z-50">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        >
-          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </Button>
-      </div>
-
-      {/* Sidebar */}
-      <div
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 transform ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:translate-x-0 transition-transform duration-300 ease-in-out`}
+      <aside
+        className={cn(
+          'sy-sidebar-in z-40 flex h-screen shrink-0 flex-col border-r border-zinc-200 bg-white transition-all duration-200',
+          'fixed inset-y-0 left-0 lg:relative',
+          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+          iconOnly ? 'w-14' : 'w-56'
+        )}
       >
-        <div className="flex flex-col h-full">
-          {/* Logo */}
-          <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center">
-                <span className="text-white font-bold text-sm">⌘</span>
-              </div>
-              <span className="text-xl font-bold text-gray-900">{t.common.clinicAdmin}</span>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <X className="h-5 w-5" />
-            </Button>
+        {/* Logo */}
+        <div className="flex h-14 items-center border-b border-zinc-200 px-4">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white">
+            <Activity size={16} color="currentColor" variant="Bold" />
           </div>
+          {!iconOnly ? (
+            <span className="ml-2 truncate text-sm font-semibold text-zinc-900">ShifoYo&apos;l</span>
+          ) : null}
+          <button
+            type="button"
+            className="ml-auto flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 lg:hidden"
+            onClick={closeMobile}
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
-          {/* Navigation */}
-          <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
-            {navigation.map((item) => {
-              const isActive = pathname === item.href
+        {/* Collapse toggle — desktop */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          className="absolute right-0 top-24 z-50 hidden h-6 w-6 translate-x-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white shadow-sm hover:bg-zinc-50 lg:flex"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {collapsed ? (
+            <ChevronRight className="h-3 w-3 text-zinc-600" variant="Linear" />
+          ) : (
+            <ChevronLeft className="h-3 w-3 text-zinc-600" variant="Linear" />
+          )}
+        </button>
+
+        {/* Main nav */}
+        <nav className={cn('flex-1 overflow-y-auto py-3', iconOnly ? 'px-2' : 'px-3')}>
+          <div className="space-y-0.5">
+            {mainNav.map((item) => {
+              const isActive =
+                pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
+              const badge = (item as { badge?: number }).badge
               return (
                 <Link
-                  key={item.name}
+                  key={item.href}
                   href={item.href}
-                  className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  title={item.name}
+                  onClick={closeMobile}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors',
+                    iconOnly && 'justify-center px-0',
                     isActive
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}
+                      ? 'bg-zinc-100 font-medium text-zinc-900'
+                      : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'
+                  )}
                 >
-                  <item.icon className="h-5 w-5" />
-                  <span>{item.name}</span>
-                  {typeof (item as { badge?: number }).badge === 'number' && (item as { badge?: number }).badge! > 0 ? (
-                    <span className="ml-auto inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold">
-                      {(item as { badge?: number }).badge}
+                  <item.icon
+                    className="h-5 w-5 shrink-0"
+                    size={20}
+                    variant="Linear"
+                  />
+                  {!iconOnly ? <span className="truncate">{item.name}</span> : null}
+                  {!iconOnly && typeof badge === 'number' && badge > 0 ? (
+                    <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-blue-700 px-1 text-[10px] font-bold text-white">
+                      {badge}
                     </span>
+                  ) : null}
+                  {iconOnly && typeof badge === 'number' && badge > 0 ? (
+                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />
                   ) : null}
                 </Link>
               )
             })}
-          </nav>
-
-          {/* Language switcher */}
-          <div className="border-t border-gray-200 px-4 py-3">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <button
-                type="button"
-                onClick={() => setLanguage('uz')}
-                className={`px-2 py-1 rounded transition-colors ${
-                  language === 'uz'
-                    ? 'bg-blue-100 text-blue-700 font-medium'
-                    : 'hover:bg-gray-100'
-                }`}
-              >
-                {t.signIn.langOzbek}
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('ru')}
-                className={`px-2 py-1 rounded transition-colors ${
-                  language === 'ru'
-                    ? 'bg-blue-100 text-blue-700 font-medium'
-                    : 'hover:bg-gray-100'
-                }`}
-              >
-                {t.signIn.langRussian}
-              </button>
-            </div>
           </div>
+        </nav>
 
-          {/* User section */}
-          <div className="border-t border-gray-200 p-4">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-medium">
-                  {(user?.displayName || user?.userName)?.charAt(0)?.toUpperCase() ?? 'A'}
-                </span>
+        {/* Bottom: settings + user */}
+        <div className={cn('mt-auto border-t border-zinc-200 py-3', iconOnly ? 'px-2' : 'px-3')}>
+          <Link
+            href="/dashboard/settings"
+            title={t.dashboard.settingsTitle}
+            onClick={closeMobile}
+            className={cn(
+              'flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors',
+              iconOnly && 'justify-center px-0',
+              pathname.startsWith('/dashboard/settings')
+                ? 'bg-zinc-100 font-medium text-zinc-900'
+                : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'
+            )}
+          >
+            <Settings className="h-5 w-5 shrink-0" size={20} variant="Linear" />
+            {!iconOnly ? <span className="truncate">{t.dashboard.settingsTitle}</span> : null}
+          </Link>
+
+          {!iconOnly ? (
+            <div className="mt-2 flex items-center gap-2 px-1">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
+                {initial}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">
-                  {(user as { displayName?: string; fullName?: string; userName?: string })?.displayName ||
-                    (user as { fullName?: string })?.fullName ||
-                    user?.userName ||
-                    t.common.adminUser}
-                </p>
-                <p className="text-xs text-gray-500 truncate">
-                  {user?.userName ?? ''}
-                </p>
-              </div>
+              <span className="min-w-0 flex-1 truncate text-xs text-zinc-700">{shortName}</span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                title={t.common.logout}
+              >
+                <LogOut className="h-4 w-4" size={16} variant="Linear" />
+              </button>
             </div>
-            <Button
-              variant="outline"
-              className="w-full justify-start"
+          ) : (
+            <button
+              type="button"
               onClick={handleLogout}
+              className="mx-auto mt-2 flex h-9 w-9 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
+              title={t.common.logout}
             >
-              <LogOut className="h-4 w-4 mr-2" />
-              {t.common.logout}
-            </Button>
-          </div>
+              <LogOut className="h-5 w-5" size={20} variant="Linear" />
+            </button>
+          )}
         </div>
-      </div>
+      </aside>
 
-      {/* Mobile overlay */}
-      {mobileMenuOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-30"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-30 bg-zinc-900/40 lg:hidden" onClick={closeMobile} />
+      ) : null}
     </>
   )
 }
-

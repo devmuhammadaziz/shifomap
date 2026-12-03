@@ -5,6 +5,7 @@ import Cookies from 'js-cookie'
 import Link from 'next/link'
 import { getApiUrl } from '@/lib/api'
 import { useLanguage } from '@/contexts/language-context'
+import { PageHeader } from '@/components/page-header'
 
 type Conversation = {
   _id: string
@@ -45,28 +46,25 @@ export default function MessagesListPage() {
 
   const title = language === 'uz' ? 'Xabarlar' : language === 'ru' ? 'Сообщения' : 'Messages'
 
+  const subtitle = language === 'uz' ? 'Bemorlar bilan yozishmalar' : 'Чаты с пациентами'
+
   return (
-    <div className="p-6 max-w-3xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          {language === 'uz' ? 'Bemorlar bilan yozishmalar' : 'Чаты с пациентами'}
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title={title} subtitle={subtitle} />
 
       {loading ? (
-        <div className="text-gray-400">Loading...</div>
+        <div className="text-sm text-muted-foreground">Loading...</div>
       ) : items.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-gray-500">
+        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-muted-foreground shadow-sm">
           {language === 'uz' ? 'Hozircha yozishmalar yo‘q' : 'Пока нет сообщений'}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
+        <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
           {items.map((c) => (
             <Link
               key={c._id}
               href={`/dashboard/messages/${c._id}`}
-              className="flex items-center gap-3 p-4 hover:bg-gray-50 transition-colors"
+              className="flex items-center gap-3 p-4 transition-colors hover:bg-slate-50"
             >
               <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-semibold overflow-hidden">
                 {c.patientAvatar ? (

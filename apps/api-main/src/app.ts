@@ -4,6 +4,7 @@ import { healthRoutes } from "@/modules/health/health.routes"
 import { authRoutes } from "@/modules/auth/auth.routes"
 import { usersRoutes } from "@/modules/users/users.routes"
 import { clinicsRoutes } from "@/modules/clinics/clinics.routes"
+import { serviceCategoriesRoutes } from "@/modules/service-categories/service-categories.routes"
 import { patientsRoutes } from "@/modules/patients/patients.routes"
 import { bookingsRoutes } from "@/modules/bookings/bookings.routes"
 import { bookingsManageRoutes } from "@/modules/bookings/bookings.manage.routes"
@@ -32,6 +33,7 @@ const v1 = new Elysia({ prefix: "/v1" })
   .use(authRoutes)
   .use(usersRoutes)
   .use(clinicsRoutes)
+  .use(serviceCategoriesRoutes)
   .use(patientsRoutes)
   .use(discountsRoutes)
   .use(pharmaciesRoutes)

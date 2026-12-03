@@ -16,6 +16,7 @@ import {
   AI_CHAT_CONVERSATIONS_COLLECTION,
   AI_CHAT_MESSAGES_COLLECTION,
   TELEGRAM_USERS_COLLECTION,
+  SERVICE_CATEGORIES_COLLECTION,
 } from "./mongo"
 
 async function safeIndex(fn: () => Promise<unknown>) {
@@ -158,4 +159,14 @@ export async function createIndexes(): Promise<void> {
   await safeIndex(() => tgUsersColl.createIndex({ tgChatId: 1 }, { unique: true }))
   await safeIndex(() => tgUsersColl.createIndex({ phoneNumber: 1 }))
   await safeIndex(() => tgUsersColl.createIndex({ updatedAt: -1 }))
+
+  // Platform service categories
+  const serviceCatsColl = database.collection(SERVICE_CATEGORIES_COLLECTION)
+  await safeIndex(() =>
+    serviceCatsColl.createIndex(
+      { nameKey: 1 },
+      { unique: true, partialFilterExpression: { deletedAt: null } }
+    )
+  )
+  await safeIndex(() => serviceCatsColl.createIndex({ isActive: 1, sortOrder: 1 }))
 }

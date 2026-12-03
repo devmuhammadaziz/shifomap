@@ -1,7 +1,7 @@
 'use client'
 
 import { useLanguage } from '@/contexts/language-context'
-import { Star } from 'lucide-react'
+import { Star } from '@/components/icons'
 
 export function RankingTab() {
   const { t } = useLanguage()

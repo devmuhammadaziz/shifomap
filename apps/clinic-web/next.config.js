@@ -7,7 +7,7 @@ const nextConfig = {
     root: path.resolve(__dirname, '../..'),
   },
   experimental: {
-    optimizePackageImports: ['lucide-react'],
+    optimizePackageImports: ['iconsax-react'],
   },
   // Suppress middleware deprecation warning (middleware.ts is still the standard approach)
   onDemandEntries: {

@@ -4,7 +4,12 @@ import { useState, useEffect, useCallback } from 'react'
 import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
 import Cookies from 'js-cookie'
-import { GitBranch, Briefcase, Users, UserCheck } from 'lucide-react'
+import {
+  Users,
+  Briefcase,
+  GitBranch,
+  UserCheck
+} from '@/components/icons'
 
 interface ClinicData {
   branches?: { _id: string }[]

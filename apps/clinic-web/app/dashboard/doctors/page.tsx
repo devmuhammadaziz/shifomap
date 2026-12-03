@@ -5,16 +5,17 @@ import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
 import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/page-header'
 import {
-  Stethoscope,
   Plus,
-  MoreVertical,
-  Pencil,
   Trash2,
-  Ban,
   Play,
+  Ban,
   Eye,
-} from 'lucide-react'
+  Stethoscope,
+  MoreVertical,
+  Pencil
+} from '@/components/icons'
 import { CreateDoctorModal, type DoctorForEdit } from './create-doctor-modal'
 import { DoctorDetailsModal } from './doctor-details-modal'
 
@@ -179,51 +180,51 @@ export default function DoctorsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-pulse text-gray-500">Loading…</div>
+        <div className="animate-pulse text-slate-500">Loading…</div>
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">{t.doctors.title}</h1>
-          <p className="text-gray-600 mt-1">{t.doctors.subtitle}</p>
-        </div>
-        <Button onClick={openCreate} className="shrink-0">
-          <Plus className="h-4 w-4 mr-2" />
-          {t.doctors.addDoctor}
-        </Button>
-      </div>
+      <PageHeader
+        title={t.doctors.title}
+        subtitle={t.doctors.subtitle}
+        actions={
+          <Button onClick={openCreate} className="shrink-0 bg-blue-600 hover:bg-blue-700">
+            <Plus className="h-4 w-4 mr-2" />
+            {t.doctors.addDoctor}
+          </Button>
+        }
+      />
 
       {!hasBranches ? (
-        <div className="flex flex-col items-center justify-center py-16 px-4 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50">
+        <div className="flex flex-col items-center justify-center py-16 px-4 rounded-lg border-2 border-dashed border-slate-200 bg-slate-50/50">
           <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mb-6">
             <Stethoscope className="h-8 w-8 text-blue-600" />
           </div>
-          <h2 className="text-xl font-semibold text-gray-900 text-center mb-2">
+          <h2 className="text-lg font-semibold text-slate-900 text-center mb-2">
             {t.doctors.emptyTitle}
           </h2>
-          <p className="text-gray-600 text-center max-w-md mb-4">
+          <p className="text-slate-600 text-center mb-4">
             {t.doctors.emptyDesc}
           </p>
-          <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800 max-w-md text-center mb-6">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 text-center mb-6">
             {t.doctors.noBranchAlert}
           </div>
-          <p className="text-sm text-gray-500 mb-6">
+          <p className="text-sm text-slate-500 mb-6">
             {t.doctors.addDoctor} — {t.doctors.noBranchAlert}
           </p>
         </div>
       ) : doctors.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 px-4 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50">
+        <div className="flex flex-col items-center justify-center py-16 px-4 rounded-lg border-2 border-dashed border-slate-200 bg-slate-50/50">
           <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mb-6">
             <Stethoscope className="h-8 w-8 text-blue-600" />
           </div>
-          <h2 className="text-xl font-semibold text-gray-900 text-center mb-2">
+          <h2 className="text-lg font-semibold text-slate-900 text-center mb-2">
             {t.doctors.emptyTitle}
           </h2>
-          <p className="text-gray-600 text-center max-w-md mb-8">
+          <p className="text-slate-600 text-center mb-8">
             {t.doctors.emptyDesc}
           </p>
           <Button size="lg" onClick={openCreate}>
@@ -232,7 +233,7 @@ export default function DoctorsPage() {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {doctors.map((doctor) => {
             const avatarUrl = doctor.avatarUrl || DEFAULT_AVATAR
             const branchId = doctor.branchIds?.[0]
@@ -240,21 +241,21 @@ export default function DoctorsPage() {
             return (
               <div
                 key={doctor._id}
-                className="group relative rounded-2xl border border-gray-200 bg-white p-6 shadow-sm hover:shadow-lg transition-all duration-200"
+                className="group relative rounded-lg border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition-shadow"
               >
                 <div className="flex items-start justify-between gap-3 mb-4">
                   <div className="flex items-center gap-4 flex-1 min-w-0">
                     <img
                       src={avatarUrl}
                       alt={doctor.fullName}
-                      className="h-14 w-14 rounded-xl object-cover border-2 border-gray-100 shrink-0"
+                      className="h-14 w-14 rounded-lg object-cover border-2 border-slate-100 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-lg font-bold text-gray-900 truncate">{doctor.fullName}</h3>
-                      <p className="text-sm text-gray-600 truncate">{doctor.specialty}</p>
+                      <h3 className="text-sm font-semibold text-slate-900 truncate">{doctor.fullName}</h3>
+                      <p className="text-sm text-slate-600 truncate">{doctor.specialty}</p>
                       <span
                         className={`inline-flex mt-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          doctor.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'
+                          doctor.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
                         }`}
                       >
                         {doctor.isActive ? t.doctors.active : t.doctors.inactive}
@@ -265,17 +266,17 @@ export default function DoctorsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-9 w-9 rounded-lg hover:bg-gray-100"
+                      className="h-9 w-9 rounded-lg hover:bg-slate-100"
                       onClick={() => setOpenMenuId(openMenuId === doctor._id ? null : doctor._id)}
                       disabled={!!actionLoading}
                     >
-                      <MoreVertical className="h-5 w-5 text-gray-400" />
+                      <MoreVertical className="h-5 w-5 text-slate-400" />
                     </Button>
                     {openMenuId === doctor._id && (
-                      <div className="absolute right-0 top-full mt-1 w-72 rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl z-10">
+                      <div className="absolute right-0 top-full mt-1 w-72 rounded-lg border border-slate-200 bg-white py-1.5 shadow-sm z-10">
                         <button
                           type="button"
-                          className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                          className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                           onClick={() => openDetails(doctor)}
                         >
                           <Eye className="h-4 w-4" />
@@ -283,7 +284,7 @@ export default function DoctorsPage() {
                         </button>
                         <button
                           type="button"
-                          className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                          className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                           onClick={() => openEdit(doctor)}
                         >
                           <Pencil className="h-4 w-4" />
@@ -311,8 +312,8 @@ export default function DoctorsPage() {
                           </button>
                         )}
                         {deleteConfirmId === doctor._id ? (
-                          <div className="border-t border-gray-100 px-4 py-3 space-y-2.5">
-                            <p className="text-xs font-medium text-gray-700">{t.doctors.deleteConfirm}</p>
+                          <div className="border-t border-slate-100 px-4 py-3 space-y-2.5">
+                            <p className="text-xs font-medium text-slate-700">{t.doctors.deleteConfirm}</p>
                             <div className="flex gap-2">
                               <Button
                                 size="sm"
@@ -336,7 +337,7 @@ export default function DoctorsPage() {
                         ) : (
                           <button
                             type="button"
-                            className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 border-t border-gray-100 transition-colors"
+                            className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 border-t border-slate-100 transition-colors"
                             onClick={() => setDeleteConfirmId(doctor._id)}
                             disabled={actionLoading === doctor._id}
                           >
@@ -350,13 +351,13 @@ export default function DoctorsPage() {
                 </div>
 
                 {doctor.bio && (
-                  <p className="text-sm text-gray-600 line-clamp-2 mb-4">{doctor.bio}</p>
+                  <p className="text-sm text-slate-600 line-clamp-2 mb-4">{doctor.bio}</p>
                 )}
-                <p className="text-xs text-gray-500 mb-4">
+                <p className="text-xs text-slate-500 mb-4">
                   {t.doctors.branch}: {branchName}
                 </p>
 
-                <div className="flex gap-2 pt-4 border-t border-gray-100">
+                <div className="flex gap-2 pt-4 border-t border-slate-100">
                   <Button
                     variant="outline"
                     size="sm"

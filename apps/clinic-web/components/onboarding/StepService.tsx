@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
 import {
@@ -11,13 +11,15 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/icons'
 
 type Props = {
   clinic: ClinicOnboardingData
   onDone: (clinic: ClinicOnboardingData) => void
   onSkip: () => void
 }
+
+type GlobalCategory = { _id: string; name: string }
 
 export function StepService({ clinic, onDone, onSkip }: Props) {
   const { t } = useLanguage()
@@ -26,12 +28,32 @@ export function StepService({ clinic, onDone, onSkip }: Props) {
   const doctorId = clinic.doctors?.[0]?._id ?? ''
   const canCreate = Boolean(branchId && doctorId)
 
+  const [categories, setCategories] = useState<GlobalCategory[]>([])
+  const [categoryId, setCategoryId] = useState('')
   const [title, setTitle] = useState('')
-  const [categoryName, setCategoryName] = useState(clinic.categories?.[0]?.name ?? '')
   const [price, setPrice] = useState('')
   const [durationMin, setDurationMin] = useState('30')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch(`${getApiUrl()}/v1/service-categories`)
+        const json = await res.json().catch(() => ({}))
+        if (cancelled) return
+        const items: GlobalCategory[] = json?.data?.items ?? []
+        setCategories(items)
+        if (items[0]?._id) setCategoryId(items[0]._id)
+      } catch {
+        if (!cancelled) setCategories([])
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -40,7 +62,7 @@ export function StepService({ clinic, onDone, onSkip }: Props) {
       setError(o.serviceNeedDoctor)
       return
     }
-    if (!title.trim() || !categoryName.trim()) {
+    if (!title.trim() || !categoryId) {
       setError(o.requiredHint)
       return
     }
@@ -52,32 +74,6 @@ export function StepService({ clinic, onDone, onSkip }: Props) {
     }
     setSaving(true)
     try {
-      let categoryId = clinic.categories?.[0]?._id
-      if (!categoryId) {
-        const catRes = await fetch(`${getApiUrl()}/v1/clinics/my-clinic/categories`, {
-          method: 'POST',
-          headers: getClinicAuthHeaders(),
-          body: JSON.stringify({ name: categoryName.trim() }),
-        })
-        const catJson = await catRes.json().catch(() => ({}))
-        if (!catRes.ok || !catJson.success) {
-          setError(catJson.error || o.errorGeneric)
-          return
-        }
-        categoryId =
-          catJson.data?.category?._id ||
-          catJson.data?._id ||
-          catJson.data?.id
-        if (!categoryId) {
-          const refreshed = await fetchMyClinic()
-          categoryId = refreshed?.categories?.[0]?._id
-        }
-        if (!categoryId) {
-          setError(o.errorGeneric)
-          return
-        }
-      }
-
       const res = await fetch(`${getApiUrl()}/v1/clinics/my-clinic/services`, {
         method: 'POST',
         headers: getClinicAuthHeaders(),
@@ -118,12 +114,22 @@ export function StepService({ clinic, onDone, onSkip }: Props) {
         <>
           <div>
             <Label>{o.serviceCategory}</Label>
-            <Input
-              className="mt-1"
-              value={categoryName}
-              onChange={(e) => setCategoryName(e.target.value)}
-              placeholder="Masalan: Terapevt"
-            />
+            <select
+              className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-700"
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              required
+            >
+              {categories.length === 0 ? (
+                <option value="">—</option>
+              ) : (
+                categories.map((c) => (
+                  <option key={c._id} value={c._id}>
+                    {c.name}
+                  </option>
+                ))
+              )}
+            </select>
           </div>
           <div>
             <Label>{o.serviceTitle}</Label>
@@ -162,7 +168,7 @@ export function StepService({ clinic, onDone, onSkip }: Props) {
           {canCreate ? o.skip : o.finish}
         </Button>
         {canCreate ? (
-          <Button type="submit" className="flex-1" disabled={saving}>
+          <Button type="submit" className="flex-1" disabled={saving || !categoryId}>
             {saving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

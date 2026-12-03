@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { getApiUrl } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { PageHeader } from '@/components/page-header'
 import { useAuthStore } from '@/store/auth-store'
 import { useLanguage } from '@/contexts/language-context'
 import MedicalHistoryPanel from '@/components/medical-history-panel'
@@ -108,34 +109,35 @@ export default function DoctorBookingDetailPage() {
   if (loading) return <div className="py-16 text-center text-gray-500">{bk.loading ?? 'Yuklanmoqda…'}</div>
   if (error || !booking) return <div className="py-16 text-center text-gray-500">{bk.notFound ?? 'Topilmadi'}</div>
 
+  const headerSubtitle = `${booking.serviceTitle || '—'} · ${booking.scheduledDate} ${booking.scheduledTime}`
+
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">{bk.bookingDetails ?? 'Bron tafsilotlari'}</h1>
-          <div className="mt-2 flex items-center gap-2 flex-wrap">
-            <div className="text-gray-700 font-medium">{booking.serviceTitle || '—'}</div>
-            {statusBadge(booking.status)}
+      <PageHeader
+        title={bk.bookingDetails ?? 'Bron tafsilotlari'}
+        subtitle={headerSubtitle}
+        actions={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => router.back()}>{bk.back ?? 'Orqaga'}</Button>
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/my-appointments/prescription/${booking._id}`}>{bk.prescription ?? 'Retsept'}</Link>
+            </Button>
+            {booking.status === 'pending' && <Button onClick={() => action('confirm')}>{bk.confirm ?? 'Tasdiqlash'}</Button>}
+            {(booking.status === 'confirmed' || booking.status === 'patient_arrived') && <Button onClick={() => action('start')}>{bk.start ?? 'Boshlash'}</Button>}
+            {booking.status === 'in_progress' && <Button onClick={() => action('finish')}>{bk.finish ?? 'Tugatish'}</Button>}
+            {booking.status !== 'cancelled' && booking.status !== 'completed' && (
+              <Button variant="destructive" onClick={() => action('cancel')}>{bk.cancel ?? 'Bekor qilish'}</Button>
+            )}
           </div>
-          <div className="text-gray-600 mt-1">{booking.scheduledDate} {booking.scheduledTime}</div>
-        </div>
-        <div className="flex gap-2 flex-wrap justify-end">
-          <Button variant="outline" onClick={() => router.back()}>{bk.back ?? 'Orqaga'}</Button>
-          <Button asChild variant="outline">
-            <Link href={`/dashboard/my-appointments/prescription/${booking._id}`}>{bk.prescription ?? 'Retsept'}</Link>
-          </Button>
-          {booking.status === 'pending' && <Button onClick={() => action('confirm')}>{bk.confirm ?? 'Tasdiqlash'}</Button>}
-          {(booking.status === 'confirmed' || booking.status === 'patient_arrived') && <Button onClick={() => action('start')}>{bk.start ?? 'Boshlash'}</Button>}
-          {booking.status === 'in_progress' && <Button onClick={() => action('finish')}>{bk.finish ?? 'Tugatish'}</Button>}
-          {booking.status !== 'cancelled' && booking.status !== 'completed' && <Button variant="destructive" onClick={() => action('cancel')}>{bk.cancel ?? 'Bekor qilish'}</Button>}
-        </div>
-      </div>
+        }
+      />
+      <div className="flex items-center gap-2">{statusBadge(booking.status)}</div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{bk.details ?? 'Batafsil'}</CardTitle>
+      <Card className="border-slate-200 shadow-sm">
+        <CardHeader className="p-4 pb-2">
+          <CardTitle className="text-sm font-semibold">{bk.details ?? 'Batafsil'}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2 text-sm text-gray-700">
+        <CardContent className="space-y-2 p-4 pt-0 text-sm text-slate-700">
           <div><span className="text-gray-500">{bk.clinic ?? 'Klinika'}:</span> {booking.clinicDisplayName || '—'}</div>
           <div><span className="text-gray-500">{bk.doctor ?? 'Shifokor'}:</span> {booking.doctorName || '—'}</div>
           <div><span className="text-gray-500">{bk.status ?? 'Holat'}:</span> {statusLabel(booking.status)}</div>
@@ -144,17 +146,17 @@ export default function DoctorBookingDetailPage() {
 
       <MedicalHistoryPanel patientId={booking.patientId ?? null} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{bk.prescription ?? 'Retsept'}</CardTitle>
+      <Card className="border-slate-200 shadow-sm">
+        <CardHeader className="p-4 pb-2">
+          <CardTitle className="text-sm font-semibold">{bk.prescription ?? 'Retsept'}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 pt-0">
           {!rx ? (
-            <div className="text-gray-500">{bk.noPrescription ?? 'Retsept yo\'q'}</div>
+            <div className="text-muted-foreground">{bk.noPrescription ?? 'Retsept yo\'q'}</div>
           ) : (
             <div className="space-y-3">
               {rx.medicines?.map((m: any) => (
-                <div key={m.key} className="rounded-xl border border-gray-200 p-3">
+                <div key={m.key} className="rounded-lg border border-slate-200 p-4">
                   <div className="font-semibold text-gray-900">{m.name} — {m.dosage}</div>
                   <div className="text-sm text-gray-600 mt-1">{m.durationDays} {bk.durationDays ?? 'kun'} · {m.timesPerDay}×/{bk.timesPerDay ?? 'kun'}</div>
                   {m.notes ? <div className="text-sm text-gray-600 mt-1">{m.notes}</div> : null}

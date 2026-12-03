@@ -19,6 +19,7 @@ import {
   PillBottle,
   BookOpen,
   MapPin,
+  FolderOpen,
 } from "lucide-react"
 import { useState } from "react"
 import { Button } from "./ui/button"
@@ -29,6 +30,7 @@ const nav = [
   { name: "Users", href: "/dashboard/users", icon: Users },
   { name: "Telegram Users", href: "/dashboard/telegram-users", icon: Send },
   { name: "Clinics", href: "/dashboard/clinics", icon: Building2 },
+  { name: "Categories", href: "/dashboard/service-categories", icon: FolderOpen },
   { name: "Posts", href: "/dashboard/posts", icon: ImageIcon },
   { name: "Stories", href: "/dashboard/stories", icon: BookOpen },
   { name: "Pharmacies", href: "/dashboard/pharmacies", icon: MapPin },

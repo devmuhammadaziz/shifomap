@@ -2,7 +2,12 @@
 
 import { useLanguage } from '@/contexts/language-context'
 import { Button } from '@/components/ui/button'
-import { MapPin, Phone, Clock, X } from 'lucide-react'
+import {
+  X,
+  Clock,
+  MapPin,
+  Phone
+} from '@/components/icons'
 
 const DAY_KEYS = ['dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat', 'daySun'] as const
 
@@ -30,7 +35,7 @@ export function BranchDetailsModal({ branch, onClose }: BranchDetailsModalProps)
   if (!branch) return null
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
+    <div className="fixed inset-0 z-[1200] overflow-y-auto">
       <div className="min-h-full flex items-center justify-center p-4">
         <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
         <div

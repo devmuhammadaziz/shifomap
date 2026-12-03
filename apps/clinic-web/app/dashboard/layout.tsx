@@ -1,10 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/auth-store'
 import Sidebar from '@/components/sidebar'
+import { TopBar } from '@/components/top-bar'
+import { ShellProvider } from '@/components/shell-context'
 import { ClinicOnboardingGate } from '@/components/onboarding/ClinicOnboardingGate'
+import { PageMotion } from '@/components/motion/page-motion'
+import { DashboardBootSkeleton } from '@/components/motion/dashboard-skeleton'
 
 export default function DashboardLayout({
   children,
@@ -12,23 +16,21 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const router = useRouter()
+  const pathname = usePathname()
   const { isAuthenticated, checkAuth } = useAuthStore()
   const [hasCheckedAuth, setHasCheckedAuth] = useState(false)
 
-  // Run checkAuth on mount; only then allow redirect decision
   useEffect(() => {
     checkAuth()
     setHasCheckedAuth(true)
   }, [checkAuth])
 
-  // Redirect only after we've run checkAuth (avoids redirecting before reading token from storage)
   useEffect(() => {
     if (hasCheckedAuth && !isAuthenticated) {
       router.replace('/auth/sign-in')
     }
   }, [hasCheckedAuth, isAuthenticated, router])
 
-  // Re-check auth every 60 seconds (token expiry)
   useEffect(() => {
     const interval = setInterval(() => {
       checkAuth()
@@ -37,21 +39,22 @@ export default function DashboardLayout({
   }, [checkAuth])
 
   if (!hasCheckedAuth || !isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-pulse text-gray-500">Loading…</div>
-      </div>
-    )
+    return <DashboardBootSkeleton />
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Sidebar />
-      <div className="lg:pl-64">
-        <main className="py-8 px-4 sm:px-6 lg:px-8">
-          <ClinicOnboardingGate>{children}</ClinicOnboardingGate>
-        </main>
+    <ShellProvider>
+      <div className="flex h-screen overflow-hidden bg-[#F4F4F5]">
+        <Sidebar />
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <TopBar />
+          <main className="flex-1 space-y-6 overflow-y-auto p-6">
+            <PageMotion key={pathname}>
+              <ClinicOnboardingGate>{children}</ClinicOnboardingGate>
+            </PageMotion>
+          </main>
+        </div>
       </div>
-    </div>
+    </ShellProvider>
   )
 }

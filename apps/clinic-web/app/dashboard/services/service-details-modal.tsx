@@ -2,7 +2,15 @@
 
 import { useLanguage } from '@/contexts/language-context'
 import { Button } from '@/components/ui/button'
-import { X, Briefcase, FileText, MapPin, Users, Clock, DollarSign } from 'lucide-react'
+import {
+  X,
+  Users,
+  Clock,
+  Briefcase,
+  MapPin,
+  FileText,
+  DollarSign
+} from '@/components/icons'
 
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400&h=300&fit=crop'
 

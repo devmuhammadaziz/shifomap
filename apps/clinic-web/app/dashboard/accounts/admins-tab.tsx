@@ -7,7 +7,15 @@ import { useToast } from '@/contexts/toast-context'
 import { getApiUrl } from '@/lib/api'
 import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
-import { Search, MoreVertical, Eye, Plus, Ban, Play, Trash2 } from 'lucide-react'
+import {
+  Plus,
+  Trash2,
+  Play,
+  Ban,
+  Eye,
+  Search,
+  MoreVertical
+} from '@/components/icons'
 import { AdminDetailsModal, type Admin } from './admin-details-modal'
 import { CreateAdminModal } from './create-admin-modal'
 

@@ -58,3 +58,254 @@
   }
 }
 
+/* Login page motion */
+@keyframes login-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes login-soft-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.15;
+  }
+}
+
+@keyframes login-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes login-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(255, 255, 255, 0);
+  }
+}
+
+@keyframes login-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.login-fade-up {
+  animation: login-fade-up 0.55s ease-out both;
+}
+
+.login-fade-up-delay-1 {
+  animation-delay: 80ms;
+}
+
+.login-fade-up-delay-2 {
+  animation-delay: 160ms;
+}
+
+.login-fade-up-delay-3 {
+  animation-delay: 240ms;
+}
+
+.login-fade-up-delay-4 {
+  animation-delay: 320ms;
+}
+
+.login-pulse-ring {
+  animation: login-soft-pulse 2.8s ease-in-out infinite;
+}
+
+.login-pulse-delay-1 {
+  animation-delay: 0.55s;
+}
+
+.login-pulse-delay-2 {
+  animation-delay: 1.1s;
+}
+
+.login-float {
+  animation: login-float 4.5s ease-in-out infinite;
+}
+
+.login-logo-glow {
+  animation: login-glow 2.4s ease-out infinite;
+}
+
+.login-modal-panel {
+  animation: login-modal-in 0.22s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-fade-up,
+  .login-pulse-ring,
+  .login-float,
+  .login-logo-glow,
+  .login-modal-panel {
+    animation: none !important;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   Dashboard motion — GPU-friendly (opacity + transform only)
+   Short durations · staggered · respects reduced-motion
+   ───────────────────────────────────────────── */
+
+@keyframes sy-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sy-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sy-reveal-soft {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sy-reveal-hero {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sy-shell-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sy-sidebar-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sy-skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.sy-page {
+  animation: sy-page-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sy-reveal {
+  /* No will-change / no lasting transform stacking — dropdowns must portal or stay above */
+  animation: sy-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  overflow: visible;
+}
+
+.sy-reveal-soft {
+  animation-name: sy-reveal-soft;
+  animation-duration: 400ms;
+}
+
+.sy-reveal-hero {
+  animation-name: sy-reveal-hero;
+  animation-duration: 580ms;
+}
+
+.sy-shell-in {
+  animation: sy-shell-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sy-sidebar-in {
+  animation: sy-sidebar-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sy-skeleton {
+  background: linear-gradient(
+    90deg,
+    #f4f4f5 0%,
+    #e4e4e7 45%,
+    #f4f4f5 90%
+  );
+  background-size: 200% 100%;
+  animation: sy-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+
+.sy-page {
+  overflow: visible;
+  animation-fill-mode: both;
+}
+
+.sy-reveal {
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sy-page,
+  .sy-reveal,
+  .sy-reveal-soft,
+  .sy-reveal-hero,
+  .sy-shell-in,
+  .sy-sidebar-in,
+  .sy-skeleton {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+

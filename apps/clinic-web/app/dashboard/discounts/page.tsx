@@ -5,8 +5,9 @@ import Cookies from 'js-cookie'
 import { getApiUrl } from '@/lib/api'
 import { useLanguage } from '@/contexts/language-context'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/page-header'
 import { useToast } from '@/contexts/toast-context'
-import { Tags, Trash2, Plus } from 'lucide-react'
+import { Plus, Trash2, Tags } from '@/components/icons'
 
 interface Service {
   _id: string
@@ -165,36 +166,35 @@ export default function DiscountsPage() {
   }
 
   if (loading) {
-    return <div className="p-8 text-gray-500">Loading…</div>
+    return <div className="py-16 text-center text-slate-500">Loading…</div>
   }
 
   const services = (clinic?.services ?? []).filter((s) => s.isActive !== false && originalAmountFor(s.price) != null)
   const lang = (language as 'uz' | 'ru' | 'en') ?? 'uz'
 
-  return (
-    <div className="space-y-8 max-w-3xl">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-          <Tags className="h-8 w-8 text-blue-600" />
-          {t.sidebar.discounts}
-        </h1>
-        <p className="text-gray-600 mt-1">
-          {language === 'uz'
-            ? 'Xizmat uchun chegirma narx va poster (ixtiyoriy)'
-            : 'Скидка на услугу, опционально постер'}
-        </p>
-      </div>
+  const discountsSubtitle =
+    language === 'uz'
+      ? 'Xizmat uchun chegirma narx va poster (ixtiyoriy)'
+      : 'Скидка на услугу, опционально постер'
 
-      <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
-        <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t.sidebar.discounts}
+        subtitle={discountsSubtitle}
+        actions={<Tags className="h-5 w-5 text-blue-600" aria-hidden />}
+      />
+
+      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm space-y-4">
+        <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
           <Plus className="h-4 w-4" />
           {language === 'uz' ? 'Yangi chegirma' : 'Новая скидка'}
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="text-xs text-gray-500">{language === 'uz' ? 'Xizmat' : 'Услуга'}</label>
+            <label className="text-xs text-muted-foreground">{language === 'uz' ? 'Xizmat' : 'Услуга'}</label>
             <select
-              className="mt-1 w-full border border-gray-300 rounded-lg h-10 px-2 text-sm"
+              className="mt-1 w-full border border-slate-300 rounded-lg h-10 px-2 text-sm"
               value={serviceId}
               onChange={(e) => setServiceId(e.target.value)}
             >
@@ -214,42 +214,42 @@ export default function DiscountsPage() {
             ) : null}
           </div>
           {originalAmount != null && selected ? (
-            <p className="text-sm text-gray-600 sm:col-span-2">
+            <p className="text-sm text-muted-foreground sm:col-span-2">
               {language === 'uz' ? 'Asl narx' : 'Оригинал'}:{' '}
               <strong>{priceLabel(selected.price, lang)}</strong>
             </p>
           ) : null}
           <div>
-            <label className="text-xs text-gray-500">{language === 'uz' ? 'Chegirma narxi' : 'Цена со скидкой'}</label>
+            <label className="text-xs text-muted-foreground">{language === 'uz' ? 'Chegirma narxi' : 'Цена со скидкой'}</label>
             <input
-              className="mt-1 w-full border border-gray-300 rounded-lg h-10 px-2 text-sm"
+              className="mt-1 w-full border border-slate-300 rounded-lg h-10 px-2 text-sm"
               value={discounted}
               onChange={(e) => setDiscounted(e.target.value)}
               placeholder="150000"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-500">{language === 'uz' ? 'Tugash' : 'Окончание'}</label>
+            <label className="text-xs text-muted-foreground">{language === 'uz' ? 'Tugash' : 'Окончание'}</label>
             <input
               type="datetime-local"
-              className="mt-1 w-full border border-gray-300 rounded-lg h-10 px-2 text-sm"
+              className="mt-1 w-full border border-slate-300 rounded-lg h-10 px-2 text-sm"
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.target.value)}
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="text-xs text-gray-500">Poster URL</label>
+            <label className="text-xs text-muted-foreground">Poster URL</label>
             <input
-              className="mt-1 w-full border border-gray-300 rounded-lg h-10 px-2 text-sm"
+              className="mt-1 w-full border border-slate-300 rounded-lg h-10 px-2 text-sm"
               value={posterUrl}
               onChange={(e) => setPosterUrl(e.target.value)}
               placeholder="https://..."
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="text-xs text-gray-500">{language === 'uz' ? 'Sarlavha (ixtiyoriy)' : 'Заголовок'}</label>
+            <label className="text-xs text-muted-foreground">{language === 'uz' ? 'Sarlavha (ixtiyoriy)' : 'Заголовок'}</label>
             <input
-              className="mt-1 w-full border border-gray-300 rounded-lg h-10 px-2 text-sm"
+              className="mt-1 w-full border border-slate-300 rounded-lg h-10 px-2 text-sm"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
@@ -260,25 +260,25 @@ export default function DiscountsPage() {
         </Button>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-gray-100 font-semibold text-gray-900">
+      <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-100 text-sm font-semibold text-slate-900">
           {language === 'uz' ? 'Mavjud chegirmalar' : 'Текущие скидки'}
         </div>
         {discounts.length === 0 ? (
-          <div className="p-8 text-center text-gray-500">{language === 'uz' ? 'Hozircha yo‘q' : 'Пока нет'}</div>
+          <div className="p-4 text-center text-slate-500">{language === 'uz' ? 'Hozircha yo‘q' : 'Пока нет'}</div>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-slate-100">
             {discounts.map((d) => (
               <li key={d._id} className="px-4 py-3 flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-medium text-gray-900">{d.title || d.serviceTitle}</p>
-                  <p className="text-sm text-gray-500">
+                  <p className="font-medium text-slate-900">{d.title || d.serviceTitle}</p>
+                  <p className="text-sm text-muted-foreground">
                     −{d.percentOff}% · {d.discountedAmount.toLocaleString()} {d.currency}
                     {d.isExpired ? (
                       <span className="ml-2 text-red-600">{language === 'uz' ? '(tugagan)' : '(истекла)'}</span>
                     ) : null}
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">{new Date(d.expiresAt).toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{new Date(d.expiresAt).toLocaleString()}</p>
                 </div>
                 <button
                   type="button"

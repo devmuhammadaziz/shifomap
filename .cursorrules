@@ -1,0 +1,414 @@
+# .cursorrules — ShifoYo'l Clinic Admin — STRICT UI ENFORCEMENT
+# Model: claude-3.5-sonnet or gpt-4o ONLY. Do not use Grok for UI tasks.
+# Last updated: 2026-12-03
+# Brand color: #1D4ED8 (blue-700) — derived from ShifoYo'l logo
+
+## AGENT WORKFLOW — MANDATORY
+
+- BEFORE any clinic-web UI / layout / page change: READ this entire `.cursorrules` file first
+- Do not invent spacing, max-widths, or layouts that fight these rules
+- If a previous design conflicted with these rules, prefer these rules
+- New dashboard pages/sections MUST wrap content with `PageMotion` (layout) + `Reveal`/`Stagger` for enter motion
+- Heavy charts/maps MUST use `dynamic(() => import(...), { ssr: false, loading: skeleton })`
+
+## MOTION SYSTEM (clinic-web)
+
+Use from `@/components/motion/page-motion`:
+- `PageMotion` — route enter (layout keys by pathname)
+- `Reveal` — single block fade-up (`variant`: soft | default | hero, `delay` ms)
+- `Stagger` — staggered children
+CSS classes in `globals.css`: `.sy-page`, `.sy-reveal`, `.sy-shell-in`, `.sy-sidebar-in`, `.sy-skeleton`
+Boot loading: `DashboardBootSkeleton` — never a plain "Loading…" text alone
+
+## ABSOLUTE RULES — NEVER VIOLATE THESE
+
+1. NEVER use gradient hero banners on any internal dashboard page
+2. NEVER use padding greater than p-4 on KPI stat cards  
+3. NEVER create a card with only a number — always include icon + label + trend
+4. NEVER use text larger than text-2xl on stat numbers
+5. NEVER leave a grid column empty — if no data, show skeleton or empty state inline
+6. ALWAYS use slate-50 (#F8FAFC) as page background
+7. ALWAYS use white (#FFFFFF) as card background with border border-slate-200 shadow-sm
+8. ALWAYS use blue-700 (#1D4ED8) as primary brand color — never purple, never indigo-600
+9. ALWAYS import from shadcn/ui first — never build from scratch what shadcn provides
+10. ALWAYS write TypeScript — no .jsx files, only .tsx
+11. NEVER center internal page content with `mx-auto`, `max-w-*`, or `container` — content is FULL WIDTH inside main (`px-6 py-4` / layout `p-6` only). Same left/right padding as every other dashboard page. No floating centered column.
+12. ALWAYS use custom shadcn/Radix Select / DropdownMenu for selects — NEVER native `<select>` on dashboard pages
+13. ALWAYS keep overlays/drawers above Leaflet maps (`z-[1200]+`); isolate map wrappers with `relative z-0 isolate`
+14. ALWAYS use dashboard motion system (`PageMotion` / `Reveal` / `Stagger` + `.sy-*` CSS) for page enter — GPU-only (opacity + transform), short durations (~400–580ms), staggered. NEVER heavy JS animation libraries that jank the main thread. ALWAYS honor `prefers-reduced-motion`.
+15. ALWAYS lazy-load heavy widgets (Recharts, Leaflet maps) with `next/dynamic` + skeleton placeholders so reload/enter does not freeze
+
+---
+
+## DESIGN TOKENS — HARDCODED, USE EXACTLY THESE
+
+### Colors
+--brand-primary: #1D4ED8        /* blue-700 — ShifoYo'l brand */
+--brand-primary-light: #DBEAFE  /* blue-100 — icon backgrounds */
+--brand-primary-dark: #1E40AF   /* blue-800 — hover states */
+--success: #16A34A              /* green-600 */
+--success-light: #DCFCE7        /* green-100 */
+--warning: #D97706              /* amber-600 */
+--warning-light: #FEF3C7        /* amber-100 */
+--danger: #DC2626               /* red-600 */
+--danger-light: #FEE2E2         /* red-100 */
+--neutral: #64748B              /* slate-500 — muted text */
+--page-bg: #F8FAFC              /* slate-50 */
+--card-bg: #FFFFFF
+--border: #E2E8F0               /* slate-200 */
+--text-primary: #0F172A         /* slate-900 */
+--text-secondary: #64748B       /* slate-500 */
+--sidebar-bg: #FFFFFF
+--sidebar-active-bg: #EFF6FF    /* blue-50 */
+--sidebar-active-text: #1D4ED8  /* blue-700 */
+--sidebar-active-border: #1D4ED8
+
+### Typography
+--font-family: 'Inter', system-ui, sans-serif
+page-title: text-lg font-semibold text-slate-900          /* 18px */
+section-label: text-xs font-semibold uppercase tracking-wider text-slate-500
+stat-number: text-2xl font-bold text-slate-900            /* 24px */
+stat-label: text-xs text-slate-500                        /* 12px */
+stat-trend: text-xs font-medium                           /* 12px, colored */
+table-header: text-xs font-semibold uppercase text-slate-500 tracking-wide
+table-cell: text-sm text-slate-700                        /* 14px */
+badge: text-xs font-medium                                /* 12px */
+sidebar-label: text-sm font-medium                        /* 14px */
+nav-label: text-xs text-slate-500 uppercase tracking-wider /* section headers */
+
+### Spacing
+page-padding: px-6 py-4
+section-gap: space-y-6
+card-grid-gap: gap-4
+card-padding: p-4
+card-header-padding: pb-2 (use CardHeader className="pb-2 p-4")
+sidebar-width: w-60 (240px)
+header-height: h-14 (56px)
+
+### Borders & Shadows
+card: rounded-xl border border-slate-200 shadow-sm
+sidebar: border-r border-slate-200
+input: rounded-lg border border-slate-200 focus:border-blue-700 focus:ring-blue-700
+button-primary: bg-blue-700 hover:bg-blue-800 text-white rounded-lg
+button-secondary: border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-lg
+
+---
+
+## LAYOUT STRUCTURE — PIXEL EXACT
+
+### App Shell
+<div className="flex h-screen bg-slate-50 overflow-hidden">
+  <Sidebar />                          /* w-60, fixed left */
+  <div className="flex-1 flex flex-col overflow-hidden">
+    <TopBar />                         /* h-14, sticky */
+    <main className="flex-1 overflow-y-auto px-6 py-4">
+      <PageHeader />                   /* title + subtitle + actions */
+      <div className="space-y-6">
+        <KPIGrid />                    /* 4-col stat cards */
+        <div className="grid grid-cols-5 gap-4">
+          <BookingsChart />            /* col-span-3 */
+          <StatusBreakdown />          /* col-span-2 */
+        </div>
+        <RecentBookingsTable />        /* full width */
+      </div>
+    </main>
+  </div>
+</div>
+
+### Sidebar — EXACT STRUCTURE
+<aside className="w-60 bg-white border-r border-slate-200 flex flex-col">
+  {/* Logo */}
+  <div className="h-14 flex items-center px-4 border-b border-slate-200">
+    <img src="/logo.png" className="h-7 w-7" />
+    <span className="ml-2 text-sm font-semibold text-slate-900">ShifoYo'l</span>
+  </div>
+  {/* Nav */}
+  <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+    {navItems.map(item => (
+      <NavItem key={item.href} {...item} />
+    ))}
+  </nav>
+  {/* User footer */}
+  <div className="p-3 border-t border-slate-200">
+    <UserFooter />
+  </div>
+</aside>
+
+### NavItem — Active vs Inactive
+/* ACTIVE */
+<a className="flex items-center gap-3 px-3 py-2 rounded-lg bg-blue-50 text-blue-700 font-medium text-sm border-l-2 border-blue-700">
+  <Icon className="h-4 w-4 text-blue-700" />
+  <span>Boshqaruv paneli</span>
+</a>
+/* INACTIVE */
+<a className="flex items-center gap-3 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-sm transition-colors">
+  <Icon className="h-4 w-4 text-slate-400" />
+  <span>Klinika</span>
+</a>
+
+### TopBar — EXACT STRUCTURE
+<header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-6">
+  <div>
+    <h1 className="text-lg font-semibold text-slate-900">{pageTitle}</h1>
+    <p className="text-xs text-slate-500">{pageSubtitle}</p>
+  </div>
+  <div className="flex items-center gap-2">
+    <DateRangePicker />
+    <Button variant="outline" size="sm">Eksport</Button>
+    <Button size="sm" className="bg-blue-700 hover:bg-blue-800">+ Yangi bron</Button>
+  </div>
+</header>
+
+---
+
+## KPI STAT CARD — EXACT COMPONENT
+
+### Structure (copy this exactly every time)
+<Card className="rounded-xl border border-slate-200 shadow-sm bg-white">
+  <CardContent className="p-4">
+    <div className="flex items-start justify-between">
+      <div className="p-2 rounded-lg bg-blue-100">
+        <CalendarIcon className="h-5 w-5 text-blue-700" />
+      </div>
+      <span className="text-xs font-medium text-green-600 flex items-center gap-0.5">
+        <TrendingUpIcon className="h-3 w-3" />
+        +12%
+      </span>
+    </div>
+    <div className="mt-3">
+      <p className="text-2xl font-bold text-slate-900">247</p>
+      <p className="text-xs text-slate-500 mt-0.5">Bugungi bronlar</p>
+    </div>
+    <div className="mt-3 h-1.5 bg-slate-100 rounded-full">
+      <div className="h-1.5 bg-blue-700 rounded-full" style={{width: '68%'}} />
+    </div>
+    <p className="text-xs text-slate-400 mt-1">Oylik maqsadning 68%</p>
+  </CardContent>
+</Card>
+
+### 4 KPI Cards For Dashboard (use these exact metrics)
+Card 1: CalendarIcon, blue-700/blue-100     — Bugungi bronlar (today's bookings)
+Card 2: ClockIcon, amber-600/amber-100      — Kutilmoqda (pending approvals) 
+Card 3: UserIcon, green-600/green-100       — Faol shifokorlar (active doctors)
+Card 4: BanknoteIcon, blue-700/blue-100     — Joriy oy daromadi (monthly revenue)
+
+### Trend Colors
+positive: text-green-600, TrendingUpIcon
+negative: text-red-600, TrendingDownIcon  
+neutral: text-slate-500, MinusIcon
+
+---
+
+## BOOKINGS AREA CHART — EXACT IMPLEMENTATION
+
+<Card className="col-span-3 rounded-xl border border-slate-200 shadow-sm bg-white">
+  <CardHeader className="p-4 pb-0">
+    <div className="flex items-center justify-between">
+      <div>
+        <CardTitle className="text-sm font-semibold text-slate-900">Bronlar</CardTitle>
+        <CardDescription className="text-xs text-slate-500">So'nggi 7 kun</CardDescription>
+      </div>
+      <div className="flex gap-1">
+        {['7 kun', '30 kun', '90 kun'].map(period => (
+          <button key={period} 
+            className="px-2 py-1 text-xs rounded-md bg-slate-100 text-slate-600 hover:bg-blue-700 hover:text-white transition-colors">
+            {period}
+          </button>
+        ))}
+      </div>
+    </div>
+  </CardHeader>
+  <CardContent className="p-4 pt-2">
+    <ResponsiveContainer width="100%" height={200}>
+      <AreaChart data={bookingData}>
+        <defs>
+          <linearGradient id="bookingGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#1D4ED8" stopOpacity={0.15}/>
+            <stop offset="95%" stopColor="#1D4ED8" stopOpacity={0}/>
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+        <XAxis dataKey="day" tick={{fontSize: 11, fill: '#94A3B8'}} axisLine={false} tickLine={false} />
+        <YAxis tick={{fontSize: 11, fill: '#94A3B8'}} axisLine={false} tickLine={false} />
+        <Tooltip contentStyle={{borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px'}} />
+        <Area type="monotone" dataKey="bronlar" stroke="#1D4ED8" strokeWidth={2} fill="url(#bookingGradient)" dot={false} activeDot={{r: 4, fill: '#1D4ED8'}} />
+      </AreaChart>
+    </ResponsiveContainer>
+  </CardContent>
+</Card>
+
+---
+
+## STATUS BREAKDOWN PANEL — EXACT IMPLEMENTATION
+
+<Card className="col-span-2 rounded-xl border border-slate-200 shadow-sm bg-white">
+  <CardHeader className="p-4 pb-2">
+    <CardTitle className="text-sm font-semibold text-slate-900">Holat bo'yicha</CardTitle>
+    <CardDescription className="text-xs text-slate-500">Jami bronlar</CardDescription>
+  </CardHeader>
+  <CardContent className="p-4 pt-0 space-y-3">
+    {statusData.map(status => (
+      <div key={status.label}>
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2">
+            <span className={`h-2 w-2 rounded-full ${status.dotColor}`} />
+            <span className="text-xs text-slate-700">{status.label}</span>
+          </div>
+          <span className="text-xs font-medium text-slate-900">{status.count} ({status.pct}%)</span>
+        </div>
+        <div className="h-1.5 bg-slate-100 rounded-full">
+          <div className={`h-1.5 rounded-full ${status.barColor}`} style={{width: `${status.pct}%`}} />
+        </div>
+      </div>
+    ))}
+  </CardContent>
+</Card>
+
+### Status Colors
+Kutilmoqda:    dotColor="bg-amber-500"  barColor="bg-amber-500"
+Tasdiqlangan:  dotColor="bg-blue-500"   barColor="bg-blue-500"
+Bemor kelgan:  dotColor="bg-indigo-500" barColor="bg-indigo-500"
+Davomida:      dotColor="bg-purple-500" barColor="bg-purple-500"
+Tugatildi:     dotColor="bg-green-500"  barColor="bg-green-500"
+Bekor qilingan: dotColor="bg-red-500"  barColor="bg-red-500"
+
+---
+
+## RECENT BOOKINGS TABLE — EXACT IMPLEMENTATION
+
+<Card className="rounded-xl border border-slate-200 shadow-sm bg-white">
+  <CardHeader className="p-4 pb-0 flex flex-row items-center justify-between">
+    <div>
+      <CardTitle className="text-sm font-semibold text-slate-900">So'nggi bronlar</CardTitle>
+      <CardDescription className="text-xs text-slate-500">Oxirgi 10 ta bron</CardDescription>
+    </div>
+    <Button variant="outline" size="sm" className="text-xs h-7">
+      Barchasini ko'rish →
+    </Button>
+  </CardHeader>
+  <CardContent className="p-0">
+    <Table>
+      <TableHeader>
+        <TableRow className="border-b border-slate-100 hover:bg-transparent">
+          <TableHead className="px-4 text-xs font-semibold uppercase tracking-wide text-slate-500 h-9">Bemor</TableHead>
+          <TableHead className="px-4 text-xs font-semibold uppercase tracking-wide text-slate-500 h-9">Shifokor</TableHead>
+          <TableHead className="px-4 text-xs font-semibold uppercase tracking-wide text-slate-500 h-9">Xizmat</TableHead>
+          <TableHead className="px-4 text-xs font-semibold uppercase tracking-wide text-slate-500 h-9">Sana</TableHead>
+          <TableHead className="px-4 text-xs font-semibold uppercase tracking-wide text-slate-500 h-9">Holat</TableHead>
+          <TableHead className="px-4 text-xs font-semibold uppercase tracking-wide text-slate-500 h-9">Narx</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {bookings.map(booking => (
+          <TableRow key={booking.id} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+            <TableCell className="px-4 py-3">
+              <div className="flex items-center gap-2">
+                <div className="h-7 w-7 rounded-full bg-blue-100 flex items-center justify-center">
+                  <span className="text-xs font-semibold text-blue-700">{booking.initials}</span>
+                </div>
+                <span className="text-sm text-slate-900 font-medium">{booking.name}</span>
+              </div>
+            </TableCell>
+            <TableCell className="px-4 py-3 text-sm text-slate-700">{booking.doctor}</TableCell>
+            <TableCell className="px-4 py-3 text-sm text-slate-700">{booking.service}</TableCell>
+            <TableCell className="px-4 py-3 text-sm text-slate-500">{booking.date}</TableCell>
+            <TableCell className="px-4 py-3">
+              <StatusBadge status={booking.status} />
+            </TableCell>
+            <TableCell className="px-4 py-3 text-sm font-medium text-slate-900">{booking.price}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </CardContent>
+</Card>
+
+---
+
+## STATUS BADGE — EXACT VARIANTS
+
+const StatusBadge = ({ status }) => {
+  const variants = {
+    'Kutilmoqda':     'bg-amber-50 text-amber-700 border border-amber-200',
+    'Tasdiqlangan':   'bg-blue-50 text-blue-700 border border-blue-200',
+    'Bemor kelgan':   'bg-indigo-50 text-indigo-700 border border-indigo-200',
+    'Davomida':       'bg-purple-50 text-purple-700 border border-purple-200',
+    'Tugatildi':      'bg-green-50 text-green-700 border border-green-200',
+    'Bekor qilingan': 'bg-red-50 text-red-700 border border-red-200',
+  }
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${variants[status]}`}>
+      {status}
+    </span>
+  )
+}
+
+---
+
+## PAGE-SPECIFIC RULES
+
+### Dashboard (/dashboard)
+- Remove: gradient hero banner, welcome message hero, any element taller than 56px at the top
+- First element after TopBar: KPI grid (4 cards, gap-4, grid-cols-4)
+- Second row: 3/5 chart + 2/5 status panel
+- Third row: bookings table
+
+### Klinika page (/dashboard/clinic)
+- FULL WIDTH content — same outer padding as other pages (layout main padding only). NEVER `max-w-*` / `mx-auto` / centered column
+- Section switcher: quiet monochrome text links (not colorful cards / not loud tabs)
+- Branches: COLUMN layout — branch list FIRST, map FULL WIDTH BELOW (always visible, never side-by-side row, never hide map)
+- Filters: custom Select dropdowns only (status + city). No native `<select>`
+- Create/edit branch: right-side drawer; z-index above map (`z-[1200]+`)
+- Each branch card: compact — icon + name + status badge + phone + hours, max height 160px
+- Categories CRUD is NOT on clinic-web — platform categories live in console-web
+
+### Bronlar page (/bronlar)
+- Table-first layout: table takes full width, filters are a horizontal bar above the table, NOT a sidebar
+- Filter bar: flex row, gap-2, all filters inline — search input + status dropdown + date picker + shifokor dropdown + "Filter" button
+- Table: same exact structure as RecentBookingsTable above, but with pagination below
+
+### Login page (/login)  
+- Keep the split layout (left: form, right: brand panel) — this one is fine
+- Right panel: use blue-700 to blue-800 gradient instead of purple
+- Logo on right panel: white, centered, with tagline below
+
+---
+
+## WHAT TO SAY TO CURSOR/AI TO REBUILD EACH PAGE
+
+### Dashboard page:
+"Rebuild the entire dashboard page component following the .cursorrules exactly. 
+Remove the gradient hero banner completely. 
+Build this exact layout: 
+1. TopBar with page title 'Boshqaruv paneli' + subtitle + action buttons
+2. KPI grid: 4 cards using the exact KPI stat card structure from .cursorrules
+3. Row 2: grid-cols-5 — col-span-3 AreaChart + col-span-2 status breakdown
+4. Row 3: full-width recent bookings table
+All blue-700 (#1D4ED8) as brand color. shadcn/ui components only. TypeScript."
+
+### Any other page:
+"Rebuild [page name] following .cursorrules. 
+Brand color: blue-700 (#1D4ED8). 
+Page background: slate-50. 
+Cards: white, rounded-xl, border-slate-200, shadow-sm, p-4. 
+No gradient banners anywhere.
+Use shadcn/ui Card, Table, Badge, Button. TypeScript."
+
+---
+
+## ANTI-PATTERN BLACKLIST — IF YOU SEE THESE IN GENERATED CODE, REJECT IT
+
+- bg-gradient-to-* on any dashboard page section → remove, replace with flat white card
+- p-6 or p-8 on Card components → change to p-4
+- text-4xl or text-3xl on stat numbers → change to text-2xl
+- h-[300px] or taller on dashboard charts → change to h-[200px]
+- w-full single chart with no second panel → split into 3/5 + 2/5 grid
+- inline styles for colors (style={{color: '#purple'}}) → replace with Tailwind classes
+- Any hardcoded purple (#7C3AED, #8B5CF6, #A78BFA) → replace with blue-700 (#1D4ED8)
+- className="container mx-auto" on internal pages → remove, use px-6 py-4 directly
+- `mx-auto max-w-*` on dashboard page roots → remove; use `w-full` so content shares the same outer padding as other pages
+- Empty <div> spacers → remove, use gap or space-y instead
+- Native `<select>` on dashboard UI → replace with shadcn Select
+- Drawer/modal under Leaflet map → raise overlay z-index / isolate map
+- Eager import of recharts/leaflet in page bundles → use next/dynamic + skeleton
+- Long/janky JS animations or infinite transform loops on dashboard content → use CSS `.sy-reveal` only

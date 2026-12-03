@@ -7,16 +7,16 @@ import { getApiUrl } from '@/lib/api'
 import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
 import {
-  Search,
-  MoreVertical,
-  Pencil,
-  Trash2,
-  Ban,
-  Play,
-  Eye,
   Plus,
+  Trash2,
+  Play,
+  Ban,
+  Eye,
+  Search,
   House,
-} from 'lucide-react'
+  MoreVertical,
+  Pencil
+} from '@/components/icons'
 import { useToast } from '@/contexts/toast-context'
 import { CreateDoctorModal, type DoctorForEdit } from '../doctors/create-doctor-modal'
 import { DoctorDetailsModal } from '../doctors/doctor-details-modal'

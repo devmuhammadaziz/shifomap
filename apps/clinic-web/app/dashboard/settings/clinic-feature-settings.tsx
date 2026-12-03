@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import Cookies from 'js-cookie'
-import { CalendarCheck, House, Loader2, Star } from 'lucide-react'
+import {
+  Star,
+  Loader2,
+  House,
+  CalendarCheck
+} from '@/components/icons'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/contexts/language-context'

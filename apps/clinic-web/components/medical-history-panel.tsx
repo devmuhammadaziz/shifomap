@@ -5,7 +5,7 @@ import Cookies from 'js-cookie'
 import { getApiUrl } from '@/lib/api'
 import { useLanguage } from '@/contexts/language-context'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Stethoscope } from 'lucide-react'
+import { Stethoscope } from '@/components/icons'
 
 type Entry = {
   _id: string

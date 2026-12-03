@@ -8,30 +8,36 @@ import { getApiUrl } from '@/lib/api'
 import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
 import {
-  GitBranch,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { PageHeader } from '@/components/page-header'
+import {
+  IconSliders,
+  IconMapPinned,
+  Clock,
   Plus,
-  Search,
-  SlidersHorizontal,
-  Pencil,
   Trash2,
   Play,
-  Eye,
-  MapPinned,
-  MoreVertical,
   Ban,
-  Phone,
+  Eye,
+  Search,
   MapPin,
-  Clock,
-} from 'lucide-react'
+  Phone,
+  MoreVertical,
+  Pencil,
+  X,
+} from '@/components/icons'
 import { CreateBranchModal, type BranchForEdit } from './create-branch-modal'
 import { BranchDetailsModal } from './branch-details-modal'
-
-const DAY_KEYS = ['dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat', 'daySun'] as const
 
 const BranchesMap = dynamic(() => import('./branches-map').then((m) => ({ default: m.BranchesMap })), {
   ssr: false,
   loading: () => (
-    <div className="rounded-2xl border border-gray-200 bg-gray-100 min-h-[400px] flex items-center justify-center text-gray-500">
+    <div className="flex h-[320px] items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
       Map loading…
     </div>
   ),
@@ -70,7 +76,7 @@ function getAuthHeaders(): HeadersInit {
   }
 }
 
-type StatusTab = 'all' | 'active' | 'inactive'
+type StatusFilter = 'all' | 'active' | 'inactive'
 
 interface BranchesPageProps {
   embedded?: boolean
@@ -86,9 +92,9 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
 
-  const [statusTab, setStatusTab] = useState<StatusTab>('all')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
-  const [cityFilter, setCityFilter] = useState<string>('')
+  const [cityFilter, setCityFilter] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [menuAnchor, setMenuAnchor] = useState<{ top: number; right: number } | null>(null)
@@ -144,10 +150,8 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
 
   const filteredBranches = useMemo(() => {
     let list = rawBranches
-
-    if (statusTab === 'active') list = list.filter((b) => b.isActive)
-    if (statusTab === 'inactive') list = list.filter((b) => !b.isActive)
-
+    if (statusFilter === 'active') list = list.filter((b) => b.isActive)
+    if (statusFilter === 'inactive') list = list.filter((b) => !b.isActive)
     const q = searchQuery.trim().toLowerCase()
     if (q) {
       list = list.filter(
@@ -158,13 +162,9 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
           b.address.street.toLowerCase().includes(q)
       )
     }
-
-    if (cityFilter) {
-      list = list.filter((b) => b.address.city === cityFilter)
-    }
-
+    if (cityFilter) list = list.filter((b) => b.address.city === cityFilter)
     return list
-  }, [rawBranches, statusTab, searchQuery, cityFilter])
+  }, [rawBranches, statusFilter, searchQuery, cityFilter])
 
   const handleBranchCreated = () => {
     setModalOpen(false)
@@ -182,21 +182,14 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
     setModalOpen(true)
   }
 
-  const openDetails = (branch: Branch) => {
-    setDetailsBranch(branch)
-  }
-
   const handleSetStatus = async (branchId: string, isActive: boolean) => {
     setActionLoading(branchId)
     try {
-      const res = await fetch(
-        `${getApiUrl()}/v1/clinics/my-clinic/branches/${branchId}/status`,
-        {
-          method: 'PATCH',
-          headers: getAuthHeaders(),
-          body: JSON.stringify({ isActive }),
-        }
-      )
+      const res = await fetch(`${getApiUrl()}/v1/clinics/my-clinic/branches/${branchId}/status`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ isActive }),
+      })
       if (res.ok) fetchMyClinic()
     } finally {
       setActionLoading(null)
@@ -207,10 +200,10 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
     setActionLoading(branchId)
     setDeleteConfirmId(null)
     try {
-      const res = await fetch(
-        `${getApiUrl()}/v1/clinics/my-clinic/branches/${branchId}`,
-        { method: 'DELETE', headers: getAuthHeaders() }
-      )
+      const res = await fetch(`${getApiUrl()}/v1/clinics/my-clinic/branches/${branchId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      })
       if (res.ok) fetchMyClinic()
     } finally {
       setActionLoading(null)
@@ -218,47 +211,44 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
   }
 
   const hasBranches = rawBranches.length > 0
-
   const menuBranch = useMemo(
     () => (openMenuId ? rawBranches.find((b) => b._id === openMenuId) ?? null : null),
     [openMenuId, rawBranches]
   )
-
   const closeMenu = useCallback(() => {
     setOpenMenuId(null)
     setMenuAnchor(null)
   }, [])
 
+  const hoursSummary = (branch: Branch) => {
+    const open = branch.workingHours?.filter(Boolean) ?? []
+    if (!open.length) return t.branches.closed
+    const first = open[0]
+    return `${open.length} kun · ${first.from}–${first.to}`
+  }
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-pulse text-gray-500">Loading…</div>
+      <div className="space-y-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="h-24 animate-pulse rounded-xl bg-zinc-100" />
+        ))}
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
-      {!embedded && (
-        <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 shadow-md">
-            <GitBranch className="h-6 w-6 text-white" strokeWidth={2.5} />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">{t.branches.title}</h1>
-            <p className="text-sm text-gray-500 mt-0.5">{t.branches.subtitle}</p>
-          </div>
-        </div>
-      )}
+    <div className="flex flex-col gap-6">
+      {!embedded && <PageHeader title={t.branches.title} subtitle={t.branches.subtitle} />}
 
       {isLimitReached && (
-        <div className="rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1">
-              <h3 className="text-lg font-semibold text-amber-900 mb-1">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-amber-900">
                 {t.branches.planLimitReached.replace('{max}', String(maxBranches))}
-              </h3>
-              <p className="text-sm text-amber-700">
+              </p>
+              <p className="mt-0.5 text-xs text-amber-700">
                 {t.branches.planLimitMessage
                   .replace('{current}', String(rawBranches.length))
                   .replace('{max}', String(maxBranches))}
@@ -268,227 +258,209 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
               href="https://t.me/shifoyol_admin"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors shrink-0"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#1D4ED8] px-3 text-sm font-medium text-white hover:bg-blue-800"
             >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.14.18-.357.295-.6.295-.002 0-.003 0-.005 0l.213-3.054 5.56-5.022c.24-.213-.054-.334-.373-.121l-6.869 4.326-2.96-.924c-.64-.203-.658-.64.135-.954l11.566-4.458c.538-.196 1.006.128.832.941z"/>
-              </svg>
               {t.branches.contactAdmin}
             </a>
           </div>
         </div>
       )}
 
-      {/* Two-column: left = list + add box, right = map */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-h-[500px]">
-        {/* Left column: branch list + add box */}
-        <div className="flex flex-col min-h-0">
-          {hasBranches && (
+      {/* Toolbar — custom Select dropdowns only (no native <select>) */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3">
+          <Search className="h-4 w-4 shrink-0 text-zinc-400" size={16} variant="Linear" />
+          <input
+            type="text"
+            placeholder={t.branches.searchPlaceholder}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-transparent text-sm text-zinc-800 outline-none placeholder:text-zinc-400"
+          />
+        </div>
+
+        <Select
+          value={statusFilter}
+          onValueChange={(v) => setStatusFilter(v as StatusFilter)}
+        >
+          <SelectTrigger className="h-10 w-full sm:w-[140px]">
+            <SelectValue placeholder={t.branches.viewAll} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t.branches.viewAll}</SelectItem>
+            <SelectItem value="active">{t.branches.active}</SelectItem>
+            <SelectItem value="inactive">{t.branches.inactive}</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            className={`inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-sm transition-colors sm:w-auto ${
+              cityFilter
+                ? 'border-blue-200 bg-blue-50 text-blue-700'
+                : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+            }`}
+          >
+            <IconSliders className="h-4 w-4" size={16} variant="Linear" />
+            {t.branches.filters}
+            {cityFilter ? (
+              <span className="ml-0.5 max-w-[100px] truncate text-xs font-medium">· {cityFilter}</span>
+            ) : null}
+          </button>
+          {filtersOpen ? (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 shrink-0">
-                <div className="flex rounded-lg border border-gray-200 p-0.5 bg-gray-50/50 w-fit">
-                  <button
-                    type="button"
-                    onClick={() => setStatusTab('all')}
-                    className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                      statusTab === 'all' ? 'bg-white text-blue-600 shadow-sm border border-gray-200' : 'text-gray-600 hover:text-gray-900'
-                    }`}
-                  >
-                    {t.branches.viewAll} {rawBranches.length}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatusTab('active')}
-                    className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                      statusTab === 'active' ? 'bg-white text-blue-600 shadow-sm border border-gray-200' : 'text-gray-600 hover:text-gray-900'
-                    }`}
-                  >
-                    {t.branches.active} {rawBranches.filter((b) => b.isActive).length}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatusTab('inactive')}
-                    className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                      statusTab === 'inactive' ? 'bg-white text-blue-600 shadow-sm border border-gray-200' : 'text-gray-600 hover:text-gray-900'
-                    }`}
-                  >
-                    {t.branches.inactive} {rawBranches.filter((b) => !b.isActive).length}
-                  </button>
-                </div>
-                <div className="flex items-center gap-2 flex-1">
-                  <div className="relative flex-1 min-w-0">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <input
-                      type="text"
-                      placeholder={t.branches.searchPlaceholder}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                  </div>
-                  <div className="relative">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setFiltersOpen(!filtersOpen)}
-                      className={`gap-1.5 h-9 ${cityFilter ? 'border-blue-300 bg-blue-50/50' : ''}`}
+              <div className="fixed inset-0 z-10" aria-hidden onClick={() => setFiltersOpen(false)} />
+              <div className="absolute right-0 top-full z-20 mt-1.5 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg">
+                <div className="flex items-center justify-between border-b border-zinc-100 px-3 py-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                    {t.branches.filters}
+                  </p>
+                  {cityFilter ? (
+                    <button
+                      type="button"
+                      onClick={() => setCityFilter('')}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-800"
                     >
-                      <SlidersHorizontal className="h-4 w-4" />
-                      {t.branches.filters}
-                    </Button>
-                    {filtersOpen && (
-                      <>
-                        <div className="fixed inset-0 z-10" aria-hidden onClick={() => setFiltersOpen(false)} />
-                        <div className="absolute right-0 top-full mt-1 z-20 w-52 rounded-xl border border-gray-200 bg-white py-3 px-3 shadow-lg">
-                          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{t.branches.city}</p>
-                          <select
-                            value={cityFilter}
-                            onChange={(e) => setCityFilter(e.target.value)}
-                            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                          >
-                            <option value="">{t.branches.viewAll}</option>
-                            {cities.map((city) => (
-                              <option key={city} value={city}>{city}</option>
-                            ))}
-                          </select>
-                          {cityFilter && (
-                            <button type="button" onClick={() => setCityFilter('')} className="mt-2 text-sm text-blue-600 hover:underline">
-                              {t.branches.cancel}
-                            </button>
-                          )}
-                        </div>
-                      </>
-                    )}
-                  </div>
+                      <X className="h-3 w-3" size={12} variant="Linear" />
+                      Reset
+                    </button>
+                  ) : null}
+                </div>
+                <div className="space-y-2 p-3">
+                  <p className="text-xs font-medium text-zinc-600">{t.branches.city}</p>
+                  <Select
+                    value={cityFilter || '__all__'}
+                    onValueChange={(v) => {
+                      setCityFilter(v === '__all__' ? '' : v)
+                      setFiltersOpen(false)
+                    }}
+                  >
+                    <SelectTrigger className="h-10 w-full">
+                      <SelectValue placeholder={t.branches.viewAll} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__all__">{t.branches.viewAll}</SelectItem>
+                      {cities.map((city) => (
+                        <SelectItem key={city} value={city}>
+                          {city}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </>
-          )}
-
-          <div className="flex-1 overflow-y-auto min-h-0 space-y-4 pr-1">
-            {!hasBranches && (
-              <div className="flex flex-col items-center justify-center py-12 px-4 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50">
-                <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center mb-4">
-                  <GitBranch className="h-7 w-7 text-blue-600" />
-                </div>
-                <h2 className="text-lg font-semibold text-gray-900 text-center mb-1">{t.branches.emptyTitle}</h2>
-                <p className="text-gray-600 text-center text-sm max-w-sm mb-2">{t.branches.emptyDesc}</p>
-              </div>
-            )}
-
-            {filteredBranches.map((branch, index) => {
-              const accentColors = [
-                'from-blue-50 to-indigo-50 border-blue-100',
-                'from-emerald-50 to-teal-50 border-emerald-100',
-                'from-amber-50 to-orange-50 border-amber-100',
-                'from-violet-50 to-purple-50 border-violet-100',
-              ]
-              const accent = accentColors[index % accentColors.length]
-              return (
-                <div
-                  key={branch._id}
-                  className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden hover:shadow-md transition-shadow"
-                >
-                  <div className={`relative px-4 pt-3 pb-2 border-b ${accent}`}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/80 border border-gray-200/80 shadow-sm">
-                          <GitBranch className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <h3 className="font-semibold text-gray-900 truncate">{branch.name}</h3>
-                      </div>
-                      <span
-                        className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${
-                          branch.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'
-                        }`}
-                      >
-                        <span className={`h-1.5 w-1.5 rounded-full ${branch.isActive ? 'bg-green-500' : 'bg-gray-500'}`} />
-                        {branch.isActive ? t.branches.active : t.branches.inactive}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Phone className="h-4 w-4 shrink-0 text-gray-400" />
-                      <a href={`tel:${branch.phone}`} className="hover:text-blue-600">{branch.phone}</a>
-                    </div>
-                    <div className="flex items-start gap-2 text-sm text-gray-600">
-                      <MapPin className="h-4 w-4 shrink-0 text-gray-400 mt-0.5" />
-                      <span>{branch.address.street}, {branch.address.city}</span>
-                    </div>
-                    {branch.workingHours && branch.workingHours.length > 0 && (
-                      <div className="pt-2 border-t border-gray-100">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Clock className="h-4 w-4 text-gray-400" />
-                          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t.branches.workingHours}</span>
-                        </div>
-                        <div className="grid grid-cols-1 gap-1.5">
-                          {[1, 2, 3, 4, 5, 6, 7].map((day) => {
-                            const wh = branch.workingHours.find((w) => w.day === day)
-                            return (
-                              <div key={day} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-600 w-28">{t.branches[DAY_KEYS[day - 1]]}</span>
-                                {wh ? (
-                                  <span className="font-medium text-gray-900 tabular-nums">{wh.from} – {wh.to}</span>
-                                ) : (
-                                  <span className="text-gray-400 italic">{t.branches.closed}</span>
-                                )}
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )}
-                    <div className="flex justify-end pt-1">
-                      <div className="inline-block" ref={openMenuId === branch._id ? menuRef : undefined}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 rounded-lg hover:bg-gray-100"
-                          onClick={(e) => {
-                            if (openMenuId === branch._id) {
-                              setOpenMenuId(null)
-                              setMenuAnchor(null)
-                            } else {
-                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-                              setMenuAnchor({ top: rect.bottom + 4, right: window.innerWidth - rect.right })
-                              setOpenMenuId(branch._id)
-                            }
-                          }}
-                          disabled={!!actionLoading}
-                        >
-                          <MoreVertical className="h-4 w-4 text-gray-500" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-
-            {/* Add new branch box */}
-            <button
-              type="button"
-              onClick={openCreate}
-              disabled={isLimitReached}
-              className="w-full flex flex-col items-center justify-center py-10 px-4 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50 hover:border-blue-300 hover:bg-blue-50/30 transition-colors disabled:opacity-50 disabled:pointer-events-none"
-            >
-              <div className="w-14 h-14 rounded-full bg-white border-2 border-gray-200 flex items-center justify-center mb-3 shadow-sm">
-                <Plus className="h-7 w-7 text-gray-500" />
-              </div>
-              <span className="text-sm font-medium text-gray-600">{t.branches.addNew}</span>
-            </button>
-          </div>
+          ) : null}
         </div>
 
-        {/* Right column: map */}
-        <div className="flex flex-col min-h-[400px] lg:min-h-0 lg:sticky lg:top-6">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">{t.branches.mapTitle}</p>
-          <BranchesMap branches={rawBranches} className="flex-1 max-h-[700px] lg:min-h-0 lg:h-full" />
+        <button
+          type="button"
+          onClick={openCreate}
+          disabled={isLimitReached}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+        >
+          <Plus className="h-4 w-4" size={16} variant="Linear" />
+          {t.branches.addNew}
+        </button>
+      </div>
+
+      {/* COLUMN layout: list first, map below — never side-by-side */}
+      <div className="flex flex-col gap-6">
+        <div className="space-y-2">
+          {!hasBranches ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-4 py-16 text-center">
+              <MapPin className="mb-3 h-8 w-8 text-zinc-300" size={32} variant="Linear" />
+              <p className="text-sm font-semibold text-zinc-900">{t.branches.emptyTitle}</p>
+              <p className="mt-1 text-sm text-zinc-500">{t.branches.emptyDesc}</p>
+            </div>
+          ) : null}
+
+          {filteredBranches.map((branch) => (
+            <div
+              key={branch._id}
+              className="flex items-start gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 transition-colors hover:border-zinc-300"
+            >
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600">
+                <MapPin className="h-4 w-4" size={16} variant="Bold" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="truncate text-sm font-semibold text-zinc-900">{branch.name}</h3>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+                      branch.isActive
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-zinc-100 text-zinc-600'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        branch.isActive ? 'bg-emerald-500' : 'bg-zinc-400'
+                      }`}
+                    />
+                    {branch.isActive ? t.branches.active : t.branches.inactive}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+                  <span className="inline-flex items-center gap-1">
+                    <Phone className="h-3.5 w-3.5 text-zinc-400" size={14} variant="Linear" />
+                    {branch.phone}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-zinc-400" size={14} variant="Linear" />
+                    {branch.address.street}, {branch.address.city}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5 text-zinc-400" size={14} variant="Linear" />
+                    {hoursSummary(branch)}
+                  </span>
+                </div>
+              </div>
+              <div className="shrink-0" ref={openMenuId === branch._id ? menuRef : undefined}>
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-50 hover:text-zinc-700"
+                  onClick={(e) => {
+                    if (openMenuId === branch._id) {
+                      setOpenMenuId(null)
+                      setMenuAnchor(null)
+                    } else {
+                      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                      setMenuAnchor({
+                        top: rect.bottom + 4,
+                        right: window.innerWidth - rect.right,
+                      })
+                      setOpenMenuId(branch._id)
+                    }
+                  }}
+                  disabled={!!actionLoading}
+                >
+                  <MoreVertical className="h-4 w-4" size={16} variant="Linear" />
+                </button>
+              </div>
+            </div>
+          ))}
+
+          {hasBranches && filteredBranches.length === 0 ? (
+            <p className="py-10 text-center text-sm text-zinc-500">Filtr bo‘yicha filial topilmadi</p>
+          ) : null}
+        </div>
+
+        {/* Map — full width, always visible, below the list */}
+        <div className="relative z-0 isolate overflow-hidden rounded-xl border border-zinc-200 bg-white">
+          <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <IconMapPinned className="h-4 w-4 text-zinc-500" size={16} variant="Linear" />
+              <span className="text-sm font-medium text-zinc-900">{t.branches.mapTitle}</span>
+            </div>
+            <span className="text-xs text-zinc-500">{rawBranches.length} filial</span>
+          </div>
+          <BranchesMap branches={rawBranches} className="relative z-0 h-[360px] w-full" />
         </div>
       </div>
 
-      {/* Popover menu - rendered in portal so it appears above fixed footer */}
       {typeof document !== 'undefined' &&
         openMenuId &&
         menuAnchor &&
@@ -496,49 +468,45 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
         createPortal(
           <div
             ref={popoverRef}
-            className="fixed w-56 rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl z-[9999]"
-            style={{
-              top: menuAnchor.top,
-              right: menuAnchor.right,
-              left: 'auto',
-            }}
+            className="fixed z-[9999] w-56 rounded-xl border border-zinc-200 bg-white py-1 shadow-lg"
+            style={{ top: menuAnchor.top, right: menuAnchor.right, left: 'auto' }}
           >
             <button
               type="button"
-              className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex w-full items-center gap-3 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
               onClick={() => {
-                openDetails(menuBranch)
+                setDetailsBranch(menuBranch)
                 closeMenu()
               }}
             >
-              <Eye className="h-4 w-4" />
+              <Eye className="h-4 w-4 text-zinc-400" />
               {t.branches.viewDetails}
             </button>
             <a
               href={`https://yandex.com/maps/?pt=${menuBranch.address.geo.lng},${menuBranch.address.geo.lat}&z=16`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex w-full items-center gap-3 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
               onClick={closeMenu}
             >
-              <MapPinned className="h-4 w-4" />
+              <IconMapPinned className="h-4 w-4 text-zinc-400" />
               {t.branches.openInMap}
             </a>
             <button
               type="button"
-              className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex w-full items-center gap-3 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
               onClick={() => {
                 openEdit(menuBranch)
                 closeMenu()
               }}
             >
-              <Pencil className="h-4 w-4" />
+              <Pencil className="h-4 w-4 text-zinc-400" />
               {t.branches.edit}
             </button>
             {menuBranch.isActive ? (
               <button
                 type="button"
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-amber-700 hover:bg-amber-50 transition-colors"
+                className="flex w-full items-center gap-3 px-3 py-2 text-sm text-amber-700 hover:bg-amber-50"
                 onClick={() => handleSetStatus(menuBranch._id, false)}
                 disabled={actionLoading === menuBranch._id}
               >
@@ -548,7 +516,7 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
             ) : (
               <button
                 type="button"
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-green-700 hover:bg-green-50 transition-colors"
+                className="flex w-full items-center gap-3 px-3 py-2 text-sm text-green-700 hover:bg-green-50"
                 onClick={() => handleSetStatus(menuBranch._id, true)}
                 disabled={actionLoading === menuBranch._id}
               >
@@ -557,24 +525,19 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
               </button>
             )}
             {deleteConfirmId === menuBranch._id ? (
-              <div className="border-t border-gray-100 px-4 py-3 space-y-2.5">
-                <p className="text-xs font-medium text-gray-700">{t.branches.deleteConfirm}</p>
+              <div className="space-y-2 border-t border-zinc-100 px-3 py-3">
+                <p className="text-xs font-medium text-zinc-700">{t.branches.deleteConfirm}</p>
                 <div className="flex gap-2">
                   <Button
                     size="sm"
                     variant="destructive"
-                    className="flex-1 h-8"
+                    className="h-8 flex-1"
                     onClick={() => handleDelete(menuBranch._id)}
                     disabled={actionLoading === menuBranch._id}
                   >
                     {t.branches.delete}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8"
-                    onClick={() => setDeleteConfirmId(null)}
-                  >
+                  <Button size="sm" variant="outline" className="h-8" onClick={() => setDeleteConfirmId(null)}>
                     {t.branches.cancel}
                   </Button>
                 </div>
@@ -582,7 +545,7 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
             ) : (
               <button
                 type="button"
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 border-t border-gray-100 transition-colors"
+                className="flex w-full items-center gap-3 border-t border-zinc-100 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
                 onClick={() => setDeleteConfirmId(menuBranch._id)}
                 disabled={actionLoading === menuBranch._id}
               >
@@ -604,10 +567,7 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
         editBranch={editBranch}
       />
 
-      <BranchDetailsModal
-        branch={detailsBranch}
-        onClose={() => setDetailsBranch(null)}
-      />
+      <BranchDetailsModal branch={detailsBranch} onClose={() => setDetailsBranch(null)} />
     </div>
   )
 }

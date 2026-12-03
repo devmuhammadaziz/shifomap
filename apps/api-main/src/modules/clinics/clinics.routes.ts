@@ -9,8 +9,6 @@ import {
   loginDoctorBodySchema,
   updateDoctorByDoctorBodySchema,
   updateDoctorScheduleBodySchema,
-  createCategoryBodySchema,
-  updateCategoryBodySchema,
   createServiceBodySchema,
   updateServiceBodySchema,
   updateClinicInfoBodySchema,
@@ -48,9 +46,6 @@ import {
   getMyDoctorProfile,
   updateMyDoctorProfile,
   updateMyDoctorSchedule,
-  addCategory,
-  updateCategory,
-  deleteCategory,
   addService,
   updateService,
   setServiceStatus,
@@ -725,87 +720,8 @@ export const clinicsRoutes = new Elysia({ prefix: "/clinics" })
       return { success: false, error: "Internal server error" }
     }
   })
-  // Clinic owner: add category
-  .post("/my-clinic/categories", async ({ auth, body, set }) => {
-    const clinicId = await resolveClinicIdForOwner(auth)
-    if (!clinicId) {
-      set.status = 403
-      return { success: false, error: "Forbidden: clinic owner only" }
-    }
-    try {
-      const parsed = createCategoryBodySchema.safeParse(body ?? {})
-      if (!parsed.success) {
-        set.status = 400
-        return {
-          success: false,
-          error: "Validation failed",
-          code: "VALIDATION_ERROR",
-          details: parsed.error.flatten().fieldErrors,
-        }
-      }
-      const result = await addCategory(clinicId, parsed.data)
-      set.status = 201
-      return { success: true, data: result }
-    } catch (error: any) {
-      if (error.statusCode) {
-        set.status = error.statusCode
-        return { success: false, error: error.message, code: error.code }
-      }
-      set.status = 500
-      return { success: false, error: "Internal server error" }
-    }
-  })
-  // Clinic owner: update category
-  .patch("/my-clinic/categories/:categoryId", async ({ auth, params, body, set }) => {
-    const clinicId = await resolveClinicIdForOwner(auth)
-    if (!clinicId) {
-      set.status = 403
-      return { success: false, error: "Forbidden: clinic owner only" }
-    }
-    try {
-      const parsed = updateCategoryBodySchema.safeParse(body ?? {})
-      if (!parsed.success) {
-        set.status = 400
-        return {
-          success: false,
-          error: "Validation failed",
-          code: "VALIDATION_ERROR",
-          details: parsed.error.flatten().fieldErrors,
-        }
-      }
-      await updateCategory(clinicId, params.categoryId, parsed.data)
-      set.status = 200
-      return { success: true, data: { message: "Category updated successfully" } }
-    } catch (error: any) {
-      if (error.statusCode) {
-        set.status = error.statusCode
-        return { success: false, error: error.message, code: error.code }
-      }
-      set.status = 500
-      return { success: false, error: "Internal server error" }
-    }
-  })
-  // Clinic owner: delete category
-  .delete("/my-clinic/categories/:categoryId", async ({ auth, params, set }) => {
-    const clinicId = await resolveClinicIdForOwner(auth)
-    if (!clinicId) {
-      set.status = 403
-      return { success: false, error: "Forbidden: clinic owner only" }
-    }
-    try {
-      await deleteCategory(clinicId, params.categoryId)
-      set.status = 200
-      return { success: true, data: { message: "Category deleted successfully" } }
-    } catch (error: any) {
-      if (error.statusCode) {
-        set.status = error.statusCode
-        return { success: false, error: error.message, code: error.code }
-      }
-      set.status = 500
-      return { success: false, error: "Internal server error" }
-    }
-  })
-  // Clinic owner: add service (requires branch, doctor, category)
+  // Clinic-owned category CRUD removed — categories are platform-global via /v1/service-categories
+  // Clinic owner: add service (requires branch, doctor, platform category)
   .post("/my-clinic/services", async ({ auth, body, set }) => {
     const clinicId = await resolveClinicIdForOwner(auth)
     if (!clinicId) {

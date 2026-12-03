@@ -1,17 +1,19 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useLanguage } from '@/contexts/language-context'
 import { useToast } from '@/contexts/toast-context'
 import { getApiUrl } from '@/lib/api'
+import { uploadClinicImage } from '@/lib/clinic-onboarding'
 import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Phone, Mail, MessageCircle } from 'lucide-react'
+import { Plus, X, Loader2 } from '@/components/icons'
+import { cn } from '@/lib/utils'
 
-const DEFAULT_COVER = 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=1200&h=320&fit=crop'
-const DEFAULT_LOGO = 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=200&h=200&fit=crop'
+const ACCEPTED_IMAGE_TYPES = 'image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif'
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
 interface ClinicData {
   clinicDisplayName: string
@@ -31,10 +33,14 @@ function getAuthHeaders(): HeadersInit {
 export function ClinicInfoTab() {
   const { t } = useLanguage()
   const { toast } = useToast()
+  const coverInputRef = useRef<HTMLInputElement>(null)
+  const logoInputRef = useRef<HTMLInputElement>(null)
+
   const [clinic, setClinic] = useState<ClinicData | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [uploading, setUploading] = useState<'cover' | 'logo' | null>(null)
 
   const [coverUrl, setCoverUrl] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
@@ -78,6 +84,31 @@ export function ClinicInfoTab() {
     fetchClinic()
   }, [fetchClinic])
 
+  const handleImagePick = async (kind: 'cover' | 'logo', file: File | undefined) => {
+    if (!file) return
+    setError('')
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError('Fayl hajmi 15MB dan katta bo‘lmasligi kerak')
+      toast('Fayl hajmi 15MB dan katta bo‘lmasligi kerak', 'error')
+      return
+    }
+    setUploading(kind)
+    try {
+      const url = await uploadClinicImage(file)
+      if (kind === 'cover') setCoverUrl(url)
+      else setLogoUrl(url)
+      toast(t.clinicInfo.imageUploadSuccess)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : t.onboarding.uploadFailed
+      setError(msg)
+      toast(msg, 'error')
+    } finally {
+      setUploading(null)
+      if (kind === 'cover' && coverInputRef.current) coverInputRef.current.value = ''
+      if (kind === 'logo' && logoInputRef.current) logoInputRef.current.value = ''
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
@@ -119,220 +150,254 @@ export function ClinicInfoTab() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-pulse text-gray-500">Loading…</div>
+      <div className="space-y-3">
+        <div className="sy-skeleton h-10 w-56 rounded-lg" />
+        <div className="sy-skeleton h-[420px] w-full rounded-xl" />
       </div>
     )
   }
 
   if (!clinic) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 px-4 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50">
-        <p className="text-gray-600">Could not load clinic.</p>
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-16">
+        <p className="text-sm text-slate-600">Could not load clinic.</p>
       </div>
     )
   }
 
-  const previewCover = coverUrl.trim() || DEFAULT_COVER
-  const previewLogo = logoUrl.trim() || DEFAULT_LOGO
-  const hasPhone = !!phone.trim()
-  const hasEmail = !!email.trim()
-  const hasTelegram = !!telegram.trim()
+  const busy = saving || uploading !== null
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
-      {/* Left: 50% — Input fields */}
-      <div className="w-full min-w-0">
-        <form onSubmit={handleSubmit} className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden h-full">
-          <div className="p-4 border-b border-gray-100 bg-gray-50/80">
-            <h2 className="text-lg font-bold text-gray-900">{t.clinicInfo.title}</h2>
-            <p className="text-sm text-gray-500 mt-0.5">{t.clinicInfo.subtitle}</p>
-          </div>
-          <div className="p-4 space-y-4 overflow-y-auto max-h-[calc(100vh-280px)]">
-            {error && (
-              <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
-                {error}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label className="text-sm font-medium text-gray-700">{t.clinicInfo.coverImage}</Label>
-              <Input
-                type="url"
-                placeholder={t.clinicInfo.placeholderCover}
-                value={coverUrl}
-                onChange={(e) => setCoverUrl(e.target.value)}
-                className="w-full"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-sm font-medium text-gray-700">{t.clinicInfo.logoImage}</Label>
-              <Input
-                type="url"
-                placeholder={t.clinicInfo.placeholderLogo}
-                value={logoUrl}
-                onChange={(e) => setLogoUrl(e.target.value)}
-                className="w-full"
-              />
-            </div>
-
-            <div className="pt-1">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-2">
-                {t.clinicInfo.contacts}
-              </h3>
-              <div className="space-y-2">
-                <Input
-                  type="text"
-                  placeholder={t.clinicInfo.placeholderPhone}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full"
-                />
-                <Input
-                  type="email"
-                  placeholder={t.clinicInfo.placeholderEmail}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full"
-                />
-                <Input
-                  type="text"
-                  placeholder={t.clinicInfo.placeholderTelegram}
-                  value={telegram}
-                  onChange={(e) => setTelegram(e.target.value)}
-                  className="w-full"
-                />
-              </div>
-            </div>
-
-            <div className="pt-1">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-2">
-                {t.clinicInfo.description}
-              </h3>
-              <div className="space-y-2">
-                <Input
-                  type="text"
-                  placeholder={t.clinicInfo.placeholderShort}
-                  value={shortDesc}
-                  onChange={(e) => setShortDesc(e.target.value)}
-                  className="w-full"
-                />
-                <textarea
-                  rows={3}
-                  placeholder={t.clinicInfo.placeholderFull}
-                  value={fullDesc}
-                  onChange={(e) => setFullDesc(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-            </div>
-
-            <Button type="submit" disabled={saving} className="w-full mt-2">
-              {saving ? '...' : t.clinicInfo.save}
-            </Button>
-          </div>
-        </form>
+    <form
+      onSubmit={handleSubmit}
+      className="flex w-full flex-col rounded-xl border border-slate-200 bg-white shadow-sm"
+    >
+      <div className="border-b border-slate-100 px-4 py-3.5">
+        <h2 className="text-sm font-semibold text-slate-900">{t.clinicInfo.title}</h2>
+        <p className="mt-0.5 text-xs text-slate-500">{t.clinicInfo.subtitle}</p>
       </div>
 
-      {/* Right: 50% — iPhone frame, full preview with cover, logo, name, short bio, quick links (1 line), full desc */}
-      <div className="w-full min-w-0 flex items-start justify-center lg:justify-center">
-        <div className="w-full max-w-[300px] mx-auto">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">
-            {t.clinicInfo.mobilePreview}
+      <div className="space-y-5 px-4 py-4">
+        {error ? (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </div>
+        ) : null}
+
+        <section className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            {t.clinicInfo.branding}
           </p>
-          <div className="rounded-[20px] border-[4px] border-gray-800 bg-gray-800 p-1.5 shadow-2xl w-full">
-            <div className="rounded-[1.1rem] overflow-hidden bg-white flex flex-col aspect-[9/19] max-h-[70vh] w-full">
-              {/* Status bar */}
-              <div className="h-8 bg-white shrink-0 flex items-end justify-center pb-2">
-                <div className="w-28 h-2 rounded-full bg-gray-200" />
-              </div>
-              {/* Scrollable content */}
-              <div className="flex-1 overflow-y-auto min-h-0">
-                {/* Cover */}
-                <div className="relative h-36 flex-shrink-0">
-                  <img
-                    src={previewCover}
-                    alt="Cover"
-                    className="w-full h-full object-cover object-center"
-                  />
-                  <div className="absolute bottom-0 left-0 right-0 h-14 bg-gradient-to-t from-black/50 to-transparent" />
-                </div>
-                {/* Logo */}
-                <div className="relative px-5 -mt-14 pb-2">
-                  <div className="w-20 h-20 rounded-2xl border-4 border-white bg-white shadow-lg overflow-hidden shrink-0">
-                    <img
-                      src={previewLogo}
-                      alt={clinic.clinicDisplayName}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                </div>
-                {/* Clinic name */}
-                <div className="px-5 pb-1">
-                  <h2 className="text-xl font-semibold tracking-tight text-gray-900 leading-tight">
-                    {clinic.clinicDisplayName}
-                  </h2>
-                </div>
-                {/* Short bio */}
-                {shortDesc.trim() && (
-                  <div className="px-5 pb-3">
-                    <p className="text-sm text-gray-600 leading-relaxed">
-                      {shortDesc.trim()}
-                    </p>
-                  </div>
-                )}
-                {/* Quick links — 1 line, square with borders */}
-                {(hasPhone || hasEmail || hasTelegram) && (
-                  <div className="px-5 pb-4 flex flex-nowrap items-center gap-2 overflow-x-auto">
-                    {hasPhone && (
-                      <a
-                        href={`tel:${phone.trim()}`}
-                        className="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-blue-50 text-blue-600 border-2 border-blue-200 shadow-sm hover:bg-blue-100 hover:border-blue-300 transition-colors shrink-0"
-                        title={phone.trim()}
-                      >
-                        <Phone className="h-5 w-5 shrink-0" />
-                      </a>
-                    )}
-                    {hasEmail && (
-                      <a
-                        href={`mailto:${email.trim()}`}
-                        className="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-gray-50 text-gray-700 border-2 border-gray-200 shadow-sm hover:bg-gray-100 hover:border-gray-300 transition-colors shrink-0"
-                        title={email.trim()}
-                      >
-                        <Mail className="h-5 w-5 shrink-0" />
-                      </a>
-                    )}
-                    {hasTelegram && (
-                      <a
-                        href={`https://t.me/${telegram.trim().replace('@', '')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-[#e3f2fd] text-[#0088cc] border-2 border-[#0088cc]/30 shadow-sm hover:bg-[#0088cc]/10 hover:border-[#0088cc]/50 transition-colors shrink-0"
-                        title={telegram.trim()}
-                      >
-                        <MessageCircle className="h-5 w-5 shrink-0" />
-                      </a>
-                    )}
-                  </div>
-                )}
-                {/* Full description */}
-                {fullDesc.trim() && (
-                  <div className="px-5 pb-5">
-                    <p className="text-[13px] text-gray-700 leading-relaxed whitespace-pre-wrap">
-                      {fullDesc.trim()}
-                    </p>
-                  </div>
-                )}
-                {!shortDesc.trim() && !fullDesc.trim() && !hasPhone && !hasEmail && !hasTelegram && (
-                  <div className="px-5 pb-5">
-                    <p className="text-sm text-gray-400 italic">{t.clinicInfo.addInfoPrompt}</p>
-                  </div>
-                )}
-              </div>
-            </div>
+
+          <input
+            ref={coverInputRef}
+            type="file"
+            accept={ACCEPTED_IMAGE_TYPES}
+            className="hidden"
+            onChange={(e) => handleImagePick('cover', e.target.files?.[0])}
+          />
+          <input
+            ref={logoInputRef}
+            type="file"
+            accept={ACCEPTED_IMAGE_TYPES}
+            className="hidden"
+            onChange={(e) => handleImagePick('logo', e.target.files?.[0])}
+          />
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ImageUploadRow
+              label={t.clinicInfo.coverImage}
+              hasFile={Boolean(coverUrl.trim())}
+              uploading={uploading === 'cover'}
+              disabled={busy}
+              uploadLabel={t.clinicInfo.uploadCover}
+              uploadingLabel={t.clinicInfo.uploadingImage}
+              changeLabel={t.clinicInfo.changeImage}
+              removeLabel={t.clinicInfo.removeImage}
+              onPick={() => coverInputRef.current?.click()}
+              onRemove={() => setCoverUrl('')}
+            />
+
+            <ImageUploadRow
+              label={t.clinicInfo.logoImage}
+              hasFile={Boolean(logoUrl.trim())}
+              uploading={uploading === 'logo'}
+              disabled={busy}
+              uploadLabel={t.clinicInfo.uploadLogo}
+              uploadingLabel={t.clinicInfo.uploadingImage}
+              changeLabel={t.clinicInfo.changeImage}
+              removeLabel={t.clinicInfo.removeImage}
+              onPick={() => logoInputRef.current?.click()}
+              onRemove={() => setLogoUrl('')}
+            />
           </div>
-        </div>
+        </section>
+
+        <section className="space-y-3 border-t border-slate-100 pt-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            {t.clinicInfo.contacts}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t.clinicInfo.phone}>
+              <Input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={t.clinicInfo.placeholderPhone}
+                className="h-10"
+                disabled={busy}
+              />
+            </Field>
+            <Field label={t.clinicInfo.email}>
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t.clinicInfo.placeholderEmail}
+                className="h-10"
+                disabled={busy}
+              />
+            </Field>
+          </div>
+          <Field label={t.clinicInfo.telegram}>
+            <Input
+              value={telegram}
+              onChange={(e) => setTelegram(e.target.value)}
+              placeholder={t.clinicInfo.placeholderTelegram}
+              className="h-10"
+              disabled={busy}
+            />
+          </Field>
+        </section>
+
+        <section className="space-y-3 border-t border-slate-100 pt-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            {t.clinicInfo.description}
+          </p>
+          <Field label={t.clinicInfo.shortDescription}>
+            <Input
+              value={shortDesc}
+              onChange={(e) => setShortDesc(e.target.value)}
+              placeholder={t.clinicInfo.placeholderShort}
+              className="h-10"
+              disabled={busy}
+            />
+          </Field>
+          <Field label={t.clinicInfo.fullDescription}>
+            <textarea
+              rows={5}
+              value={fullDesc}
+              onChange={(e) => setFullDesc(e.target.value)}
+              placeholder={t.clinicInfo.placeholderFull}
+              disabled={busy}
+              className="flex min-h-[120px] w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          </Field>
+        </section>
       </div>
+
+      <div className="border-t border-slate-200 px-4 py-3.5">
+        <Button
+          type="submit"
+          disabled={busy}
+          className="h-10 w-full bg-blue-700 hover:bg-blue-800 sm:w-auto sm:min-w-[160px]"
+        >
+          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          {t.clinicInfo.save}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function Field({
+  label,
+  children,
+}: {
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-sm font-medium text-slate-700">{label}</Label>
+      {children}
+    </div>
+  )
+}
+
+function ImageUploadRow({
+  label,
+  hasFile,
+  uploading,
+  disabled,
+  uploadLabel,
+  uploadingLabel,
+  changeLabel,
+  removeLabel,
+  onPick,
+  onRemove,
+}: {
+  label: string
+  hasFile: boolean
+  uploading: boolean
+  disabled?: boolean
+  uploadLabel: string
+  uploadingLabel: string
+  changeLabel: string
+  removeLabel: string
+  onPick: () => void
+  onRemove: () => void
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-sm font-medium text-slate-700">{label}</Label>
+      {hasFile ? (
+        <div className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2">
+          <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-700">
+            ✓ {uploadLabel}
+          </span>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onPick}
+            title={changeLabel}
+            className="shrink-0 rounded-md px-1.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+          >
+            {changeLabel}
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onRemove}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+            aria-label={removeLabel}
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onPick}
+          className={cn(
+            'flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-sm font-medium text-slate-600 transition-colors',
+            'hover:border-blue-700 hover:bg-blue-50/40 hover:text-blue-700',
+            disabled && 'cursor-not-allowed opacity-60'
+          )}
+        >
+          {uploading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin text-blue-700" />
+              <span>{uploadingLabel}</span>
+            </>
+          ) : (
+            <>
+              <Plus className="h-4 w-4" size={16} variant="Linear" />
+              <span>{uploadLabel}</span>
+            </>
+          )}
+        </button>
+      )}
     </div>
   )
 }
