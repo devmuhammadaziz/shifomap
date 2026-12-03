@@ -6,6 +6,7 @@ import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
 import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import {
   Plus,
   Trash2,
@@ -15,13 +16,15 @@ import {
   Search,
   House,
   MoreVertical,
-  Pencil
+  Pencil,
 } from '@/components/icons'
 import { useToast } from '@/contexts/toast-context'
 import { CreateDoctorModal, type DoctorForEdit } from '../doctors/create-doctor-modal'
 import { DoctorDetailsModal } from '../doctors/doctor-details-modal'
+import { cn } from '@/lib/utils'
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=200&h=200&fit=crop'
+const DEFAULT_AVATAR =
+  'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=200&h=200&fit=crop'
 
 interface Doctor {
   _id: string
@@ -69,9 +72,9 @@ const HOME_VISIT_TEXT = {
     allowed: 'Ruxsat',
     blocked: "Yo'q",
     toggleLabel: (name: string) => `${name}: uyga chaqirish`,
-    enableAll: 'Hammasini uyga chaqirishga ruxsat',
-    disableAll: "Hammasini uyga chaqirishni o'chirish",
-    summary: (n: number, total: number) => `Uyga chaqirish: ${total} tadan ${n} ta shifokor`,
+    enableAll: 'Hammasini ruxsat',
+    disableAll: "Hammasini o'chirish",
+    summary: (n: number, total: number) => `Uyga chaqirish: ${total} tadan ${n} ta`,
     enabledOne: (name: string) => `${name} endi uyga chaqirilishi mumkin`,
     disabledOne: (name: string) => `${name}ni endi uyga chaqirib bo'lmaydi`,
     allEnabled: 'Barcha shifokorlarni uyga chaqirish yoqildi',
@@ -83,9 +86,9 @@ const HOME_VISIT_TEXT = {
     allowed: 'Да',
     blocked: 'Нет',
     toggleLabel: (name: string) => `${name}: вызов на дом`,
-    enableAll: 'Разрешить вызов на дом всем',
-    disableAll: 'Запретить вызов на дом всем',
-    summary: (n: number, total: number) => `Вызов на дом: ${n} из ${total} врачей`,
+    enableAll: 'Разрешить всем',
+    disableAll: 'Запретить всем',
+    summary: (n: number, total: number) => `Вызов на дом: ${n} из ${total}`,
     enabledOne: (name: string) => `${name}: вызов на дом разрешён`,
     disabledOne: (name: string) => `${name}: вызов на дом запрещён`,
     allEnabled: 'Вызов на дом включён для всех врачей',
@@ -105,7 +108,6 @@ export function DoctorsTab() {
   const [editDoctor, setEditDoctor] = useState<DoctorForEdit | null>(null)
   const [detailsDoctor, setDetailsDoctor] = useState<Doctor | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [menuAnchor, setMenuAnchor] = useState<{ top: number; right: number } | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
@@ -169,20 +171,6 @@ export function DoctorsTab() {
     )
   })
 
-  const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
-  const toggleSelectAll = () => {
-    if (selectedIds.size === filteredDoctors.length) setSelectedIds(new Set())
-    else setSelectedIds(new Set(filteredDoctors.map((d) => d._id)))
-  }
-
   const handleDoctorCreated = () => {
     setModalOpen(false)
     setEditDoctor(null)
@@ -203,6 +191,7 @@ export function DoctorsTab() {
       bio: doctor.bio ?? '',
       branchIds: doctor.branchIds ?? [],
       isActive: doctor.isActive,
+      avatarUrl: doctor.avatarUrl,
     })
     setModalOpen(true)
     setOpenMenuId(null)
@@ -224,7 +213,10 @@ export function DoctorsTab() {
         `${getApiUrl()}/v1/clinics/my-clinic/doctors/${doctorId}/status`,
         { method: 'PATCH', headers: getAuthHeaders(), body: JSON.stringify({ isActive }) }
       )
-      if (res.ok) fetchMyClinic()
+      if (res.ok) {
+        fetchMyClinic()
+        toast(isActive ? t.doctors.setActive : t.doctors.setInactive)
+      }
     } finally {
       setActionLoading(null)
     }
@@ -233,7 +225,14 @@ export function DoctorsTab() {
   const setDoctorHomeVisit = async (doctor: Doctor, enabled: boolean) => {
     setHomeVisitBusy(doctor._id)
     setClinic((c) =>
-      c ? { ...c, doctors: (c.doctors ?? []).map((d) => (d._id === doctor._id ? { ...d, homeVisitEnabled: enabled } : d)) } : c
+      c
+        ? {
+            ...c,
+            doctors: (c.doctors ?? []).map((d) =>
+              d._id === doctor._id ? { ...d, homeVisitEnabled: enabled } : d
+            ),
+          }
+        : c
     )
     try {
       const res = await fetch(`${getApiUrl()}/v1/clinics/my-clinic/doctors/${doctor._id}/home-visit`, {
@@ -283,11 +282,7 @@ export function DoctorsTab() {
       })
       if (res.ok) {
         fetchMyClinic()
-        setSelectedIds((prev) => {
-          const next = new Set(prev)
-          next.delete(doctorId)
-          return next
-        })
+        toast(t.doctors.delete)
       }
     } finally {
       setActionLoading(null)
@@ -296,228 +291,217 @@ export function DoctorsTab() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-pulse text-gray-500">Loading…</div>
+      <div className="space-y-4">
+        <div className="sy-skeleton h-10 w-full rounded-lg" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="sy-skeleton h-48 rounded-xl" />
+          <div className="sy-skeleton h-48 rounded-xl" />
+          <div className="sy-skeleton h-48 rounded-xl" />
+        </div>
       </div>
     )
   }
 
   if (!hasBranches) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 px-4 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50">
-        <h2 className="text-xl font-semibold text-gray-900 text-center mb-2">{t.doctors.emptyTitle}</h2>
-        <p className="text-gray-600 text-center max-w-md mb-6">{t.doctors.noBranchAlert}</p>
-      </div>
+      <Card className="rounded-xl border border-dashed border-slate-200 bg-white shadow-sm">
+        <CardContent className="flex flex-col items-center justify-center px-4 py-16 text-center">
+          <p className="text-sm font-semibold text-slate-900">{t.doctors.emptyTitle}</p>
+          <p className="mt-1 max-w-md text-xs text-slate-500">{t.doctors.noBranchAlert}</p>
+        </CardContent>
+      </Card>
     )
   }
 
+  const enabledCount = doctors.filter((d) => d.homeVisitEnabled !== false).length
+
   return (
     <div className="space-y-4">
-      {/* Header: title + count, search, add button */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h2 className="text-xl font-bold text-gray-900">
-          {t.accounts.doctors} <span className="text-gray-500 font-normal">{filteredDoctors.length}</span>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-sm font-semibold text-slate-900">
+          {t.accounts.doctors}{' '}
+          <span className="font-normal text-slate-500">{filteredDoctors.length}</span>
         </h2>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-72">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               placeholder={t.accounts.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15"
             />
           </div>
-          <Button onClick={openCreate} className="shrink-0 gap-2">
+          <Button
+            onClick={openCreate}
+            className="h-10 shrink-0 gap-2 bg-blue-700 hover:bg-blue-800"
+          >
             <Plus className="h-4 w-4" />
             {t.accounts.addDoctor}
           </Button>
         </div>
       </div>
 
-      {doctors.length > 0 && (() => {
-        const enabledCount = doctors.filter((d) => d.homeVisitEnabled !== false).length
-        return (
-          <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2 text-sm font-medium text-gray-700 sm:mr-auto">
-              <House className="h-4 w-4 text-blue-600" />
-              {hv.summary(enabledCount, doctors.length)}
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={homeVisitBusy !== null || enabledCount === doctors.length}
-              onClick={() => void setAllHomeVisit(true)}
-            >
-              {hv.enableAll}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={homeVisitBusy !== null || enabledCount === 0}
-              onClick={() => void setAllHomeVisit(false)}
-            >
-              {hv.disableAll}
-            </Button>
+      {doctors.length > 0 ? (
+        <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-600 sm:mr-auto">
+            <House className="h-4 w-4 text-blue-700" size={16} variant="Bold" />
+            {hv.summary(enabledCount, doctors.length)}
           </div>
-        )
-      })()}
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 border-slate-200"
+            disabled={homeVisitBusy !== null || enabledCount === doctors.length}
+            onClick={() => void setAllHomeVisit(true)}
+          >
+            {hv.enableAll}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 border-slate-200"
+            disabled={homeVisitBusy !== null || enabledCount === 0}
+            onClick={() => void setAllHomeVisit(false)}
+          >
+            {hv.disableAll}
+          </Button>
+        </div>
+      ) : null}
 
-      {/* Table */}
-      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px]">
-            <thead>
-              <tr className="border-b border-gray-200 bg-gray-50/80">
-                <th className="w-12 px-4 py-3 text-left">
-                  <input
-                    type="checkbox"
-                    checked={filteredDoctors.length > 0 && selectedIds.size === filteredDoctors.length}
-                    onChange={toggleSelectAll}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  />
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  {t.accounts.name}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  {t.doctors.specialty}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  {t.doctors.branch}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  {t.accounts.status}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  {hv.column}
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-16">
-                  {t.accounts.actions}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filteredDoctors.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-gray-500">
-                    {t.doctors.emptyDesc}
-                  </td>
-                </tr>
-              ) : (
-                filteredDoctors.map((doctor) => {
-                  const avatarUrl = doctor.avatarUrl || DEFAULT_AVATAR
-                  const branchId = doctor.branchIds?.[0]
-                  const branchName = branchId ? branchNames[branchId] ?? '—' : '—'
-                  return (
-                    <tr key={doctor._id} className="group hover:bg-blue-50/50 transition-colors">
-                      <td className="w-12 px-4 py-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(doctor._id)}
-                          onChange={() => toggleSelect(doctor._id)}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={avatarUrl}
-                            alt={doctor.fullName}
-                            className="h-10 w-10 rounded-lg object-cover border border-gray-200 shrink-0"
-                          />
-                          <div>
-                            <p className="font-medium text-gray-900">{doctor.fullName}</p>
-                            <p className="text-sm text-gray-500">@{doctor.username}</p>
+      {filteredDoctors.length === 0 ? (
+        <Card className="rounded-xl border border-dashed border-slate-200 bg-white shadow-sm">
+          <CardContent className="flex flex-col items-center justify-center px-4 py-16 text-center">
+            <p className="text-sm font-semibold text-slate-900">{t.doctors.emptyTitle}</p>
+            <p className="mt-1 text-xs text-slate-500">{t.doctors.emptyDesc}</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {filteredDoctors.map((doctor) => {
+            const avatarUrl = doctor.avatarUrl || DEFAULT_AVATAR
+            const branchId = doctor.branchIds?.[0]
+            const branchName = branchId ? branchNames[branchId] ?? '—' : '—'
+            const homeOn = doctor.homeVisitEnabled !== false
+            return (
+              <Card
+                key={doctor._id}
+                className="rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={avatarUrl}
+                      alt={doctor.fullName}
+                      className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {doctor.fullName}
+                          </p>
+                          <p className="truncate text-xs text-slate-500">@{doctor.username}</p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium',
+                              doctor.isActive
+                                ? 'border-green-200 bg-green-50 text-green-700'
+                                : 'border-slate-200 bg-slate-50 text-slate-600'
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'h-1 w-1 rounded-full',
+                                doctor.isActive ? 'bg-green-500' : 'bg-slate-400'
+                              )}
+                            />
+                            {doctor.isActive ? t.accounts.active : t.accounts.inactive}
+                          </span>
+                          <div ref={openMenuId === doctor._id ? menuRef : undefined}>
+                            <button
+                              type="button"
+                              className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-50 hover:text-slate-700"
+                              disabled={!!actionLoading}
+                              onClick={(e) => {
+                                if (openMenuId === doctor._id) {
+                                  setOpenMenuId(null)
+                                  setMenuAnchor(null)
+                                } else {
+                                  const rect = (
+                                    e.currentTarget as HTMLElement
+                                  ).getBoundingClientRect()
+                                  setMenuAnchor({
+                                    top: rect.bottom + 4,
+                                    right: window.innerWidth - rect.right,
+                                  })
+                                  setOpenMenuId(doctor._id)
+                                }
+                              }}
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </button>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{doctor.specialty || '—'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{branchName}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            doctor.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'
-                          }`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${doctor.isActive ? 'bg-green-500' : 'bg-gray-500'}`} />
-                          {doctor.isActive ? t.accounts.active : t.accounts.inactive}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {(() => {
-                          const on = doctor.homeVisitEnabled !== false
-                          return (
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={on}
-                                aria-label={hv.toggleLabel(doctor.fullName)}
-                                disabled={homeVisitBusy !== null}
-                                onClick={() => void setDoctorHomeVisit(doctor, !on)}
-                                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-                                  on ? 'bg-blue-600' : 'bg-gray-300'
-                                }`}
-                              >
-                                <span
-                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                                    on ? 'translate-x-6' : 'translate-x-1'
-                                  }`}
-                                />
-                              </button>
-                              <span className={`text-xs font-medium ${on ? 'text-blue-700' : 'text-gray-500'}`}>
-                                {on ? hv.allowed : hv.blocked}
-                              </span>
-                            </div>
-                          )
-                        })()}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-block" ref={openMenuId === doctor._id ? menuRef : undefined}>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-9 w-9 rounded-lg border border-gray-200 bg-white hover:bg-gray-50"
-                            onClick={(e) => {
-                              if (openMenuId === doctor._id) {
-                                setOpenMenuId(null)
-                                setMenuAnchor(null)
-                              } else {
-                                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-                                setMenuAnchor({ top: rect.bottom + 4, right: window.innerWidth - rect.right })
-                                setOpenMenuId(doctor._id)
-                              }
-                            }}
-                            disabled={!!actionLoading}
-                          >
-                            <MoreVertical className="h-4 w-4 text-gray-500" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                      </div>
 
-      {/* Sticky footer */}
-      {selectedIds.size > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 lg:left-64 z-30 flex items-center justify-between gap-4 px-4 sm:px-6 py-3 border-t border-gray-200 bg-white shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-          <p className="text-sm text-gray-600">
-            {t.accounts.selected}: <span className="font-medium text-gray-900">{selectedIds.size}</span>
-          </p>
-          <Button variant="outline" size="sm" onClick={() => setSelectedIds(new Set())}>
-            {t.doctors.cancel}
-          </Button>
+                      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+                        <div>
+                          <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                            {t.doctors.specialty}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs font-medium text-slate-800">
+                            {doctor.specialty || '—'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                            {t.doctors.branch}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs font-medium text-slate-800">
+                            {branchName}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-[11px] text-slate-500">{hv.column}</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={homeOn}
+                          aria-label={hv.toggleLabel(doctor.fullName)}
+                          disabled={homeVisitBusy !== null}
+                          onClick={() => void setDoctorHomeVisit(doctor, !homeOn)}
+                          className={cn(
+                            'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50',
+                            homeOn ? 'bg-blue-700' : 'bg-slate-300'
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform',
+                              homeOn ? 'translate-x-4.5' : 'translate-x-0.5'
+                            )}
+                            style={{
+                              transform: homeOn ? 'translateX(16px)' : 'translateX(2px)',
+                            }}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
         </div>
       )}
 
-      {/* Popover menu */}
       {typeof document !== 'undefined' &&
         openMenuId &&
         menuAnchor &&
@@ -527,29 +511,29 @@ export function DoctorsTab() {
           return createPortal(
             <div
               ref={popoverRef}
-              className="fixed w-56 rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl z-[9999]"
+              className="fixed z-[9999] w-56 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl"
               style={{ top: menuAnchor.top, right: menuAnchor.right, left: 'auto' }}
             >
               <button
                 type="button"
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
                 onClick={() => openDetails(doctor)}
               >
-                <Eye className="h-4 w-4" />
+                <Eye className="h-4 w-4 text-blue-700" />
                 {t.accounts.viewDetails}
               </button>
               <button
                 type="button"
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
                 onClick={() => openEdit(doctor)}
               >
-                <Pencil className="h-4 w-4" />
+                <Pencil className="h-4 w-4 text-blue-700" />
                 {t.accounts.edit}
               </button>
               {doctor.isActive ? (
                 <button
                   type="button"
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-amber-700 hover:bg-amber-50 transition-colors"
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-amber-700 hover:bg-amber-50"
                   onClick={() => handleSetStatus(doctor._id, false)}
                   disabled={actionLoading === doctor._id}
                 >
@@ -559,7 +543,7 @@ export function DoctorsTab() {
               ) : (
                 <button
                   type="button"
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-green-700 hover:bg-green-50 transition-colors"
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-green-700 hover:bg-green-50"
                   onClick={() => handleSetStatus(doctor._id, true)}
                   disabled={actionLoading === doctor._id}
                 >
@@ -568,13 +552,13 @@ export function DoctorsTab() {
                 </button>
               )}
               {deleteConfirmId === doctor._id ? (
-                <div className="border-t border-gray-100 px-4 py-3 space-y-2.5">
-                  <p className="text-xs font-medium text-gray-700">{t.doctors.deleteConfirm}</p>
+                <div className="space-y-2.5 border-t border-slate-100 px-4 py-3">
+                  <p className="text-xs font-medium text-slate-700">{t.doctors.deleteConfirm}</p>
                   <div className="flex gap-2">
                     <Button
                       size="sm"
                       variant="destructive"
-                      className="flex-1 h-8"
+                      className="h-8 flex-1"
                       onClick={() => handleDelete(doctor._id)}
                       disabled={actionLoading === doctor._id}
                     >
@@ -593,7 +577,7 @@ export function DoctorsTab() {
               ) : (
                 <button
                   type="button"
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 border-t border-gray-100 transition-colors"
+                  className="flex w-full items-center gap-3 border-t border-slate-100 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
                   onClick={() => setDeleteConfirmId(doctor._id)}
                   disabled={actionLoading === doctor._id}
                 >

@@ -190,7 +190,14 @@
       "lastLogin": "Oxirgi kirish",
       "neverLoggedIn": "Hali kirish yo'q",
       "actions": "Amallar",
-      "deleteConfirm": "Ushbu shifokor hisobini o'chirmoqchimisiz?"
+      "deleteConfirm": "Ushbu shifokor hisobini o'chirmoqchimisiz?",
+      "avatar": "Rasm",
+      "uploadAvatar": "Rasm yuklash",
+      "uploadingImage": "Yuklanmoqda…",
+      "changeImage": "Almashtirish",
+      "removeImage": "Olib tashlash",
+      "imageUploadSuccess": "Rasm muvaffaqiyatli yuklandi",
+      "imageHint": "JPEG, PNG, WEBP, GIF · max 15MB"
     },
     "services": {
       "title": "Xizmatlar",
@@ -776,7 +783,14 @@
       "lastLogin": "Последний вход",
       "neverLoggedIn": "Ещё не входил",
       "actions": "Действия",
-      "deleteConfirm": "Удалить этот аккаунт врача?"
+      "deleteConfirm": "Удалить этот аккаунт врача?",
+      "avatar": "Фото",
+      "uploadAvatar": "Загрузить фото",
+      "uploadingImage": "Загрузка…",
+      "changeImage": "Заменить",
+      "removeImage": "Удалить",
+      "imageUploadSuccess": "Изображение успешно загружено",
+      "imageHint": "JPEG, PNG, WEBP, GIF · макс. 15MB"
     },
     "services": {
       "title": "Услуги",

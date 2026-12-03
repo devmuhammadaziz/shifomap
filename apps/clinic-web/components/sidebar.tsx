@@ -72,11 +72,11 @@ export default function Sidebar() {
       { name: t.sidebar.dashboard, href: '/dashboard', icon: LayoutDashboard },
       { name: t.sidebar.bookings, href: '/dashboard/bookings', icon: Calendar },
       { name: t.sidebar.clinic, href: '/dashboard/clinic', icon: Building2 },
-      { name: t.sidebar.invitations, href: '/dashboard/invitations', icon: House },
       { name: t.sidebar.accounts, href: '/dashboard/accounts', icon: Users },
       { name: t.sidebar.analytics, href: '/dashboard/analytics', icon: BarChart3 },
       { name: t.sidebar.ratingsAndReviews, href: '/dashboard/ratings', icon: Star },
       { name: t.sidebar.discounts, href: '/dashboard/discounts', icon: Tags },
+      { name: t.sidebar.invitations, href: '/dashboard/invitations', icon: House },
     ],
     [t.sidebar]
   )
@@ -86,7 +86,6 @@ export default function Sidebar() {
       { name: t.sidebar.home, href: '/dashboard', icon: Home },
       { name: t.sidebar.myAppointments, href: '/dashboard/my-appointments', icon: Calendar },
       { name: t.sidebar.myServices, href: '/dashboard/my-services', icon: Briefcase },
-      { name: t.sidebar.invitations, href: '/dashboard/invitations', icon: House },
       { name: t.sidebar.myClients, href: '/dashboard/my-clients', icon: Users },
       {
         name: language === 'uz' ? 'Xabarlar' : 'Сообщения',
@@ -94,6 +93,7 @@ export default function Sidebar() {
         icon: MessageSquare,
         badge: doctorUnreadChats,
       },
+      { name: t.sidebar.invitations, href: '/dashboard/invitations', icon: House },
     ],
     [t.sidebar, language, doctorUnreadChats]
   )

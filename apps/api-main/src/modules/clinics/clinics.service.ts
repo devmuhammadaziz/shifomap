@@ -543,6 +543,7 @@ export async function addDoctor(clinicId: string, body: CreateDoctorBody) {
     specialty: body.specialty,
     bio: body.bio ?? "",
     branchId: body.branchId,
+    avatarUrl: body.avatarUrl ?? null,
   })
   return {
     message: "Doctor created successfully",
@@ -580,6 +581,7 @@ export async function updateDoctor(clinicId: string, doctorId: string, body: Upd
   if (body.specialty != null) updates.specialty = body.specialty
   if (body.bio != null) updates.bio = body.bio
   if (body.branchId != null) updates.branchId = body.branchId
+  if (body.avatarUrl !== undefined) updates.avatarUrl = body.avatarUrl
   if (body.password != null) updates.passwordHash = await hashPassword(body.password)
   const success = await updateDoctorInClinic(clinicId, doctorId, updates)
   if (!success) throw badRequest("Failed to update doctor")

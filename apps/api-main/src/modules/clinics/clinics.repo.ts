@@ -779,6 +779,7 @@ export interface AddDoctorInput {
   specialty: string
   bio: string
   branchId: string
+  avatarUrl?: string | null
 }
 
 /**
@@ -842,7 +843,7 @@ export async function addDoctorToClinic(clinicId: string, input: AddDoctorInput)
     },
     specialty: input.specialty,
     bio: input.bio,
-    avatarUrl: null,
+    avatarUrl: input.avatarUrl ?? null,
     serviceIds: [],
     branchIds: [branchId],
     isActive: true,

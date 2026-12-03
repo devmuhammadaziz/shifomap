@@ -368,6 +368,7 @@ export const createDoctorBodySchema = z.object({
   bio: z.string().max(512).default(""),
   password: z.string().min(8, "Password must be at least 8 characters"),
   branchId: z.string().min(1, "Branch is required"),
+  avatarUrl: z.string().url().nullable().optional(),
 })
 export type CreateDoctorBody = z.infer<typeof createDoctorBodySchema>
 
@@ -384,6 +385,7 @@ export const updateDoctorBodySchema = z.object({
   bio: z.string().max(512).optional(),
   password: z.string().min(8).optional(),
   branchId: z.string().min(1).optional(),
+  avatarUrl: z.string().url().nullable().optional(),
 })
 export type UpdateDoctorBody = z.infer<typeof updateDoctorBodySchema>
 
