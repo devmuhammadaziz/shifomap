@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
+import { formatUzPhone, uzPhoneOrNull } from '@/lib/uz-phone'
 import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -53,7 +54,7 @@ export function EditClinicInfoModal({
     setError('')
     setCoverUrl(initial?.branding?.coverUrl ?? '')
     setLogoUrl(initial?.branding?.logoUrl ?? '')
-    setPhone(initial?.contacts?.phone ?? '')
+    setPhone(formatUzPhone(initial?.contacts?.phone ?? ''))
     setEmail(initial?.contacts?.email ?? '')
     setTelegram(initial?.contacts?.telegram ?? '')
     setShortDesc(initial?.description?.short ?? '')
@@ -75,7 +76,7 @@ export function EditClinicInfoModal({
           logoUrl: logoUrl.trim() || null,
         },
         contacts: {
-          phone: phone.trim() || null,
+          phone: uzPhoneOrNull(phone),
           email: email.trim() || null,
           telegram: telegram.trim() || null,
         },
@@ -170,9 +171,11 @@ export function EditClinicInfoModal({
                 <Input
                   id="phone"
                   type="text"
-                  placeholder={t.clinicInfo.placeholderPhone}
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="+998 99 999 99 99"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(formatUzPhone(e.target.value, phone))}
                   className="w-full"
                 />
               </div>

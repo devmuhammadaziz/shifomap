@@ -847,6 +847,7 @@ export async function addDoctorToClinic(clinicId: string, input: AddDoctorInput)
     serviceIds: [],
     branchIds: [branchId],
     isActive: true,
+    homeVisitEnabled: false,
     schedule: { timezone: "Asia/Tashkent", weekly: [] },
     createdAt: now,
     updatedAt: now,

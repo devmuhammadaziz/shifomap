@@ -614,7 +614,7 @@ export async function getMyClinicSettings(auth: { role?: string; clinicId?: stri
   return {
     ...getClinicFeatures(clinic),
     homeVisit: {
-      enabledCount: doctors.filter((d) => d.homeVisitEnabled !== false).length,
+      enabledCount: doctors.filter((d) => d.homeVisitEnabled === true).length,
       totalDoctors: doctors.length,
     },
   }

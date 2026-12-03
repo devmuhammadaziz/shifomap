@@ -5,6 +5,7 @@ import { useLanguage } from '@/contexts/language-context'
 import { useToast } from '@/contexts/toast-context'
 import { getApiUrl } from '@/lib/api'
 import { uploadClinicImage } from '@/lib/clinic-onboarding'
+import { formatUzPhone, uzPhoneOrNull } from '@/lib/uz-phone'
 import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -65,7 +66,7 @@ export function ClinicInfoTab() {
         setClinic(data)
         setCoverUrl(data.branding?.coverUrl ?? '')
         setLogoUrl(data.branding?.logoUrl ?? '')
-        setPhone(data.contacts?.phone ?? '')
+        setPhone(formatUzPhone(data.contacts?.phone ?? ''))
         setEmail(data.contacts?.email ?? '')
         setTelegram(data.contacts?.telegram ?? '')
         setShortDesc(data.description?.short ?? '')
@@ -120,7 +121,7 @@ export function ClinicInfoTab() {
           logoUrl: logoUrl.trim() || null,
         },
         contacts: {
-          phone: phone.trim() || null,
+          phone: uzPhoneOrNull(phone),
           email: email.trim() || null,
           telegram: telegram.trim() || null,
         },
@@ -241,8 +242,10 @@ export function ClinicInfoTab() {
             <Field label={t.clinicInfo.phone}>
               <Input
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder={t.clinicInfo.placeholderPhone}
+                onChange={(e) => setPhone(formatUzPhone(e.target.value, phone))}
+                placeholder="+998 99 999 99 99"
+                inputMode="tel"
+                autoComplete="tel"
                 className="h-10"
                 disabled={busy}
               />

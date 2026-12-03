@@ -26,7 +26,7 @@ import { useThemeStore } from '../../store/theme-store';
 import { getTranslations } from '../../lib/translations';
 import { getTokens } from '../../lib/design';
 import { Button, Card, SkeletonBlock, IconButton, FeatureNotice } from '../../components/ui';
-import { isFeatureOn } from '../../lib/clinic-features';
+import { isFeatureOn, isHomeVisitOn } from '../../lib/clinic-features';
 import ReviewBottomSheet from '../components/ReviewBottomSheet';
 import ReviewerHeader from '../components/ReviewerHeader';
 import WorkingHoursList from '../components/WorkingHoursList';
@@ -190,7 +190,7 @@ export default function DoctorDetailScreen() {
   }
 
   const hasSchedule = !!doctor.schedule?.weekly?.length;
-  const homeVisitOn = isFeatureOn(doctor.homeVisitEnabled);
+  const homeVisitOn = isHomeVisitOn(doctor.homeVisitEnabled);
 
   return (
     <View style={[styles.root, { backgroundColor: tokens.colors.background }]}>

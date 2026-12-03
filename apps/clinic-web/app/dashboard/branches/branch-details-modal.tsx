@@ -1,6 +1,7 @@
 'use client'
 
 import { useLanguage } from '@/contexts/language-context'
+import { formatUzPhone } from '@/lib/uz-phone'
 import { Button } from '@/components/ui/button'
 import {
   X,
@@ -72,7 +73,7 @@ export function BranchDetailsModal({ branch, onClose }: BranchDetailsModalProps)
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 uppercase tracking-wide">{t.branches.phone}</p>
-                  <p className="text-sm font-medium text-gray-900">{branch.phone}</p>
+                  <p className="text-sm font-medium text-gray-900">{formatUzPhone(branch.phone)}</p>
                 </div>
               </div>
 

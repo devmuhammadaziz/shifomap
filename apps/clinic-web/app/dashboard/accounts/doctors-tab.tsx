@@ -313,7 +313,7 @@ export function DoctorsTab() {
     )
   }
 
-  const enabledCount = doctors.filter((d) => d.homeVisitEnabled !== false).length
+  const enabledCount = doctors.filter((d) => d.homeVisitEnabled === true).length
 
   return (
     <div className="space-y-4">
@@ -383,7 +383,7 @@ export function DoctorsTab() {
             const avatarUrl = doctor.avatarUrl || DEFAULT_AVATAR
             const branchId = doctor.branchIds?.[0]
             const branchName = branchId ? branchNames[branchId] ?? '—' : '—'
-            const homeOn = doctor.homeVisitEnabled !== false
+            const homeOn = doctor.homeVisitEnabled === true
             return (
               <Card
                 key={doctor._id}

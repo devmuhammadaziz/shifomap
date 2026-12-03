@@ -32,6 +32,7 @@ import {
   X,
 } from '@/components/icons'
 import { CreateBranchModal, type BranchForEdit } from './create-branch-modal'
+import { formatUzPhone } from '@/lib/uz-phone'
 import { BranchDetailsModal } from './branch-details-modal'
 
 const BranchesMap = dynamic(() => import('./branches-map').then((m) => ({ default: m.BranchesMap })), {
@@ -406,7 +407,7 @@ export default function BranchesPage({ embedded }: BranchesPageProps) {
                 <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
                   <span className="inline-flex items-center gap-1">
                     <Phone className="h-3.5 w-3.5 text-zinc-400" size={14} variant="Linear" />
-                    {branch.phone}
+                    {formatUzPhone(branch.phone)}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-3.5 w-3.5 text-zinc-400" size={14} variant="Linear" />

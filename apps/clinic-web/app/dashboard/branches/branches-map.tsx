@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useMemo } from 'react'
 import L from 'leaflet'
+import { formatUzPhone } from '@/lib/uz-phone'
 import 'leaflet/dist/leaflet.css'
 
 const DEFAULT_CENTER: [number, number] = [41.2995, 69.2401] // Tashkent
@@ -88,7 +89,7 @@ export function BranchesMap({ branches, className = '' }: BranchesMapProps) {
       marker.bindPopup(
         `<div class="text-sm">
           <p class="font-semibold text-gray-900">${escapeHtml(branch.name)}</p>
-          <p class="text-gray-600">${escapeHtml(branch.phone)}</p>
+          <p class="text-gray-600">${escapeHtml(formatUzPhone(branch.phone))}</p>
           <p class="text-gray-500">${escapeHtml(branch.address.street)}, ${escapeHtml(branch.address.city)}</p>
         </div>`
       )

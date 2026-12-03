@@ -7,6 +7,11 @@ export function isFeatureOn(flag: boolean | null | undefined): boolean {
   return flag !== false;
 }
 
+/** Home visits stay off until the clinic explicitly turns them on for that doctor. */
+export function isHomeVisitOn(flag: boolean | null | undefined): boolean {
+  return flag === true;
+}
+
 const MESSAGES: Record<FeatureKind, { uz: { title: string; body: string }; ru: { title: string; body: string } }> = {
   reviews: {
     uz: {

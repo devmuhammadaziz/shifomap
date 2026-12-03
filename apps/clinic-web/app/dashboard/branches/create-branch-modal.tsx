@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import dynamic from 'next/dynamic'
 import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
+import { formatUzPhone, uzPhoneOrNull } from '@/lib/uz-phone'
 import Cookies from 'js-cookie'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -146,7 +147,7 @@ export function CreateBranchModal({ open, onClose, onSuccess, editBranch }: Crea
     setMapPickerOpen(false)
     if (editBranch) {
       setName(editBranch.name)
-      setPhone(editBranch.phone)
+      setPhone(formatUzPhone(editBranch.phone))
       setCity(editBranch.address.city)
       setStreet(editBranch.address.street)
       setLat(editBranch.address.geo.lat)
@@ -162,7 +163,7 @@ export function CreateBranchModal({ open, onClose, onSuccess, editBranch }: Crea
       setWorkingHours(days)
     } else {
       setName('')
-      setPhone('')
+      setPhone('+998')
       setCity('')
       setStreet('')
       setLat(41.311081)
@@ -239,11 +240,16 @@ export function CreateBranchModal({ open, onClose, onSuccess, editBranch }: Crea
       setError(t.branches.mapLabel)
       return
     }
+    const formattedPhone = uzPhoneOrNull(phone)
+    if (!formattedPhone) {
+      setError(t.branches.phoneInvalid)
+      return
+    }
     setLoading(true)
     try {
       const payload = {
         name: name.trim(),
-        phone: phone.trim(),
+        phone: formattedPhone,
         address: {
           city: city.trim(),
           street: street.trim(),
@@ -389,9 +395,11 @@ export function CreateBranchModal({ open, onClose, onSuccess, editBranch }: Crea
                         <Input
                           id="branch-phone"
                           type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
                           value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder={t.branches.phonePlaceholder}
+                          onChange={(e) => setPhone(formatUzPhone(e.target.value, phone))}
+                          placeholder="+998 99 999 99 99"
                           required
                           className="h-10 pl-9"
                         />

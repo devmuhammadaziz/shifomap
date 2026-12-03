@@ -17,7 +17,7 @@ import { getTokens } from '../lib/design';
 import { useKeyboardHeight } from '../lib/use-keyboard-height';
 import { getClinicDetail, createHomeVisitRequest, getApiErrorMessage } from '../lib/api';
 import { Button, FeatureNotice } from '../components/ui';
-import { disabledFeatureFromError, featureMessage, isFeatureOn } from '../lib/clinic-features';
+import { disabledFeatureFromError, featureMessage, isHomeVisitOn } from '../lib/clinic-features';
 import { HOME_VISIT_SYMPTOMS, symptomLabel } from '../lib/home-visit-symptoms';
 
 export default function HomeVisitRequestScreen() {
@@ -50,7 +50,7 @@ export default function HomeVisitRequestScreen() {
         if (doc) {
           setDoctorName(doc.fullName);
           setDoctorSpecialty(doc.specialty);
-          if (!isFeatureOn(doc.homeVisitEnabled)) setHomeVisitOff(true);
+          if (!isHomeVisitOn(doc.homeVisitEnabled)) setHomeVisitOff(true);
         }
       })
       .catch(() => {});

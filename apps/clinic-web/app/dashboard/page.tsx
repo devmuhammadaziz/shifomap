@@ -10,6 +10,7 @@ import { getApiUrl } from '@/lib/api'
 import { useShell } from '@/components/shell-context'
 import { Reveal, Stagger } from '@/components/motion/page-motion'
 import { DoctorHome } from './doctor-home'
+import { GettingStarted } from '@/components/onboarding/getting-started'
 import { cn } from '@/lib/utils'
 import {
   Table,
@@ -159,72 +160,29 @@ function relativeTime(iso?: string | null) {
   return `${days} kun oldin`
 }
 
-/** Deterministic mock data scaled by selected range (used when API has no data). */
-function mockForRange(range: RangeKey) {
-  const factor: Record<RangeKey, number> = {
-    '7d': 0.25,
-    '30d': 1,
-    '60d': 1.8,
-    '90d': 2.6,
-    '365d': 9,
-    all: 12,
-  }
-  const f = factor[range]
-  const active = Math.max(3, Math.round(47 * f))
-  const pending = Math.max(1, Math.round(12 * f))
-  const avg = Math.round(245000 * (0.85 + f * 0.05))
-  const revenue = Math.round(active * avg * 0.55)
+const EMPTY_STAGES: StageItem[] = [
+  { label: 'Yangi', count: 0, amount: 0, pct: 0 },
+  { label: 'Tasdiqlangan', count: 0, amount: 0, pct: 0 },
+  { label: 'Bemor keldi', count: 0, amount: 0, pct: 0 },
+  { label: 'Amal talab etiladi', count: 0, amount: 0, pct: 0 },
+]
 
-  const seriesLen = range === '7d' ? 7 : range === '30d' ? 10 : range === '60d' || range === '90d' ? 8 : 12
-  const revenueSeries: RevenuePoint[] = Array.from({ length: seriesLen }, (_, i) => {
-    const base = Math.round((revenue / seriesLen) * (0.7 + ((i * 17) % 10) / 12))
-    return {
-      key: `m${i}`,
-      label: range === '7d' || range === '30d' ? `${i + 1}` : ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'][i % 12],
-      full: `Nuqta ${i + 1}`,
-      daromad: base,
-    }
-  })
-
-  const stages: StageItem[] = [
-    { label: 'Yangi', count: Math.round(active * 0.35), amount: Math.round(revenue * 0.3), pct: 35 },
-    { label: 'Tasdiqlangan', count: Math.round(active * 0.28), amount: Math.round(revenue * 0.28), pct: 28 },
-    { label: 'Bemor keldi', count: Math.round(active * 0.22), amount: Math.round(revenue * 0.25), pct: 22 },
-    { label: 'Amal talab etiladi', count: Math.round(active * 0.15), amount: Math.round(revenue * 0.17), pct: 15 },
+function exportRows(rows: BookingRow[]) {
+  const header = ['Bemor', 'Holat', 'Narx (UZS)', 'Shifokor', 'Filial', 'Yangilangan']
+  const lines = [
+    header,
+    ...rows.map((r) => [r.name, r.status, r.price, r.doctor, r.branch, r.updated]),
   ]
-
-  const names = [
-    'Dilnoza Karimova',
-    'Jasur Abdullayev',
-    'Malika Toshmatova',
-    'Bekzod Rahimov',
-    'Sevara Yusupova',
-    'Otabek Ismoilov',
-  ]
-  const statuses: TableStatus[] = ['Yangi', 'Tasdiqlangan', 'Bemor keldi', 'Davomida', 'Tugatildi', 'Bekor qilingan']
-  const rows: BookingRow[] = names.slice(0, range === '7d' ? 3 : 6).map((name, idx) => ({
-    id: String(idx + 1),
-    name,
-    initials: initialsOf(name),
-    status: statuses[idx % statuses.length],
-    price: formatUzs(120000 + idx * 80000).replace(' UZS', ''),
-    doctor: ['Dr. Aziza', 'Dr. Nodira', 'Dr. Sardor', 'Dr. Jasur'][idx % 4],
-    branch: ['Chilonzor', 'Yunusobod', 'Mirzo Ulug‘bek', 'Sergeli'][idx % 4],
-    updated: `${idx + 1} soat oldin`,
-  }))
-
-  return {
-    active,
-    pending,
-    avg,
-    revenue,
-    activeTrend: range === '7d' ? 2 : 3,
-    pendingTrend: range === '7d' ? 1 : 8,
-    revenueTrend: range === '365d' || range === 'all' ? 12 : 5,
-    revenueSeries,
-    stages,
-    rows,
-  }
+  const csv = lines
+    .map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    .join('\n')
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'bronlar.csv'
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 function DateRangeDropdown({
@@ -353,11 +311,8 @@ function ClinicDashboard() {
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState<DashboardPayload | null>(null)
 
-  const clinicName =
-    (user as { clinicName?: string })?.clinicName ||
-    (user as { organizationName?: string })?.organizationName ||
-    'AKFA Medline klinikasi'
-  const username = user?.userName || 'nigora_akfa_owner'
+  const clinicName = user?.clinicDisplayName || ''
+  const username = user?.displayName || user?.userName || ''
 
   useEffect(() => {
     setMeta({ title: "Boshqaruv paneli", subtitle: '' })
@@ -384,7 +339,7 @@ function ClinicDashboard() {
           setData(json.data as DashboardPayload)
         }
       } catch {
-        /* keep previous / mock */
+        /* keep the last successful response */
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -395,33 +350,23 @@ function ClinicDashboard() {
     }
   }, [apiUrl, user, range])
 
-  const mock = useMemo(() => mockForRange(range), [range])
+  const activeCount = data?.periodActiveCount ?? data?.todayCount ?? data?.todayBookings ?? 0
+  const pendingCount = data?.periodPendingCount ?? data?.pendingCount ?? data?.pending ?? 0
+  const avgRevenue = data?.periodAvgRevenue ?? 0
+  const periodRevenue = data?.periodRevenue ?? data?.monthRevenue ?? data?.monthlyRevenue ?? 0
+  const activeTrend = data?.periodActiveTrendPct ?? 0
+  const pendingTrend = data?.periodPendingTrendPct ?? 0
+  const revenueTrend = data?.periodRevenueTrendPct ?? 0
 
-  const activeCount = data?.periodActiveCount ?? data?.todayCount ?? data?.todayBookings ?? mock.active
-  const pendingCount = data?.periodPendingCount ?? data?.pendingCount ?? data?.pending ?? mock.pending
-  const avgRevenue = data?.periodAvgRevenue ?? mock.avg
-  const periodRevenue = data?.periodRevenue ?? data?.monthRevenue ?? data?.monthlyRevenue ?? mock.revenue
-  const activeTrend = data?.periodActiveTrendPct ?? mock.activeTrend
-  const pendingTrend = data?.periodPendingTrendPct ?? mock.pendingTrend
-  const revenueTrend = data?.periodRevenueTrendPct ?? mock.revenueTrend
+  const revenueSeries = data?.revenueSeries ?? []
+  const hasRevenue = revenueSeries.some((p) => p.daromad > 0)
 
-  const revenueSeries =
-    data?.revenueSeries && data.revenueSeries.length > 0 ? data.revenueSeries : mock.revenueSeries
-
-  const stages =
-    data?.stages && data.stages.length > 0
-      ? data.stages.map((s, i) => ({
-          ...s,
-          ...STAGE_COLORS[i % STAGE_COLORS.length],
-          pctLabel: `${s.pct}%`,
-          amountLabel: formatUzs(s.amount).replace(' UZS', ''),
-        }))
-      : mock.stages.map((s, i) => ({
-          ...s,
-          ...STAGE_COLORS[i % STAGE_COLORS.length],
-          pctLabel: `${s.pct}%`,
-          amountLabel: formatUzs(s.amount).replace(' UZS', ''),
-        }))
+  const stages = (data?.stages && data.stages.length > 0 ? data.stages : EMPTY_STAGES).map((s, i) => ({
+    ...s,
+    ...STAGE_COLORS[i % STAGE_COLORS.length],
+    pctLabel: `${s.pct}%`,
+    amountLabel: formatUzs(s.amount).replace(' UZS', ''),
+  }))
 
   const apiRows: BookingRow[] = (data?.periodBookings ?? []).map((b) => {
     const name = b.patientName || 'Noma’lum bemor'
@@ -437,7 +382,7 @@ function ClinicDashboard() {
     }
   })
 
-  const sourceRows = apiRows.length > 0 ? apiRows : mock.rows
+  const sourceRows = apiRows
 
   const rows = useMemo(() => {
     return sourceRows.filter((row) => {
@@ -486,12 +431,16 @@ function ClinicDashboard() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Bronlar ko&apos;rinishi</h1>
             <p className="mt-0.5 text-sm text-zinc-500">
-              {username} · {clinicName}
+              {[username, clinicName].filter(Boolean).join(' · ') || 'Bronlar'}
               {loading ? <span className="ml-2 text-zinc-400">yangilanmoqda…</span> : null}
             </p>
           </div>
           <DateRangeDropdown value={range} onChange={setRange} />
         </div>
+      </Reveal>
+
+      <Reveal delay={40}>
+        <GettingStarted />
       </Reveal>
 
       <Reveal delay={70}>
@@ -549,7 +498,13 @@ function ClinicDashboard() {
                 </span>
               </div>
               <div className="h-[200px] w-full min-w-0">
-                <RevenueChart data={revenueSeries} />
+                {hasRevenue ? (
+                  <RevenueChart data={revenueSeries} />
+                ) : (
+                  <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-zinc-200 text-sm text-zinc-400">
+                    Bu davrda tushum yo&apos;q
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -612,7 +567,9 @@ function ClinicDashboard() {
             </div>
             <button
               type="button"
-              className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
+              disabled={rows.length === 0}
+              onClick={() => exportRows(rows)}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5" size={14} variant="Linear" />
               Eksport

@@ -17,6 +17,7 @@ import { UserAvatar } from '@/components/user-avatar'
 import { Stagger } from '@/components/motion/page-motion'
 import { Activity, ArrowRight, Loader2 } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { formatUzPhone, uzPhoneOrNull } from '@/lib/uz-phone'
 
 type Props = {
   clinic: ClinicOnboardingData
@@ -62,7 +63,7 @@ export function ClinicOnboardingWizard({ clinic: initialClinic, onComplete }: Pr
   const name = user?.displayName || user?.userName || ''
   const [step, setStep] = useState(0)
   const [clinic, setClinic] = useState(initialClinic)
-  const [phone, setPhone] = useState(initialClinic.contacts?.phone ?? '')
+  const [phone, setPhone] = useState(formatUzPhone(initialClinic.contacts?.phone ?? ''))
   const [shortDesc, setShortDesc] = useState(initialClinic.description?.short ?? '')
   const [branchName, setBranchName] = useState('')
   const [city, setCity] = useState('')
@@ -82,7 +83,7 @@ export function ClinicOnboardingWizard({ clinic: initialClinic, onComplete }: Pr
   }
 
   const saveProfile = async () => {
-    const nextPhone = phone.trim()
+    const nextPhone = uzPhoneOrNull(phone)
     const nextShort = shortDesc.trim()
     if (!nextPhone && !nextShort) return true
     const res = await fetch(`${getApiUrl()}/v1/clinics/my-clinic`, {
@@ -116,7 +117,7 @@ export function ClinicOnboardingWizard({ clinic: initialClinic, onComplete }: Pr
     const nextStreet = street.trim()
     if (!nameValue && !nextCity && !nextStreet) return true
     if (!nameValue || !nextCity || !nextStreet) return true
-    const branchPhone = phone.trim() || clinic.contacts?.phone?.trim() || ''
+    const branchPhone = uzPhoneOrNull(phone) || uzPhoneOrNull(clinic.contacts?.phone ?? '') || ''
     if (!branchPhone) return true
     const res = await fetch(`${getApiUrl()}/v1/clinics/my-clinic/branches`, {
       method: 'POST',
@@ -239,8 +240,10 @@ export function ClinicOnboardingWizard({ clinic: initialClinic, onComplete }: Pr
                     id="onb-phone"
                     className="mt-1.5 bg-white"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+998901234567"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    onChange={(e) => setPhone(formatUzPhone(e.target.value, phone))}
+                    placeholder="+998 99 999 99 99"
                   />
                 </div>
                 <div>
@@ -297,8 +300,10 @@ export function ClinicOnboardingWizard({ clinic: initialClinic, onComplete }: Pr
                         id="onb-branch-phone"
                         className="mt-1.5"
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+998901234567"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        onChange={(e) => setPhone(formatUzPhone(e.target.value, phone))}
+                        placeholder="+998 99 999 99 99"
                       />
                     </div>
                   </div>

@@ -152,7 +152,7 @@ export interface ClinicDoctor {
   serviceIds: ObjectId[]
   branchIds: ObjectId[] // single branch: one element
   isActive: boolean
-  /** Set by the clinic admin (not the doctor). Missing = enabled. */
+  /** Set by the clinic admin (not the doctor). Missing = disabled. */
   homeVisitEnabled?: boolean
   schedule: {
     timezone: string
@@ -457,7 +457,7 @@ export function getClinicFeatures(doc: Pick<ClinicDoc, "settings"> | null | unde
 }
 
 export function isDoctorHomeVisitEnabled(doctor: Pick<ClinicDoctor, "homeVisitEnabled" | "isActive">): boolean {
-  return doctor.isActive !== false && doctor.homeVisitEnabled !== false
+  return doctor.isActive !== false && doctor.homeVisitEnabled === true
 }
 
 export type CreateClinicBody = z.infer<typeof createClinicBodySchema>
@@ -548,7 +548,7 @@ export function mapDocToDetailedClinic(doc: ClinicDoc) {
       serviceIds: (d.serviceIds ?? []).map((id) => id.toHexString()),
       branchIds: d.branchIds.map((id) => id.toHexString()),
       isActive: d.isActive,
-      homeVisitEnabled: d.homeVisitEnabled !== false,
+      homeVisitEnabled: d.homeVisitEnabled === true,
       schedule: d.schedule,
       lastLoginAt: d.security.lastLoginAt?.toISOString() ?? null,
       createdAt: d.createdAt.toISOString(),
