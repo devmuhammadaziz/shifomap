@@ -1,52 +1,35 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Cookies from 'js-cookie'
 import { useLanguage } from '@/contexts/language-context'
 import { useAuthStore } from '@/store/auth-store'
 import { useToast } from '@/contexts/toast-context'
 import { getApiUrl } from '@/lib/api'
-import Cookies from 'js-cookie'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import {
-  User,
-  Clock,
-  Building2,
-  Briefcase,
-  Loader2
-} from '@/components/icons'
+import { uploadClinicImage } from '@/lib/clinic-onboarding'
+import { Briefcase, Building2, Clock, MapPin, Phone, User } from '@/components/icons'
+import { cn } from '@/lib/utils'
 
-const DAY_KEYS = ['dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat', 'daySun'] as const
+const DAY_LABELS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba']
 
-function getAuthHeaders(): HeadersInit {
+function authHeaders(): HeadersInit {
   const token = Cookies.get('clinic_auth_token')
-  return { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
 }
 
 interface DoctorProfile {
-  _id: string
   fullName: string
   username: string
   specialty: string
   bio: string
   avatarUrl: string | null
-  branchIds: string[]
-  serviceIds: string[]
-  isActive: boolean
   schedule: {
     timezone: string
-    weekly: Array<{
-      day: number
-      from: string
-      to: string
-      lunchFrom?: string
-      lunchTo?: string
-    }>
+    weekly: Array<{ day: number; from: string; to: string; lunchFrom?: string; lunchTo?: string }>
   }
-  lastLoginAt: string | null
-  createdAt: string
-  updatedAt: string
 }
 
 interface BranchInfo {
@@ -54,35 +37,56 @@ interface BranchInfo {
   name: string
   phone: string
   address: { city: string; street: string }
-  workingHours: Array<{ day: number; from: string; to: string }>
   isActive: boolean
 }
 
 interface ServiceInfo {
   _id: string
   title: string
-  description: string
-  category: string
-  durationMin: number
-  price: { amount: number; currency: string }
+  description?: string
+  durationMin?: number
+  price?: { amount?: number; minAmount?: number; maxAmount?: number; currency?: string }
+}
+
+type DayRow = {
+  day: number
+  from: string
+  to: string
+  lunchFrom: string
+  lunchTo: string
+  enabled: boolean
 }
 
 type TabId = 'profile' | 'schedule' | 'branch'
+
+function money(price?: ServiceInfo['price']) {
+  if (!price) return '—'
+  const c = price.currency || 'UZS'
+  const fmt = (n: number) => Math.round(n).toLocaleString('uz-UZ').replace(/,/g, ' ')
+  if (typeof price.amount === 'number') return `${fmt(price.amount)} ${c}`
+  if (typeof price.minAmount === 'number' && typeof price.maxAmount === 'number') {
+    return `${fmt(price.minAmount)} – ${fmt(price.maxAmount)} ${c}`
+  }
+  if (typeof price.minAmount === 'number') return `${fmt(price.minAmount)} ${c}`
+  return c
+}
+
+const field =
+  'h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-blue-700'
 
 export function DoctorSettingsTabs() {
   const { t } = useLanguage()
   const updateUser = useAuthStore((s) => s.updateUser)
   const { toast } = useToast()
-  const [activeTab, setActiveTab] = useState<TabId>('profile')
+  const ds = t.doctorSettings
+  const [tab, setTab] = useState<TabId>('profile')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const [data, setData] = useState<{
-    doctor: DoctorProfile
-    branch: BranchInfo | null
-    services: ServiceInfo[]
-  } | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
 
+  const [branch, setBranch] = useState<BranchInfo | null>(null)
+  const [services, setServices] = useState<ServiceInfo[]>([])
   const [fullName, setFullName] = useState('')
   const [username, setUsername] = useState('')
   const [specialty, setSpecialty] = useState('')
@@ -90,36 +94,26 @@ export function DoctorSettingsTabs() {
   const [avatarUrl, setAvatarUrl] = useState('')
   const [password, setPassword] = useState('')
   const [timezone, setTimezone] = useState('Asia/Tashkent')
-  const [weekly, setWeekly] = useState<
-    Array<{ day: number; from: string; to: string; lunchFrom: string; lunchTo: string; enabled: boolean }>
-  >([])
+  const [weekly, setWeekly] = useState<DayRow[]>([])
 
   const fetchProfile = useCallback(async () => {
     try {
-      const res = await fetch(`${getApiUrl()}/v1/clinics/doctors/me`, { headers: getAuthHeaders() })
-      if (!res.ok) {
-        setData(null)
-        return
-      }
+      const res = await fetch(`${getApiUrl()}/v1/clinics/doctors/me`, { headers: authHeaders() })
       const json = await res.json()
-      if (json.success && json.data) {
-        setData(json.data)
-        const d = json.data.doctor
-        setFullName(d.fullName)
-        setUsername(d.username)
-        setSpecialty(d.specialty)
-        setBio(d.bio ?? '')
-        setAvatarUrl(d.avatarUrl ?? '')
-        setTimezone(d.schedule?.timezone ?? 'Asia/Tashkent')
-        const weeklyList = (d.schedule?.weekly ?? []) as Array<{
-          day: number
-          from: string
-          to: string
-          lunchFrom?: string
-          lunchTo?: string
-        }>
-        const days = [1, 2, 3, 4, 5, 6, 7].map((day) => {
-          const w = weeklyList.find((x) => x.day === day)
+      if (!res.ok || !json?.success) return
+      const d = json.data.doctor as DoctorProfile
+      setBranch(json.data.branch ?? null)
+      setServices(json.data.services ?? [])
+      setFullName(d.fullName ?? '')
+      setUsername(d.username ?? '')
+      setSpecialty(d.specialty ?? '')
+      setBio(d.bio ?? '')
+      setAvatarUrl(d.avatarUrl ?? '')
+      setTimezone(d.schedule?.timezone ?? 'Asia/Tashkent')
+      const list = d.schedule?.weekly ?? []
+      setWeekly(
+        [1, 2, 3, 4, 5, 6, 7].map((day) => {
+          const w = list.find((x) => x.day === day)
           return w
             ? {
                 day,
@@ -131,10 +125,7 @@ export function DoctorSettingsTabs() {
               }
             : { day, from: '09:00', to: '18:00', lunchFrom: '12:00', lunchTo: '13:00', enabled: false }
         })
-        setWeekly(days)
-      }
-    } catch {
-      setData(null)
+      )
     } finally {
       setLoading(false)
     }
@@ -144,9 +135,30 @@ export function DoctorSettingsTabs() {
     fetchProfile()
   }, [fetchProfile])
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
+  const onPickAvatar = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast('Faqat rasm yuklang', 'error')
+      return
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      toast('Rasm 15MB dan katta', 'error')
+      return
+    }
+    setUploading(true)
+    try {
+      const url = await uploadClinicImage(file)
+      setAvatarUrl(url)
+      updateUser({ avatarUrl: url })
+      toast('Rasm muvaffaqiyatli yuklandi')
+    } catch (e) {
+      toast((e as Error).message || 'Yuklab bo‘lmadi', 'error')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError('')
     setSaving(true)
     try {
       const body: Record<string, string | null> = {
@@ -159,16 +171,15 @@ export function DoctorSettingsTabs() {
       if (password.trim()) body.password = password.trim()
       const res = await fetch(`${getApiUrl()}/v1/clinics/doctors/me`, {
         method: 'PATCH',
-        headers: getAuthHeaders(),
+        headers: authHeaders(),
         body: JSON.stringify(body),
       })
       const json = await res.json()
       if (!res.ok) {
-        setError(json.error || 'Failed to update')
-        setSaving(false)
+        toast(json.error || 'Saqlab bo‘lmadi', 'error')
         return
       }
-      toast(t.doctorSettings.profileUpdatedSuccess)
+      toast(ds.profileUpdatedSuccess)
       updateUser({
         displayName: fullName.trim(),
         userName: username.trim(),
@@ -176,16 +187,15 @@ export function DoctorSettingsTabs() {
         avatarUrl: avatarUrl.trim() || null,
       })
       setPassword('')
-      fetchProfile()
     } catch {
-      setError('Network error')
+      toast('Tarmoq xatosi', 'error')
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
-  const handleSaveSchedule = async (e: React.FormEvent) => {
+  const saveSchedule = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError('')
     setSaving(true)
     try {
       const weeklyPayload = weekly
@@ -199,291 +209,340 @@ export function DoctorSettingsTabs() {
         }))
       const res = await fetch(`${getApiUrl()}/v1/clinics/doctors/me/schedule`, {
         method: 'PATCH',
-        headers: getAuthHeaders(),
+        headers: authHeaders(),
         body: JSON.stringify({ timezone, weekly: weeklyPayload }),
       })
       const json = await res.json()
       if (!res.ok) {
-        setError(json.error || 'Failed to update schedule')
-        setSaving(false)
+        toast(json.error || 'Jadval saqlanmadi', 'error')
         return
       }
-      toast(t.doctorSettings.scheduleUpdatedSuccess)
-      fetchProfile()
+      toast(ds.scheduleUpdatedSuccess)
     } catch {
-      setError('Network error')
+      toast('Tarmoq xatosi', 'error')
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
-  const setDaySchedule = (
-    index: number,
-    field: 'from' | 'to' | 'lunchFrom' | 'lunchTo' | 'enabled',
-    value: string | boolean
-  ) => {
-    setWeekly((prev) => {
-      const next = [...prev]
-      if (field === 'enabled') next[index] = { ...next[index], enabled: value as boolean }
-      else next[index] = { ...next[index], [field]: value }
-      return next
-    })
+  const setDay = (index: number, patch: Partial<DayRow>) => {
+    setWeekly((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)))
   }
+
+  const tabs: { id: TabId; label: string; icon: typeof User }[] = [
+    { id: 'profile', label: ds.profile, icon: User },
+    { id: 'schedule', label: ds.schedule, icon: Clock },
+    { id: 'branch', label: ds.branchAndServices, icon: Building2 },
+  ]
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+      <div className="space-y-4">
+        <div className="h-8 w-40 animate-pulse rounded bg-zinc-100" />
+        <div className="h-48 animate-pulse rounded-xl bg-zinc-100" />
       </div>
     )
   }
 
-  if (!data) {
-    return (
-      <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-800">
-        Could not load your profile.
-      </div>
-    )
-  }
-
-  const tabList: { id: TabId; label: string; icon: typeof User }[] = [
-    { id: 'profile', label: t.doctorSettings.profile, icon: User },
-    { id: 'schedule', label: t.doctorSettings.schedule, icon: Clock },
-    { id: 'branch', label: t.doctorSettings.branchAndServices, icon: Building2 },
-  ]
+  const initial = (fullName || 'S').charAt(0).toUpperCase()
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-gray-200">
-        <nav className="flex gap-1" aria-label="Tabs">
-          {tabList.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
-                activeTab === tab.id
-                  ? 'border-blue-600 text-blue-600 bg-blue-50/50'
-                  : 'border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-              }`}
-            >
-              <tab.icon className="h-4 w-4" />
-              {tab.label}
-            </button>
-          ))}
-        </nav>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">{ds.title}</h1>
+        <p className="mt-0.5 text-sm text-zinc-500">{ds.subtitle}</p>
       </div>
 
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      <div className="flex items-center gap-0 overflow-x-auto border-b border-zinc-200">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id)}
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors',
+              tab === item.id
+                ? 'border-zinc-900 font-medium text-zinc-900'
+                : 'border-transparent text-zinc-500 hover:text-zinc-700'
+            )}
+          >
+            <item.icon className="h-4 w-4" size={16} variant="Linear" />
+            {item.label}
+          </button>
+        ))}
+      </div>
 
-      {activeTab === 'profile' && (
-        <form onSubmit={handleSaveProfile} className="space-y-6 max-w-2xl">
-          <div className="space-y-2">
-            <Label htmlFor="avatarUrl">{t.doctorSettings.avatarUrl}</Label>
-            <Input
-              id="avatarUrl"
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-              placeholder={t.doctorSettings.avatarUrlPlaceholder}
-              disabled={saving}
-            />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="fullName">{t.doctors.fullName}</Label>
-              <Input
-                id="fullName"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder={t.doctors.fullNamePlaceholder}
-                required
-                disabled={saving}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="username">{t.doctors.username}</Label>
-              <Input
-                id="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder={t.doctors.usernamePlaceholder}
-                required
-                disabled={saving}
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="specialty">{t.doctors.specialty}</Label>
-            <Input
-              id="specialty"
-              value={specialty}
-              onChange={(e) => setSpecialty(e.target.value)}
-              placeholder={t.doctors.specialtyPlaceholder}
-              required
-              disabled={saving}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="bio">{t.doctors.bio}</Label>
-            <Input
-              id="bio"
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder={t.doctors.bioPlaceholder}
-              disabled={saving}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">
-              {t.doctors.password} <span className="text-gray-500">({t.doctors.passwordOptionalHint})</span>
-            </Label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={t.doctors.passwordPlaceholder}
-              disabled={saving}
-              minLength={8}
-            />
-          </div>
-          <Button type="submit" disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            {t.doctors.save}
-          </Button>
-        </form>
-      )}
-
-      {activeTab === 'schedule' && (
-        <form onSubmit={handleSaveSchedule} className="space-y-6 max-w-4xl">
-          <p className="text-sm text-gray-600">{t.doctorSettings.slotNote}</p>
-          <div className="space-y-2">
-            <Label htmlFor="timezone">{t.doctorSettings.timezone}</Label>
-            <Input
-              id="timezone"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-              disabled={saving}
-            />
-          </div>
-          <div className="space-y-4">
-            <Label>{t.doctorSettings.workingHours}</Label>
-            {weekly.map((w, index) => (
-              <div
-                key={w.day}
-                className="flex flex-wrap items-center gap-3 p-4 rounded-xl border border-gray-200 bg-gray-50/50"
+      {tab === 'profile' ? (
+        <form onSubmit={saveProfile} className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+          <div className="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-2">
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-blue-100"
+                disabled={uploading}
               >
-                <div className="flex items-center gap-2 w-28">
-                  <input
-                    type="checkbox"
-                    id={`day-${w.day}`}
-                    checked={w.enabled}
-                    onChange={(e) => setDaySchedule(index, 'enabled', e.target.checked)}
-                    disabled={saving}
-                    className="rounded border-gray-300"
-                  />
-                  <label htmlFor={`day-${w.day}`} className="text-sm font-medium">
-                    {t.doctorSettings[DAY_KEYS[w.day - 1]]}
-                  </label>
-                </div>
-                {w.enabled && (
-                  <>
-                    <Input
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center text-2xl font-semibold text-blue-700">
+                    {initial}
+                  </span>
+                )}
+                <span className="absolute inset-0 flex items-center justify-center bg-zinc-900/40 opacity-0 transition-opacity group-hover:opacity-100">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" aria-hidden>
+                    <path
+                      d="M4 8.5h2.2l1.2-2h9.2l1.2 2H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1Z"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                    />
+                    <circle cx="12" cy="13.2" r="3" stroke="currentColor" strokeWidth="1.6" />
+                  </svg>
+                </span>
+              </button>
+              <div className="min-w-0">
+                <p className="truncate text-base font-semibold text-zinc-900">{fullName || '—'}</p>
+                <p className="truncate text-sm text-zinc-500">{specialty || '—'}</p>
+                <p className="mt-0.5 truncate text-xs text-zinc-400">@{username || '—'}</p>
+              </div>
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file) void onPickAvatar(file)
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="mt-4 inline-flex h-9 items-center rounded-lg border border-zinc-200 px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+            >
+              {uploading ? 'Yuklanmoqda…' : 'Rasm yuklash'}
+            </button>
+            <p className="mt-2 text-xs text-zinc-400">JPG, PNG yoki WEBP. 15MB gacha.</p>
+          </div>
+
+          <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-zinc-500">{t.doctors.fullName}</span>
+                <input className={field} value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-zinc-500">{t.doctors.username}</span>
+                <input className={field} value={username} onChange={(e) => setUsername(e.target.value)} required />
+              </label>
+            </div>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-zinc-500">{t.doctors.specialty}</span>
+              <input className={field} value={specialty} onChange={(e) => setSpecialty(e.target.value)} required />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-zinc-500">{t.doctors.bio}</span>
+              <textarea
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                rows={3}
+                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-blue-700"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-zinc-500">
+                {t.doctors.password}{' '}
+                <span className="font-normal text-zinc-400">({t.doctors.passwordOptionalHint})</span>
+              </span>
+              <input
+                type="password"
+                className={field}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                minLength={password ? 8 : undefined}
+              />
+            </label>
+            <div className="flex justify-end border-t border-zinc-100 pt-4">
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex h-9 items-center rounded-lg bg-[#1D4ED8] px-4 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+              >
+                {saving ? 'Saqlanmoqda…' : t.doctors.save}
+              </button>
+            </div>
+          </div>
+        </form>
+      ) : null}
+
+      {tab === 'schedule' ? (
+        <form onSubmit={saveSchedule} className="rounded-xl border border-zinc-200 bg-white">
+          <div className="flex flex-col gap-3 border-b border-zinc-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-zinc-900">{ds.workingHours}</p>
+              <p className="mt-0.5 text-xs text-zinc-500">{ds.slotNote}</p>
+            </div>
+            <label className="flex items-center gap-2">
+              <span className="text-xs text-zinc-500">{ds.timezone}</span>
+              <input
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+                className="h-9 w-44 rounded-lg border border-zinc-200 px-3 text-sm outline-none focus:border-blue-700"
+              />
+            </label>
+          </div>
+          <div className="divide-y divide-zinc-100">
+            {weekly.map((w, index) => (
+              <div key={w.day} className="flex flex-col gap-3 px-5 py-3.5 lg:flex-row lg:items-center">
+                <button
+                  type="button"
+                  onClick={() => setDay(index, { enabled: !w.enabled })}
+                  className="flex w-40 items-center gap-2.5 text-left"
+                >
+                  <span
+                    className={cn(
+                      'relative h-5 w-9 shrink-0 rounded-full transition-colors',
+                      w.enabled ? 'bg-blue-700' : 'bg-zinc-200'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
+                        w.enabled ? 'left-4' : 'left-0.5'
+                      )}
+                    />
+                  </span>
+                  <span className={cn('text-sm font-medium', w.enabled ? 'text-zinc-900' : 'text-zinc-400')}>
+                    {DAY_LABELS[w.day - 1]}
+                  </span>
+                </button>
+                {w.enabled ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
                       type="time"
                       value={w.from}
-                      onChange={(e) => setDaySchedule(index, 'from', e.target.value)}
-                      className="w-28"
-                      disabled={saving}
+                      onChange={(e) => setDay(index, { from: e.target.value })}
+                      className="h-9 rounded-lg border border-zinc-200 px-2 text-sm outline-none focus:border-blue-700"
                     />
-                    <span className="text-gray-500">–</span>
-                    <Input
+                    <span className="text-zinc-300">–</span>
+                    <input
                       type="time"
                       value={w.to}
-                      onChange={(e) => setDaySchedule(index, 'to', e.target.value)}
-                      className="w-28"
-                      disabled={saving}
+                      onChange={(e) => setDay(index, { to: e.target.value })}
+                      className="h-9 rounded-lg border border-zinc-200 px-2 text-sm outline-none focus:border-blue-700"
                     />
-                    <span className="text-gray-400 mx-1">|</span>
-                    <span className="text-sm text-gray-500">{t.doctorSettings.lunchTime}:</span>
-                    <Input
+                    <span className="ml-2 text-xs text-zinc-400">{ds.lunchTime}</span>
+                    <input
                       type="time"
                       value={w.lunchFrom}
-                      onChange={(e) => setDaySchedule(index, 'lunchFrom', e.target.value)}
-                      className="w-28"
-                      disabled={saving}
+                      onChange={(e) => setDay(index, { lunchFrom: e.target.value })}
+                      className="h-9 rounded-lg border border-zinc-200 px-2 text-sm outline-none focus:border-blue-700"
                     />
-                    <span className="text-gray-500">–</span>
-                    <Input
+                    <span className="text-zinc-300">–</span>
+                    <input
                       type="time"
                       value={w.lunchTo}
-                      onChange={(e) => setDaySchedule(index, 'lunchTo', e.target.value)}
-                      className="w-28"
-                      disabled={saving}
+                      onChange={(e) => setDay(index, { lunchTo: e.target.value })}
+                      className="h-9 rounded-lg border border-zinc-200 px-2 text-sm outline-none focus:border-blue-700"
                     />
-                  </>
-                )}
-                {!w.enabled && (
-                  <span className="text-sm text-gray-400 italic">{t.doctorSettings.closed}</span>
+                  </div>
+                ) : (
+                  <span className="text-sm text-zinc-400">{ds.closed}</span>
                 )}
               </div>
             ))}
           </div>
-          <Button type="submit" disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            {t.doctors.save}
-          </Button>
+          <div className="flex justify-end border-t border-zinc-100 px-5 py-4">
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex h-9 items-center rounded-lg bg-[#1D4ED8] px-4 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+            >
+              {saving ? 'Saqlanmoqda…' : t.doctors.save}
+            </button>
+          </div>
         </form>
-      )}
+      ) : null}
 
-      {activeTab === 'branch' && (
-        <div className="space-y-6 max-w-2xl">
-          <p className="text-sm text-gray-600">{t.doctorSettings.readOnlyNote}</p>
-          <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">{t.doctorSettings.connectedBranch}</h3>
-            {data.branch ? (
-              <div className="rounded-xl border border-gray-200 p-4 space-y-2">
-                <p className="font-medium text-gray-900">{data.branch.name}</p>
-                <p className="text-sm text-gray-600">{data.branch.phone}</p>
-                <p className="text-sm text-gray-600">
-                  {data.branch.address.street}, {data.branch.address.city}
-                </p>
+      {tab === 'branch' ? (
+        <div className="space-y-4">
+          <p className="text-xs text-zinc-500">{ds.readOnlyNote}</p>
+          {branch ? (
+            <div className="rounded-xl border border-zinc-200 bg-white p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                    <Building2 className="h-5 w-5" size={20} variant="Bold" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-zinc-900">{branch.name}</p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-xs text-zinc-500">
+                      <MapPin className="h-3.5 w-3.5" size={14} variant="Linear" />
+                      {branch.address.street}, {branch.address.city}
+                    </p>
+                    {branch.phone ? (
+                      <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-zinc-500">
+                        <Phone className="h-3.5 w-3.5" size={14} variant="Linear" />
+                        {branch.phone}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
                 <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    data.branch.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-600'
-                  }`}
+                  className={cn(
+                    'rounded-md border px-2 py-0.5 text-[11px] font-medium',
+                    branch.isActive
+                      ? 'border-green-200 bg-green-50 text-green-700'
+                      : 'border-zinc-200 bg-zinc-50 text-zinc-500'
+                  )}
                 >
-                  {data.branch.isActive ? t.doctors.active : t.doctors.inactive}
+                  {branch.isActive ? t.doctors.active : t.doctors.inactive}
                 </span>
               </div>
-            ) : (
-              <p className="text-gray-500 italic">{t.doctorSettings.noBranch}</p>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-zinc-200 bg-white px-5 py-10 text-center text-sm text-zinc-500">
+              {ds.noBranch}
+            </div>
+          )}
+
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">{t.doctorSettings.connectedServices}</h3>
-            {data.services.length > 0 ? (
-              <ul className="rounded-xl border border-gray-200 divide-y divide-gray-100">
-                {data.services.map((s) => (
-                  <li key={s._id} className="p-4 flex items-center gap-3">
-                    <Briefcase className="h-5 w-5 text-gray-400" />
-                    <div>
-                      <p className="font-medium text-gray-900">{s.title}</p>
-                      <p className="text-sm text-gray-600">
-                        {s.durationMin} min · {s.price.amount} {s.price.currency}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+            <p className="mb-3 text-sm font-semibold text-zinc-900">{ds.connectedServices}</p>
+            {services.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-zinc-200 bg-white px-5 py-10 text-center text-sm text-zinc-500">
+                {ds.noServices}
+              </div>
             ) : (
-              <p className="text-gray-500 italic">{t.doctorSettings.noServices}</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {services.map((s) => (
+                  <div key={s._id} className="rounded-xl border border-zinc-200 bg-white p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="rounded-lg bg-zinc-100 p-2 text-zinc-600">
+                        <Briefcase className="h-4 w-4" size={16} variant="Bold" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-zinc-900">{s.title}</p>
+                        {s.description ? (
+                          <p className="mt-0.5 line-clamp-2 text-xs text-zinc-500">{s.description}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-3 text-xs">
+                      <span className="text-zinc-500">{s.durationMin ? `${s.durationMin} daq` : '—'}</span>
+                      <span className="font-semibold text-zinc-900">{money(s.price)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

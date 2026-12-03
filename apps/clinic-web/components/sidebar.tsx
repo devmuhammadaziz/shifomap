@@ -28,12 +28,13 @@ import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
 import { useShell } from '@/components/shell-context'
 import { UserAvatar } from '@/components/user-avatar'
+import { RoleBadge } from '@/components/role-badge'
 import { cn } from '@/lib/utils'
 
 export default function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { logout, user } = useAuthStore()
   const { collapsed, mobileOpen, toggleSidebar, closeMobile } = useShell()
   const [doctorUnreadChats, setDoctorUnreadChats] = useState(0)
@@ -130,7 +131,14 @@ export default function Sidebar() {
             <Activity size={16} color="currentColor" variant="Bold" />
           </div>
           {!iconOnly ? (
-            <span className="ml-2 truncate text-sm font-semibold text-zinc-900">ShifoYo&apos;l</span>
+            <>
+              <span className="ml-2 truncate text-sm font-semibold text-zinc-900">ShifoYo&apos;l</span>
+              <RoleBadge
+                role={(user as { role?: string })?.role}
+                language={language}
+                className="ml-4"
+              />
+            </>
           ) : null}
           <button
             type="button"
