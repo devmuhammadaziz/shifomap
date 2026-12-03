@@ -171,11 +171,23 @@ export default function Sidebar() {
               const isActive =
                 pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
               const badge = (item as { badge?: number }).badge
+              const tourId = !isDoctor
+                ? item.href === '/dashboard'
+                  ? 'dashboard'
+                  : item.href === '/dashboard/bookings'
+                    ? 'bookings'
+                    : item.href === '/dashboard/clinic'
+                      ? 'clinic'
+                      : item.href === '/dashboard/accounts'
+                        ? 'accounts'
+                        : undefined
+                : undefined
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   title={item.name}
+                  data-tour={tourId}
                   onClick={closeMobile}
                   className={cn(
                     'flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors',
@@ -210,6 +222,7 @@ export default function Sidebar() {
           <Link
             href="/dashboard/settings"
             title={t.dashboard.settingsTitle}
+            data-tour={isDoctor ? undefined : 'settings'}
             onClick={closeMobile}
             className={cn(
               'flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors',

@@ -5,6 +5,7 @@ import { useAuthStore } from '@/store/auth-store'
 import {
   fetchMyClinic,
   isClinicOnboardingIncomplete,
+  isOnboardingDone,
   type ClinicOnboardingData,
 } from '@/lib/clinic-onboarding'
 import { ClinicOnboardingWizard } from './ClinicOnboardingWizard'
@@ -22,11 +23,12 @@ export function ClinicOnboardingGate({ children }: { children: React.ReactNode }
       setShowWizard(false)
       return
     }
-    setLoading(true)
     try {
       const data = await fetchMyClinic()
       setClinic(data)
-      setShowWizard(isClinicOnboardingIncomplete(data))
+      setShowWizard(
+        Boolean(data) && isClinicOnboardingIncomplete(data) && !isOnboardingDone(data!._id)
+      )
     } catch {
       setClinic(null)
       setShowWizard(false)
@@ -43,20 +45,15 @@ export function ClinicOnboardingGate({ children }: { children: React.ReactNode }
 
   if (loading) {
     return (
-      <div className="min-h-[40vh] flex items-center justify-center">
-        <div className="animate-pulse text-gray-500">Loading…</div>
+      <div className="flex h-screen items-center justify-center bg-white">
+        <div className="h-8 w-8 animate-pulse rounded-lg bg-blue-700" />
       </div>
     )
   }
 
-  return (
-    <>
-      <div className={showWizard ? 'pointer-events-none select-none opacity-40' : undefined}>
-        {children}
-      </div>
-      {showWizard && clinic ? (
-        <ClinicOnboardingWizard clinic={clinic} onComplete={() => void refresh()} />
-      ) : null}
-    </>
-  )
+  if (showWizard && clinic) {
+    return <ClinicOnboardingWizard clinic={clinic} onComplete={() => void refresh()} />
+  }
+
+  return <>{children}</>
 }

@@ -9,6 +9,7 @@ import Sidebar from '@/components/sidebar'
 import { TopBar } from '@/components/top-bar'
 import { ShellProvider } from '@/components/shell-context'
 import { ClinicOnboardingGate } from '@/components/onboarding/ClinicOnboardingGate'
+import { AdminFeatureTour } from '@/components/onboarding/admin-feature-tour'
 import { PageMotion } from '@/components/motion/page-motion'
 import { DashboardBootSkeleton } from '@/components/motion/dashboard-skeleton'
 
@@ -65,18 +66,19 @@ export default function DashboardLayout({
   }
 
   return (
-    <ShellProvider>
-      <div className="flex h-screen overflow-hidden bg-[#F4F4F5]">
-        <Sidebar />
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <TopBar />
-          <main className="flex-1 space-y-6 overflow-y-auto p-6">
-            <PageMotion key={pathname}>
-              <ClinicOnboardingGate>{children}</ClinicOnboardingGate>
-            </PageMotion>
-          </main>
+    <ClinicOnboardingGate>
+      <ShellProvider>
+        <div className="flex h-screen overflow-hidden bg-[#F4F4F5]">
+          <Sidebar />
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <TopBar />
+            <main className="flex-1 space-y-6 overflow-y-auto p-6">
+              <PageMotion key={pathname}>{children}</PageMotion>
+            </main>
+          </div>
+          <AdminFeatureTour />
         </div>
-      </div>
-    </ShellProvider>
+      </ShellProvider>
+    </ClinicOnboardingGate>
   )
 }

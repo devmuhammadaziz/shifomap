@@ -55,6 +55,19 @@ export function isClinicOnboardingIncomplete(clinic: ClinicOnboardingData | null
   return !phone || !short || branches === 0
 }
 
+function onboardingDoneKey(clinicId: string) {
+  return `shifoyol_onboarding_v2_${clinicId}`
+}
+
+export function isOnboardingDone(clinicId: string): boolean {
+  if (typeof window === 'undefined') return false
+  return localStorage.getItem(onboardingDoneKey(clinicId)) === '1'
+}
+
+export function markOnboardingDone(clinicId: string) {
+  localStorage.setItem(onboardingDoneKey(clinicId), '1')
+}
+
 export async function fetchMyClinic(): Promise<ClinicOnboardingData | null> {
   const res = await fetch(`${getApiUrl()}/v1/clinics/my-clinic`, {
     headers: getClinicAuthHeaders(),
