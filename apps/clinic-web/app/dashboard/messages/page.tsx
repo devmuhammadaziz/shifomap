@@ -1,15 +1,18 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Cookies from 'js-cookie'
 import Link from 'next/link'
 import { getApiUrl } from '@/lib/api'
 import { useLanguage } from '@/contexts/language-context'
 import { PageHeader } from '@/components/page-header'
+import { Reveal } from '@/components/motion/page-motion'
+import { Card, CardContent } from '@/components/ui/card'
+import { MessageSquare } from '@/components/icons'
+import { cn } from '@/lib/utils'
 
 type Conversation = {
   _id: string
-  patientId: string
   patientName?: string | null
   patientAvatar?: string | null
   lastMessage?: string | null
@@ -19,16 +22,16 @@ type Conversation = {
 
 export default function MessagesListPage() {
   const { language } = useLanguage()
-  const token = useMemo(() => Cookies.get('clinic_auth_token') || null, [])
-  const apiUrl = getApiUrl()
+  const uz = language !== 'ru'
   const [items, setItems] = useState<Conversation[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const token = Cookies.get('clinic_auth_token')
     if (!token) return
     const load = async () => {
       try {
-        const res = await fetch(`${apiUrl}/v1/chat/doctor/conversations`, {
+        const res = await fetch(`${getApiUrl()}/v1/chat/doctor/conversations`, {
           headers: { Authorization: `Bearer ${token}` },
         })
         const json = await res.json()
@@ -42,62 +45,83 @@ export default function MessagesListPage() {
     load()
     const id = setInterval(load, 10000)
     return () => clearInterval(id)
-  }, [apiUrl, token])
-
-  const title = language === 'uz' ? 'Xabarlar' : language === 'ru' ? 'Сообщения' : 'Messages'
-
-  const subtitle = language === 'uz' ? 'Bemorlar bilan yozishmalar' : 'Чаты с пациентами'
+  }, [])
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={title} subtitle={subtitle} />
+    <div className="w-full space-y-5">
+      <PageHeader
+        title={uz ? 'Xabarlar' : 'Сообщения'}
+        subtitle={uz ? 'Bemorlar bilan yozishma' : 'Переписка с пациентами'}
+      />
 
-      {loading ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
-      ) : items.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-muted-foreground shadow-sm">
-          {language === 'uz' ? 'Hozircha yozishmalar yo‘q' : 'Пока нет сообщений'}
-        </div>
-      ) : (
-        <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          {items.map((c) => (
-            <Link
-              key={c._id}
-              href={`/dashboard/messages/${c._id}`}
-              className="flex items-center gap-3 p-4 transition-colors hover:bg-slate-50"
-            >
-              <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-semibold overflow-hidden">
-                {c.patientAvatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.patientAvatar} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  (c.patientName ?? '?').charAt(0).toUpperCase()
-                )}
+      <Reveal variant="soft">
+        {loading ? (
+          <div className="space-y-2">
+            <div className="sy-skeleton h-16 rounded-xl" />
+            <div className="sy-skeleton h-16 rounded-xl" />
+          </div>
+        ) : items.length === 0 ? (
+          <Card className="rounded-xl border border-dashed border-slate-200 bg-white shadow-sm">
+            <CardContent className="flex flex-col items-center px-4 py-16 text-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50">
+                <MessageSquare className="h-6 w-6 text-blue-700" size={24} variant="Linear" />
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <p className="font-medium text-gray-900 truncate">{c.patientName ?? 'Patient'}</p>
-                  {c.lastMessageAt ? (
-                    <span className="text-xs text-gray-400">
-                      {new Date(c.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  ) : null}
+              <p className="text-sm font-semibold text-slate-900">
+                {uz ? 'Hozircha yozishma yo‘q' : 'Пока нет сообщений'}
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            {items.map((c) => (
+              <Link
+                key={c._id}
+                href={`/dashboard/messages/${c._id}`}
+                className="flex items-center gap-3 border-b border-slate-100 px-4 py-3 last:border-0 hover:bg-slate-50"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
+                  {c.patientAvatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.patientAvatar} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    (c.patientName ?? '?').charAt(0).toUpperCase()
+                  )}
                 </div>
-                <div className="flex items-center gap-2 mt-1">
-                  <p className={`text-sm truncate flex-1 ${c.unread > 0 ? 'text-gray-900 font-medium' : 'text-gray-500'}`}>
-                    {c.lastMessage ?? (language === 'uz' ? 'Yangi yozishma' : 'Новый чат')}
-                  </p>
-                  {c.unread > 0 ? (
-                    <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
-                      {c.unread}
-                    </span>
-                  ) : null}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {c.patientName ?? (uz ? 'Bemor' : 'Пациент')}
+                    </p>
+                    {c.lastMessageAt ? (
+                      <span className="shrink-0 text-[11px] text-slate-400">
+                        {new Date(c.lastMessageAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    <p
+                      className={cn(
+                        'min-w-0 flex-1 truncate text-xs',
+                        c.unread > 0 ? 'font-medium text-slate-800' : 'text-slate-500'
+                      )}
+                    >
+                      {c.lastMessage ?? (uz ? 'Yangi yozishma' : 'Новый чат')}
+                    </p>
+                    {c.unread > 0 ? (
+                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-700 px-1.5 text-[11px] font-bold text-white">
+                        {c.unread}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
+              </Link>
+            ))}
+          </div>
+        )}
+      </Reveal>
     </div>
   )
 }

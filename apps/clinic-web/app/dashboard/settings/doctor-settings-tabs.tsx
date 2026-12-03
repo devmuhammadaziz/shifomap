@@ -173,6 +173,7 @@ export function DoctorSettingsTabs() {
         displayName: fullName.trim(),
         userName: username.trim(),
         fullName: fullName.trim(),
+        avatarUrl: avatarUrl.trim() || null,
       })
       setPassword('')
       fetchProfile()

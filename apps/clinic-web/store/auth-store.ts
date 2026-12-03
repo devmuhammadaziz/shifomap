@@ -10,6 +10,7 @@ export interface User {
   clinicId: string
   clinicDisplayName: string
   fullName?: string
+  avatarUrl?: string | null
 }
 
 /** Doctor API returns `username`; owner returns `userName`. Normalize for the UI. */

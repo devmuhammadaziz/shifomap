@@ -1,15 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useRouter, useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import Cookies from 'js-cookie'
 import { getApiUrl } from '@/lib/api'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { PageHeader } from '@/components/page-header'
-import { Input } from '@/components/ui/input'
 import { useLanguage } from '@/contexts/language-context'
+import { useShell } from '@/components/shell-context'
+import { useToast } from '@/contexts/toast-context'
+import { ArrowLeft, Plus, Trash2 } from '@/components/icons'
 import MedicalHistoryPanel from '@/components/medical-history-panel'
+import { cn } from '@/lib/utils'
+
+type FoodRelation = 'before_food' | 'after_food' | 'no_relation'
 
 type Med = {
   key: string
@@ -17,10 +19,16 @@ type Med = {
   dosage: string
   durationDays: number
   timesPerDay: number
-  foodRelation: 'before_food' | 'after_food' | 'no_relation'
+  foodRelation: FoodRelation
   foodTiming: string
   notes: string
 }
+
+const FOOD: { value: FoodRelation; label: string }[] = [
+  { value: 'before_food', label: 'Ovqatdan oldin' },
+  { value: 'after_food', label: 'Ovqatdan keyin' },
+  { value: 'no_relation', label: "Bog'liq emas" },
+]
 
 function newMed(): Med {
   return {
@@ -35,8 +43,13 @@ function newMed(): Med {
   }
 }
 
+const fieldClass =
+  'h-9 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-blue-700'
+
 export default function PrescriptionForBookingPage() {
   const { t } = useLanguage()
+  const { setMeta } = useShell()
+  const { toast } = useToast()
   const router = useRouter()
   const params = useParams<{ bookingId: string }>()
   const bookingId = params.bookingId
@@ -47,6 +60,13 @@ export default function PrescriptionForBookingPage() {
   const [loadingExisting, setLoadingExisting] = useState(true)
   const [meds, setMeds] = useState<Med[]>([newMed()])
   const [patientId, setPatientId] = useState<string | null>(null)
+  const [patientName, setPatientName] = useState('')
+
+  const bk = ((t as { bookings?: Record<string, string> }).bookings ?? {}) as Record<string, string>
+
+  useEffect(() => {
+    setMeta({ title: bk.prescription ?? 'Retsept', subtitle: '' })
+  }, [setMeta, bk.prescription])
 
   useEffect(() => {
     if (!token || !bookingId) return
@@ -55,14 +75,15 @@ export default function PrescriptionForBookingPage() {
     })
       .then((r) => r.json())
       .then((j) => {
-        if (j?.success && j.data?.patientId) setPatientId(j.data.patientId)
+        if (j?.success) {
+          const pid = j.data?.patientId || j.data?.userId
+          if (pid) setPatientId(pid)
+          if (j.data?.patientName) setPatientName(j.data.patientName)
+        }
       })
       .catch(() => {})
   }, [apiUrl, bookingId, token])
 
-  const bk = (t as any).bookings ?? {} as Record<string, string>
-
-  // Load existing prescription if one exists
   const loadExisting = useCallback(async () => {
     if (!token || !bookingId) {
       setLoadingExisting(false)
@@ -75,20 +96,20 @@ export default function PrescriptionForBookingPage() {
       const json = await res.json()
       if (res.ok && json?.success && json.data?.medicines?.length) {
         setMeds(
-          json.data.medicines.map((m: any) => ({
+          json.data.medicines.map((m: Partial<Med> & { key?: string }) => ({
             key: m.key || String(Date.now()) + Math.random().toString(16).slice(2),
             name: m.name || '',
             dosage: m.dosage || '',
             durationDays: m.durationDays || 7,
             timesPerDay: m.timesPerDay || 3,
-            foodRelation: m.foodRelation || 'after_food',
+            foodRelation: (m.foodRelation as FoodRelation) || 'after_food',
             foodTiming: m.foodTiming || '',
             notes: m.notes || '',
           }))
         )
       }
     } catch {
-      // no existing prescription, keep blank form
+      /* blank form */
     } finally {
       setLoadingExisting(false)
     }
@@ -97,6 +118,10 @@ export default function PrescriptionForBookingPage() {
   useEffect(() => {
     loadExisting()
   }, [loadExisting])
+
+  const patch = (key: string, next: Partial<Med>) => {
+    setMeds((arr) => arr.map((x) => (x.key === key ? { ...x, ...next } : x)))
+  }
 
   const save = async () => {
     if (!token) return
@@ -113,7 +138,10 @@ export default function PrescriptionForBookingPage() {
       }))
       .filter((m) => m.name && m.dosage)
 
-    if (!cleaned.length) return
+    if (!cleaned.length) {
+      toast('Dori nomi va dozasini kiriting', 'error')
+      return
+    }
 
     setSaving(true)
     try {
@@ -122,78 +150,153 @@ export default function PrescriptionForBookingPage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ bookingId, medicines: cleaned }),
       })
-      if (!res.ok) throw new Error('Failed')
-      router.back()
+      const json = await res.json().catch(() => null)
+      if (!res.ok || json?.success === false) {
+        toast(json?.error || 'Saqlab bo‘lmadi', 'error')
+        return
+      }
+      toast('Retsept saqlandi')
+      router.push(`/dashboard/my-appointments/${bookingId}`)
     } finally {
       setSaving(false)
     }
   }
 
   if (loadingExisting) {
-    return <div className="py-16 text-center text-gray-500">{bk.loading ?? 'Yuklanmoqda…'}</div>
+    return (
+      <div className="space-y-4">
+        <div className="h-8 w-48 animate-pulse rounded bg-zinc-100" />
+        <div className="h-40 animate-pulse rounded-xl bg-zinc-100" />
+      </div>
+    )
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={bk.prescription ?? 'Retsept'}
-        subtitle={`${bk.booking ?? 'Bron'}: ${bookingId}`}
-        actions={
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => router.back()}>{bk.back ?? 'Orqaga'}</Button>
-            <Button onClick={save} disabled={saving}>{saving ? (bk.saving ?? 'Saqlanmoqda…') : (bk.save ?? 'Saqlash')}</Button>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={() => router.push(`/dashboard/my-appointments/${bookingId}`)}
+            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+            aria-label="Back"
+          >
+            <ArrowLeft className="h-4 w-4" size={16} variant="Linear" />
+          </button>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+              {bk.prescription ?? 'Retsept'}
+            </h1>
+            <p className="mt-0.5 text-sm text-zinc-500">
+              {patientName || 'Bemor'} · {bk.medicines ?? 'Dorilar'}
+            </p>
           </div>
-        }
-      />
+        </div>
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={saving}
+          className="inline-flex h-9 items-center rounded-lg bg-[#1D4ED8] px-3 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+        >
+          {saving ? (bk.saving ?? 'Saqlanmoqda…') : (bk.save ?? 'Saqlash')}
+        </button>
+      </div>
 
-      <MedicalHistoryPanel patientId={patientId} />
-
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader className="p-4 pb-2">
-          <CardTitle className="text-sm font-semibold">{bk.medicines ?? 'Dorilar'}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 p-4 pt-0">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+        <div className="space-y-4 lg:col-span-3">
           {meds.map((m, idx) => (
-            <div key={m.key} className="space-y-3 rounded-lg border border-slate-200 p-4">
+            <div key={m.key} className="rounded-xl border border-zinc-200 bg-white p-5">
               <div className="flex items-center justify-between gap-3">
-                <div className="font-semibold text-gray-900">{bk.medicine ?? 'Dori'} #{idx + 1}</div>
+                <p className="text-sm font-semibold text-zinc-900">
+                  {bk.medicine ?? 'Dori'} {idx + 1}
+                </p>
                 {meds.length > 1 ? (
-                  <Button variant="destructive" size="sm" onClick={() => setMeds((arr) => arr.filter((x) => x.key !== m.key))}>
-                    {bk.remove ?? 'O\'chirish'}
-                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setMeds((arr) => arr.filter((x) => x.key !== m.key))}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" size={14} variant="Linear" />
+                    {bk.remove ?? "O'chirish"}
+                  </button>
                 ) : null}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <Input placeholder={bk.medicineName ?? 'Dori nomi'} value={m.name} onChange={(e) => setMeds((arr) => arr.map((x) => (x.key === m.key ? { ...x, name: e.target.value } : x)))} />
-                <Input placeholder={bk.dosage ?? 'Doza (masalan: 500mg)'} value={m.dosage} onChange={(e) => setMeds((arr) => arr.map((x) => (x.key === m.key ? { ...x, dosage: e.target.value } : x)))} />
-                <Input type="number" placeholder={bk.durationDays ?? 'Davomiyligi (kun)'} value={String(m.durationDays)} onChange={(e) => setMeds((arr) => arr.map((x) => (x.key === m.key ? { ...x, durationDays: Number(e.target.value) } : x)))} />
-                <Input type="number" placeholder={bk.timesPerDay ?? 'Kuniga marta'} value={String(m.timesPerDay)} onChange={(e) => setMeds((arr) => arr.map((x) => (x.key === m.key ? { ...x, timesPerDay: Number(e.target.value) } : x)))} />
-                <select
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  value={m.foodRelation}
-                  onChange={(e) => setMeds((arr) => arr.map((x) => (x.key === m.key ? { ...x, foodRelation: e.target.value as any } : x)))}
-                >
-                  <option value="before_food">{bk.beforeFood ?? 'Ovqatdan oldin'}</option>
-                  <option value="after_food">{bk.afterFood ?? 'Ovqatdan keyin'}</option>
-                  <option value="no_relation">{bk.noRelation ?? 'Bog\'liq emas'}</option>
-                </select>
-                <Input placeholder={bk.foodTiming ?? 'Ovqat vaqti (ixtiyoriy)'} value={m.foodTiming} onChange={(e) => setMeds((arr) => arr.map((x) => (x.key === m.key ? { ...x, foodTiming: e.target.value } : x)))} />
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input
+                  className={fieldClass}
+                  placeholder={bk.medicineName ?? 'Dori nomi'}
+                  value={m.name}
+                  onChange={(e) => patch(m.key, { name: e.target.value })}
+                />
+                <input
+                  className={fieldClass}
+                  placeholder={bk.dosage ?? 'Doza (masalan: 500 mg)'}
+                  value={m.dosage}
+                  onChange={(e) => patch(m.key, { dosage: e.target.value })}
+                />
+                <input
+                  className={fieldClass}
+                  type="number"
+                  min={1}
+                  placeholder={bk.durationDays ?? 'Davomiyligi (kun)'}
+                  value={String(m.durationDays)}
+                  onChange={(e) => patch(m.key, { durationDays: Number(e.target.value) })}
+                />
+                <input
+                  className={fieldClass}
+                  type="number"
+                  min={1}
+                  placeholder={bk.timesPerDay ?? 'Kuniga marta'}
+                  value={String(m.timesPerDay)}
+                  onChange={(e) => patch(m.key, { timesPerDay: Number(e.target.value) })}
+                />
               </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {FOOD.map((f) => (
+                  <button
+                    key={f.value}
+                    type="button"
+                    onClick={() => patch(m.key, { foodRelation: f.value })}
+                    className={cn(
+                      'h-8 rounded-lg border px-3 text-xs font-medium transition-colors',
+                      m.foodRelation === f.value
+                        ? 'border-blue-700 bg-blue-50 text-blue-700'
+                        : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <input
+                className={cn(fieldClass, 'mt-3')}
+                placeholder={bk.foodTiming ?? 'Ovqat vaqti (ixtiyoriy)'}
+                value={m.foodTiming}
+                onChange={(e) => patch(m.key, { foodTiming: e.target.value })}
+              />
               <textarea
-                placeholder={bk.notes ?? 'Izohlar (ixtiyoriy)'}
-                className="w-full min-h-[90px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                placeholder={bk.notes ?? 'Izoh (ixtiyoriy)'}
+                className="mt-3 min-h-[88px] w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-blue-700"
                 value={m.notes}
-                onChange={(e) => setMeds((arr) => arr.map((x) => (x.key === m.key ? { ...x, notes: e.target.value } : x)))}
+                onChange={(e) => patch(m.key, { notes: e.target.value })}
               />
             </div>
           ))}
 
-          <div className="flex gap-3">
-            <Button variant="secondary" onClick={() => setMeds((arr) => [...arr, newMed()])}>{bk.addMedicine ?? 'Dori qo\'shish'}</Button>
-            <Button onClick={save} disabled={saving}>{saving ? (bk.saving ?? 'Saqlanmoqda…') : (bk.save ?? 'Saqlash')}</Button>
-          </div>
-        </CardContent>
-      </Card>
+          <button
+            type="button"
+            onClick={() => setMeds((arr) => [...arr, newMed()])}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          >
+            <Plus className="h-4 w-4" size={16} variant="Linear" />
+            {bk.addMedicine ?? "Dori qo'shish"}
+          </button>
+        </div>
+
+        <div className="lg:col-span-2">
+          <MedicalHistoryPanel patientId={patientId} />
+        </div>
+      </div>
     </div>
   )
 }

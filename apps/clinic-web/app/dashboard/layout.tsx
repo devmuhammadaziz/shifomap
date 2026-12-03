@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Cookies from 'js-cookie'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/auth-store'
+import { getApiUrl } from '@/lib/api'
 import Sidebar from '@/components/sidebar'
 import { TopBar } from '@/components/top-bar'
 import { ShellProvider } from '@/components/shell-context'
@@ -17,8 +19,28 @@ export default function DashboardLayout({
 }) {
   const router = useRouter()
   const pathname = usePathname()
-  const { isAuthenticated, checkAuth } = useAuthStore()
+  const { isAuthenticated, checkAuth, user, updateUser } = useAuthStore()
   const [hasCheckedAuth, setHasCheckedAuth] = useState(false)
+
+  useEffect(() => {
+    if (!isAuthenticated || user?.role !== 'doctor') return
+    const token = Cookies.get('clinic_auth_token')
+    if (!token) return
+    let cancelled = false
+    fetch(`${getApiUrl()}/v1/clinics/doctors/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled || !json?.success) return
+        const avatarUrl = (json.data?.doctor?.avatarUrl as string | null | undefined) ?? null
+        if ((user?.avatarUrl ?? null) !== avatarUrl) updateUser({ avatarUrl })
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated, user?.role, user?._id, user?.avatarUrl, updateUser])
 
   useEffect(() => {
     checkAuth()

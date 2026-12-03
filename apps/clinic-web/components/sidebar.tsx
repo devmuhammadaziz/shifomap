@@ -27,12 +27,13 @@ import { useAuthStore } from '@/store/auth-store'
 import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
 import { useShell } from '@/components/shell-context'
+import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/utils'
 
 export default function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { t, language } = useLanguage()
+  const { t } = useLanguage()
   const { logout, user } = useAuthStore()
   const { collapsed, mobileOpen, toggleSidebar, closeMobile } = useShell()
   const [doctorUnreadChats, setDoctorUnreadChats] = useState(0)
@@ -83,19 +84,19 @@ export default function Sidebar() {
 
   const doctorMainNav = useMemo(
     () => [
-      { name: t.sidebar.home, href: '/dashboard', icon: Home },
-      { name: t.sidebar.myAppointments, href: '/dashboard/my-appointments', icon: Calendar },
-      { name: t.sidebar.myServices, href: '/dashboard/my-services', icon: Briefcase },
-      { name: t.sidebar.myClients, href: '/dashboard/my-clients', icon: Users },
+      { name: t.sidebar.doctorToday, href: '/dashboard', icon: Home },
+      { name: t.sidebar.doctorAppointments, href: '/dashboard/my-appointments', icon: Calendar },
+      { name: t.sidebar.doctorHomeCalls, href: '/dashboard/invitations', icon: House },
+      { name: t.sidebar.doctorPatients, href: '/dashboard/my-clients', icon: Users },
       {
-        name: language === 'uz' ? 'Xabarlar' : 'Сообщения',
+        name: t.sidebar.doctorMessages,
         href: '/dashboard/messages',
         icon: MessageSquare,
         badge: doctorUnreadChats,
       },
-      { name: t.sidebar.invitations, href: '/dashboard/invitations', icon: House },
+      { name: t.sidebar.doctorServices, href: '/dashboard/my-services', icon: Briefcase },
     ],
-    [t.sidebar, language, doctorUnreadChats]
+    [t.sidebar, doctorUnreadChats]
   )
 
   const mainNav = isDoctor ? doctorMainNav : ownerMainNav
@@ -106,7 +107,6 @@ export default function Sidebar() {
     user?.userName ||
     t.common.adminUser
   const shortName = displayName.split(/\s+/).slice(0, 2).join(' ')
-  const initial = (displayName || 'A').charAt(0).toUpperCase()
 
   const handleLogout = () => {
     logout()
@@ -217,9 +217,11 @@ export default function Sidebar() {
 
           {!iconOnly ? (
             <div className="mt-2 flex items-center gap-2 px-1">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
-                {initial}
-              </div>
+              <UserAvatar
+                src={(user as { avatarUrl?: string | null })?.avatarUrl}
+                name={displayName}
+                className="h-7 w-7 text-xs"
+              />
               <span className="min-w-0 flex-1 truncate text-xs text-zinc-700">{shortName}</span>
               <button
                 type="button"

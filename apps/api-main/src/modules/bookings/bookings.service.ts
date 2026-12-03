@@ -120,11 +120,19 @@ export async function getDoctorBookings(auth: { role?: string; clinicId?: string
   const doctorId = toObjectId(auth.sub)
   const list = await findBookingsByDoctorId(clinicId, doctorId, { limit: 500 })
   const clinic = await findClinicById(clinicId)
+  const patients = await findPatientsByIds(list.map((b) => b.userId))
+  const patientMap = new Map(patients.map((p) => [p._id.toHexString(), p]))
   return list
     .sort((a, b) => b.scheduledAt.getTime() - a.scheduledAt.getTime())
     .map((b) => {
       const names = getClinicDisplayNames(clinic ?? null, b)
-      return { ...mapBookingToPublic(b, clinic), ...names }
+      const patient = patientMap.get(b.userId.toHexString())
+      return {
+        ...mapBookingToPublic(b, clinic),
+        ...names,
+        patientName: patient?.fullName ?? null,
+        patientPhone: patient?.contacts?.phone ?? null,
+      }
     })
 }
 

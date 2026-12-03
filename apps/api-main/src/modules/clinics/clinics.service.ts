@@ -696,6 +696,7 @@ export async function loginDoctor(body: LoginDoctorBody, clientIP?: string | nul
       clinicId: clinic._id.toHexString(),
       clinicDisplayName: clinic.clinicDisplayName,
       role: "doctor",
+      avatarUrl: doctor.avatarUrl ?? null,
     },
     expiresIn: env.JWT_EXPIRES_IN,
   }

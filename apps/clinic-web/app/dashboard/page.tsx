@@ -9,6 +9,7 @@ import { useAuthStore } from '@/store/auth-store'
 import { getApiUrl } from '@/lib/api'
 import { useShell } from '@/components/shell-context'
 import { Reveal, Stagger } from '@/components/motion/page-motion'
+import { DoctorHome } from './doctor-home'
 import { cn } from '@/lib/utils'
 import {
   Table,
@@ -287,7 +288,7 @@ function DateRangeDropdown({
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative z-[1] flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-700 shadow-sm hover:bg-zinc-50"
+        className="relative flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-700 shadow-sm hover:bg-zinc-50"
         aria-expanded={open}
       >
         <Calendar className="h-4 w-4 text-zinc-400" size={16} variant="Linear" />
@@ -342,7 +343,7 @@ function DateRangeDropdown({
   )
 }
 
-export default function DashboardPage() {
+function ClinicDashboard() {
   const user = useAuthStore((s) => s.user)
   const { setMeta } = useShell()
   const apiUrl = getApiUrl()
@@ -687,4 +688,10 @@ export default function DashboardPage() {
       </Reveal>
     </div>
   )
+}
+
+export default function DashboardPage() {
+  const user = useAuthStore((s) => s.user)
+  if ((user as { role?: string } | null)?.role === 'doctor') return <DoctorHome />
+  return <ClinicDashboard />
 }

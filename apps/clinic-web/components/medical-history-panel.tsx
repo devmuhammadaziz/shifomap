@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react'
 import Cookies from 'js-cookie'
 import { getApiUrl } from '@/lib/api'
 import { useLanguage } from '@/contexts/language-context'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Stethoscope } from '@/components/icons'
 
 type Entry = {
@@ -22,6 +21,7 @@ export default function MedicalHistoryPanel({ patientId }: { patientId: string |
   const [items, setItems] = useState<Entry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const uz = language !== 'ru'
 
   useEffect(() => {
     if (!patientId || !token) {
@@ -34,11 +34,8 @@ export default function MedicalHistoryPanel({ patientId }: { patientId: string |
           headers: { Authorization: `Bearer ${token}` },
         })
         const json = await res.json()
-        if (res.ok && json?.success) {
-          setItems(json.data ?? [])
-        } else {
-          setError(json?.error ?? 'Failed to load history')
-        }
+        if (res.ok && json?.success) setItems(json.data ?? [])
+        else setError(json?.error ?? 'Failed')
       } catch (e) {
         setError((e as Error).message)
       } finally {
@@ -48,46 +45,46 @@ export default function MedicalHistoryPanel({ patientId }: { patientId: string |
     run()
   }, [apiUrl, patientId, token])
 
-  const title = language === 'uz' ? 'Kasallik tarixi' : language === 'ru' ? 'История болезней' : 'Medical history'
-  const dayLabel = language === 'uz' ? 'kun' : language === 'ru' ? 'дней' : 'days'
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Stethoscope className="h-5 w-5 text-blue-600" />
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <div className="rounded-xl border border-zinc-200 bg-white p-5">
+      <div className="flex items-center gap-2">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+          <Stethoscope className="h-4 w-4" size={16} variant="Bold" />
+        </div>
+        <p className="text-sm font-semibold text-zinc-900">{uz ? 'Kasallik tarixi' : 'История болезней'}</p>
+      </div>
+      <div className="mt-4">
         {loading ? (
-          <div className="text-sm text-gray-400">Loading...</div>
-        ) : error ? (
-          <div className="text-sm text-gray-500">
-            {language === 'uz' ? 'Kirish yo‘q yoki bo‘sh' : 'Нет доступа или пусто'}
+          <div className="space-y-2">
+            <div className="h-12 animate-pulse rounded-lg bg-zinc-100" />
+            <div className="h-12 animate-pulse rounded-lg bg-zinc-100" />
           </div>
+        ) : error ? (
+          <p className="text-sm text-zinc-500">{uz ? 'Tarix ochilmadi' : 'История недоступна'}</p>
         ) : items.length === 0 ? (
-          <div className="text-sm text-gray-500">
-            {language === 'uz' ? 'Bemor hozircha tarix kiritmagan' : 'Пациент пока не заполнил историю'}
+          <div className="rounded-lg border border-dashed border-zinc-200 bg-zinc-50 px-4 py-8 text-center">
+            <p className="text-sm text-zinc-500">
+              {uz ? 'Bemor hozircha tarix kiritmagan' : 'Пациент пока не заполнил историю'}
+            </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {items.map((it) => (
-              <div key={it._id} className="rounded-xl border border-gray-200 p-3 bg-gray-50/50">
+              <div key={it._id} className="rounded-lg border border-zinc-200 px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="font-semibold text-gray-900">{it.name}</p>
-                  <span className="text-xs text-gray-500 whitespace-nowrap">
-                    {it.durationDays} {dayLabel}
+                  <p className="text-sm font-medium text-zinc-900">{it.name}</p>
+                  <span className="whitespace-nowrap text-xs text-zinc-500">
+                    {it.durationDays} {uz ? 'kun' : 'дн.'}
                   </span>
                 </div>
                 {it.description ? (
-                  <p className="text-sm text-gray-600 mt-1 whitespace-pre-wrap">{it.description}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-xs text-zinc-600">{it.description}</p>
                 ) : null}
               </div>
             ))}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
