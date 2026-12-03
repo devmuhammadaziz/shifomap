@@ -202,6 +202,65 @@ export const changePlanBodySchema = z.object({
   plan: z.enum(["starter", "pro"]),
 })
 
+// Platform admin: update core clinic fields
+export const adminUpdateClinicBodySchema = z
+  .object({
+    clinicDisplayName: z
+      .string()
+      .min(2, "Clinic display name must be at least 2 characters")
+      .max(128)
+      .optional(),
+    clinicUniqueName: z
+      .string()
+      .min(2, "Clinic unique name must be at least 2 characters")
+      .max(64)
+      .regex(/^[a-zA-Z0-9_-]+$/, "Unique name can only contain letters, numbers, _ and -")
+      .optional(),
+    rankingScore: z.number().min(0).max(100000).optional(),
+    contacts: z
+      .object({
+        phone: z.string().max(32).nullable().optional(),
+        email: z.union([z.string().email().max(128), z.literal(""), z.null()]).optional(),
+        telegram: z.string().max(128).nullable().optional(),
+      })
+      .optional(),
+    description: z
+      .object({
+        short: z.string().max(512).nullable().optional(),
+        full: z.string().max(4000).nullable().optional(),
+      })
+      .optional(),
+  })
+  .refine(
+    (data) =>
+      data.clinicDisplayName !== undefined ||
+      data.clinicUniqueName !== undefined ||
+      data.rankingScore !== undefined ||
+      data.contacts !== undefined ||
+      data.description !== undefined,
+    { message: "At least one field is required" }
+  )
+export type AdminUpdateClinicBody = z.infer<typeof adminUpdateClinicBodySchema>
+
+// Platform admin: update clinic owner credentials / profile
+export const adminUpdateOwnerBodySchema = z
+  .object({
+    displayName: z.string().min(1).max(128).optional(),
+    userName: z
+      .string()
+      .min(2, "Username must be at least 2 characters")
+      .max(64)
+      .regex(/^[a-zA-Z0-9_-]+$/, "Username can only contain letters, numbers, _ and -")
+      .optional(),
+    password: z.string().min(8, "Password must be at least 8 characters").optional(),
+  })
+  .refine(
+    (data) =>
+      data.displayName !== undefined || data.userName !== undefined || data.password !== undefined,
+    { message: "At least one field is required" }
+  )
+export type AdminUpdateOwnerBody = z.infer<typeof adminUpdateOwnerBodySchema>
+
 // Update clinic info body (branding, contacts, description - clinic owner)
 export const updateClinicInfoBodySchema = z.object({
   branding: z

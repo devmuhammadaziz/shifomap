@@ -14,6 +14,8 @@ import {
   createServiceBodySchema,
   updateServiceBodySchema,
   updateClinicInfoBodySchema,
+  adminUpdateClinicBodySchema,
+  adminUpdateOwnerBodySchema,
   addOwnerBodySchema,
   updateClinicSettingsBodySchema,
   setHomeVisitBodySchema,
@@ -28,6 +30,8 @@ import {
   activateClinic,
   permanentlyDeleteClinic,
   changeClinicPlan,
+  adminUpdateClinic,
+  adminUpdateClinicOwner,
   addBranch,
   updateBranch,
   setBranchStatus,
@@ -944,6 +948,58 @@ export const clinicsRoutes = new Elysia({ prefix: "/clinics" })
     const result = await getClinicDetails(params.id)
     set.status = 200
     return { success: true, data: result }
+  })
+  // Platform admin: update clinic core fields
+  .patch("/:id", async ({ params, body, set, auth }) => {
+    try {
+      if (!isPlatformAdmin(auth.role)) throw unauthorized("Admin only")
+      const parsed = adminUpdateClinicBodySchema.safeParse(body ?? {})
+      if (!parsed.success) {
+        set.status = 400
+        return {
+          success: false,
+          error: "Validation failed",
+          code: "VALIDATION_ERROR",
+          details: parsed.error.flatten().fieldErrors,
+        }
+      }
+      const result = await adminUpdateClinic(params.id, parsed.data)
+      set.status = 200
+      return { success: true, data: result }
+    } catch (error: any) {
+      if (error.statusCode) {
+        set.status = error.statusCode
+        return { success: false, error: error.message, code: error.code }
+      }
+      set.status = 500
+      return { success: false, error: "Internal server error" }
+    }
+  })
+  // Platform admin: update clinic owner username / password / display name
+  .patch("/:id/owners/:ownerId", async ({ params, body, set, auth }) => {
+    try {
+      if (!isPlatformAdmin(auth.role)) throw unauthorized("Admin only")
+      const parsed = adminUpdateOwnerBodySchema.safeParse(body ?? {})
+      if (!parsed.success) {
+        set.status = 400
+        return {
+          success: false,
+          error: "Validation failed",
+          code: "VALIDATION_ERROR",
+          details: parsed.error.flatten().fieldErrors,
+        }
+      }
+      const result = await adminUpdateClinicOwner(params.id, params.ownerId, parsed.data)
+      set.status = 200
+      return { success: true, data: result }
+    } catch (error: any) {
+      if (error.statusCode) {
+        set.status = error.statusCode
+        return { success: false, error: error.message, code: error.code }
+      }
+      set.status = 500
+      return { success: false, error: "Internal server error" }
+    }
   })
   // Stop clinic (soft delete) endpoint (protected)
   .patch("/:id/stop", async ({ params, set, auth }) => {

@@ -464,6 +464,80 @@ export async function searchClinicsPublic(q: string, limit: number = 10): Promis
 }
 
 /**
+ * Platform admin: update clinic display/unique name, ranking, contacts, description
+ */
+export async function adminUpdateClinicFields(
+  clinicId: string,
+  input: {
+    clinicDisplayName?: string
+    clinicUniqueName?: string
+    rankingScore?: number
+    contacts?: { phone?: string | null; email?: string | null; telegram?: string | null }
+    description?: { short?: string | null; full?: string | null }
+  }
+): Promise<boolean> {
+  const db = getDb()
+  const id = toObjectId(clinicId)
+  const now = new Date()
+  const set: Record<string, unknown> = { updatedAt: now }
+
+  if (input.clinicDisplayName !== undefined) set.clinicDisplayName = input.clinicDisplayName
+  if (input.clinicUniqueName !== undefined) set.clinicUniqueName = input.clinicUniqueName.toLowerCase()
+  if (input.rankingScore !== undefined) {
+    set["ranking.score"] = input.rankingScore
+    set["ranking.updatedAt"] = now
+  }
+  if (input.contacts !== undefined) {
+    if (input.contacts.phone !== undefined) set["contacts.phone"] = input.contacts.phone
+    if (input.contacts.email !== undefined) {
+      set["contacts.email"] = input.contacts.email === "" ? null : input.contacts.email
+    }
+    if (input.contacts.telegram !== undefined) set["contacts.telegram"] = input.contacts.telegram
+  }
+  if (input.description !== undefined) {
+    if (input.description.short !== undefined) set["description.short"] = input.description.short
+    if (input.description.full !== undefined) set["description.full"] = input.description.full
+  }
+
+  if (Object.keys(set).length <= 1) return true
+  const result = await db.collection<ClinicDoc>(CLINICS_COLLECTION).updateOne({ _id: id }, { $set: set })
+  return result.matchedCount > 0
+}
+
+/**
+ * Platform admin: update owner display name / username / password hash
+ */
+export async function updateOwnerCredentialsInClinic(
+  clinicId: string,
+  ownerId: string,
+  input: {
+    displayName?: string
+    userName?: string
+    passwordHash?: string
+  }
+): Promise<boolean> {
+  const db = getDb()
+  const cId = toObjectId(clinicId)
+  const oId = toObjectId(ownerId)
+  const now = new Date()
+  const set: Record<string, unknown> = { updatedAt: now }
+
+  if (input.displayName !== undefined) set["owners.$.displayName"] = input.displayName
+  if (input.userName !== undefined) set["owners.$.userName"] = input.userName.toLowerCase()
+  if (input.passwordHash !== undefined) {
+    set["owners.$.security.passwordHash"] = input.passwordHash
+    set["owners.$.security.passwordUpdatedAt"] = now
+  }
+
+  if (Object.keys(set).length <= 1) return true
+  const result = await db.collection<ClinicDoc>(CLINICS_COLLECTION).updateOne(
+    { _id: cId, "owners._id": oId },
+    { $set: set }
+  )
+  return result.matchedCount > 0
+}
+
+/**
  * Update clinic info (branding, contacts, description)
  */
 export async function updateClinicInfo(

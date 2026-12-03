@@ -12,6 +12,8 @@ import {
   findActiveClinicsForPublic,
   findClinicIdByOwnerId,
   updateClinicInfo,
+  adminUpdateClinicFields,
+  updateOwnerCredentialsInClinic,
   updateClinicStatus,
   deleteClinicPermanently,
   updateClinicPlan,
@@ -59,6 +61,8 @@ import type {
   CreateServiceBody,
   UpdateServiceBody,
   UpdateClinicInfoBody,
+  AdminUpdateClinicBody,
+  AdminUpdateOwnerBody,
   ClinicCategory,
 } from "./clinics.model"
 import { mapDocToPublicClinic, mapDocToDetailedClinic, getClinicFeatures } from "./clinics.model"
@@ -296,6 +300,90 @@ export async function changeClinicPlan(clinicId: string, body: ChangePlanBody) {
   }
 
   return { message: "Clinic plan updated successfully", plan: body.plan }
+}
+
+/**
+ * Platform admin: update clinic core info
+ */
+export async function adminUpdateClinic(clinicId: string, body: AdminUpdateClinicBody) {
+  const clinic = await findClinicById(toObjectId(clinicId))
+  if (!clinic) {
+    throw notFound("Clinic not found")
+  }
+
+  if (body.clinicUniqueName) {
+    const existing = await findClinicByUniqueName(body.clinicUniqueName)
+    if (existing && existing._id.toHexString() !== clinicId) {
+      throw conflict("Clinic unique name already exists")
+    }
+  }
+
+  const ok = await adminUpdateClinicFields(clinicId, {
+    clinicDisplayName: body.clinicDisplayName,
+    clinicUniqueName: body.clinicUniqueName,
+    rankingScore: body.rankingScore,
+    contacts: body.contacts
+      ? {
+          phone: body.contacts.phone ?? undefined,
+          email: body.contacts.email === "" ? null : body.contacts.email ?? undefined,
+          telegram: body.contacts.telegram ?? undefined,
+        }
+      : undefined,
+    description: body.description,
+  })
+
+  if (!ok) {
+    throw badRequest("Failed to update clinic")
+  }
+
+  return { message: "Clinic updated successfully" }
+}
+
+/**
+ * Platform admin: update clinic owner username / display name / password
+ */
+export async function adminUpdateClinicOwner(
+  clinicId: string,
+  ownerId: string,
+  body: AdminUpdateOwnerBody
+) {
+  const clinic = await findClinicById(toObjectId(clinicId))
+  if (!clinic) {
+    throw notFound("Clinic not found")
+  }
+
+  const owner = (clinic.owners ?? []).find((o) => o._id.toHexString() === ownerId)
+  if (!owner) {
+    throw notFound("Owner not found")
+  }
+
+  if (body.userName) {
+    const existing = await findClinicOwnerByUsername(body.userName)
+    if (existing && existing.owner._id.toHexString() !== ownerId) {
+      throw conflict("Owner username already exists")
+    }
+  }
+
+  const passwordHash = body.password ? await hashPassword(body.password) : undefined
+  const ok = await updateOwnerCredentialsInClinic(clinicId, ownerId, {
+    displayName: body.displayName,
+    userName: body.userName,
+    passwordHash,
+  })
+
+  if (!ok) {
+    throw badRequest("Failed to update owner")
+  }
+
+  return {
+    message: "Owner updated successfully",
+    owner: {
+      _id: ownerId,
+      displayName: body.displayName ?? owner.displayName,
+      userName: (body.userName ?? owner.userName).toLowerCase(),
+      passwordUpdated: Boolean(body.password),
+    },
+  }
 }
 
 /**

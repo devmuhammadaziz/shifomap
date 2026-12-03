@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -29,11 +30,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Eye, Loader2, Play, Search } from "lucide-react"
+import { Plus, Eye, Loader2, Play, Search, Copy, Check } from "lucide-react"
 import { getApiUrl } from "@/lib/api"
 import Cookies from "js-cookie"
-import ClinicDetailsDialog from "@/components/clinic-details-dialog"
-import { formatDate, formatDateTime } from "@/lib/format-date"
+import { formatDateTime } from "@/lib/format-date"
 import { toast } from "sonner"
 
 interface Clinic {
@@ -63,6 +63,7 @@ interface Clinic {
 }
 
 export default function ClinicsPage() {
+  const router = useRouter()
   const [clinics, setClinics] = useState<Clinic[]>([])
   const [loading, setLoading] = useState(true)
   const [createOpen, setCreateOpen] = useState(false)
@@ -70,12 +71,8 @@ export default function ClinicsPage() {
   const [error, setError] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
   const [searchLoading, setSearchLoading] = useState(false)
-  
-  // Detail view
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const [selectedClinic, setSelectedClinic] = useState<any | null>(null)
-  const [loadingDetails, setLoadingDetails] = useState(false)
   const [activatingClinicId, setActivatingClinicId] = useState<string | null>(null)
+  const [copiedUsername, setCopiedUsername] = useState<string | null>(null)
 
   // Create form
   const [formData, setFormData] = useState({
@@ -86,6 +83,18 @@ export default function ClinicsPage() {
     ownerPassword: "",
     plan: "starter",
   })
+
+  const copyOwnerUsername = async (userName: string) => {
+    const value = userName.replace(/^@/, "")
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedUsername(value)
+      toast.success("Username copied", { description: value })
+      setTimeout(() => setCopiedUsername(null), 1500)
+    } catch {
+      toast.error("Could not copy username")
+    }
+  }
 
   // Fetch clinics on mount
   useEffect(() => {
@@ -192,35 +201,6 @@ export default function ClinicsPage() {
       toast.error("Something went wrong")
     } finally {
       setCreating(false)
-    }
-  }
-
-  const handleViewDetails = async (clinicId: string) => {
-    setLoadingDetails(true)
-    setDetailsOpen(true)
-    setSelectedClinic(null)
-
-    try {
-      const token = Cookies.get("console_auth_token")
-      if (!token) return
-
-      const apiUrl = getApiUrl()
-      const response = await fetch(`${apiUrl}/v1/clinics/${clinicId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
-      const data = await response.json()
-      if (!response.ok || !data.success) {
-        toast.error(data.error || "Failed to load clinic details")
-        return
-      }
-      setSelectedClinic(data.data)
-    } catch (err) {
-      toast.error("Failed to load clinic details")
-    } finally {
-      setLoadingDetails(false)
     }
   }
 
@@ -391,133 +371,124 @@ export default function ClinicsPage() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>All clinics</CardTitle>
+      <Card className="overflow-hidden border-slate-200/80 shadow-sm">
+        <CardHeader className="border-b border-slate-100 bg-slate-50/60">
+          <CardTitle className="text-base font-semibold">All clinics</CardTitle>
           <p className="text-sm text-muted-foreground">{clinics.length} total clinics</p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Display Name</TableHead>
-                  <TableHead>Unique Name</TableHead>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-6">Clinic</TableHead>
+                  <TableHead>Owner</TableHead>
+                  <TableHead>Username</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Plan</TableHead>
-                  <TableHead>Ranking</TableHead>
-                  <TableHead>Rating</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead>Stats</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Last Updated</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>Last updated</TableHead>
+                  <TableHead className="pr-6 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {clinics.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={11} className="text-center text-muted-foreground">
+                    <TableCell colSpan={7} className="py-14 text-center text-muted-foreground">
                       No clinics found. Create your first clinic!
                     </TableCell>
                   </TableRow>
                 ) : (
-                  clinics.map((clinic) => (
-                    <TableRow key={clinic._id}>
-                      <TableCell className="font-medium">{clinic.clinicDisplayName}</TableCell>
-                      <TableCell className="font-mono text-xs">@{clinic.clinicUniqueName}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            clinic.status === "active"
-                              ? "default"
-                              : clinic.status === "suspended"
-                                ? "destructive"
-                                : "secondary"
-                          }
-                        >
-                          {clinic.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{clinic.plan?.type || "N/A"}</Badge>
-                      </TableCell>
-                      <TableCell>{clinic.ranking?.score || 0}</TableCell>
-                      <TableCell>
-                        {clinic.rating?.avg ? `${clinic.rating.avg.toFixed(1)} (${clinic.rating.count})` : "N/A"}
-                      </TableCell>
-                      <TableCell>
-                        {clinic.owners?.[0] ? (
-                          <div>
-                            <p className="text-sm font-medium">{clinic.owners[0].displayName}</p>
-                            <p className="text-xs text-muted-foreground">@{clinic.owners[0].userName}</p>
-                            {clinic.owners[0].lastLoginAt && (
-                              <p className="text-xs text-muted-foreground">
-                                Last: {formatDateTime(clinic.owners[0].lastLoginAt)}
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          "N/A"
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-xs space-y-1">
-                          <p>Branches: {clinic.stats?.branchesCount || 0}</p>
-                          <p>Services: {clinic.stats?.servicesCount || 0}</p>
-                          <p>Doctors: {clinic.stats?.doctorsCount || 0}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {formatDateTime(clinic.createdAt)}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {formatDateTime(clinic.updatedAt)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          {clinic.status === "inactive" && (
-                            <Button
-                              variant="default"
-                              size="sm"
-                              onClick={() => handleActivateClinic(clinic._id, clinic.clinicDisplayName)}
-                              disabled={activatingClinicId === clinic._id}
-                              className="bg-green-600 hover:bg-green-700"
+                  clinics.map((clinic) => {
+                    const owner = clinic.owners?.[0]
+                    const username = owner?.userName?.replace(/^@/, "") || ""
+                    const isCopied = Boolean(username && copiedUsername === username)
+
+                    return (
+                      <TableRow key={clinic._id} className="group hover:bg-slate-50/90">
+                        <TableCell className="pl-6">
+                          <p className="font-semibold text-slate-900">{clinic.clinicDisplayName}</p>
+                        </TableCell>
+                        <TableCell className="font-medium text-slate-800">
+                          {owner?.displayName || "—"}
+                        </TableCell>
+                        <TableCell>
+                          {owner ? (
+                            <button
+                              type="button"
+                              onClick={() => copyOwnerUsername(owner.userName)}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                              title="Copy username without @"
                             >
-                              {activatingClinicId === clinic._id ? (
-                                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                              <span>@{username}</span>
+                              {isCopied ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
                               ) : (
-                                <Play className="h-4 w-4 mr-1" />
+                                <Copy className="h-3.5 w-3.5 text-slate-400" />
                               )}
-                              Activate
-                            </Button>
+                            </button>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
                           )}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleViewDetails(clinic._id)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            className={
+                              clinic.status === "active"
+                                ? "border-transparent bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
+                                : clinic.status === "suspended"
+                                  ? "border-transparent bg-red-100 text-red-700 hover:bg-red-100"
+                                  : "border-transparent bg-slate-100 text-slate-600 hover:bg-slate-100"
+                            }
                           >
-                            <Eye className="h-4 w-4 mr-1" />
-                            Details
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                            {clinic.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="capitalize font-medium">
+                            {clinic.plan?.type || "N/A"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-sm text-slate-600">
+                          {formatDateTime(clinic.updatedAt)}
+                        </TableCell>
+                        <TableCell className="pr-6">
+                          <div className="flex justify-end gap-2">
+                            {clinic.status === "inactive" && (
+                              <Button
+                                variant="default"
+                                size="sm"
+                                onClick={() => handleActivateClinic(clinic._id, clinic.clinicDisplayName)}
+                                disabled={activatingClinicId === clinic._id}
+                                className="bg-emerald-600 hover:bg-emerald-700"
+                              >
+                                {activatingClinicId === clinic._id ? (
+                                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Play className="mr-1 h-4 w-4" />
+                                )}
+                                Activate
+                              </Button>
+                            )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => router.push(`/dashboard/clinics/${clinic._id}`)}
+                              className="border-slate-200"
+                            >
+                              <Eye className="mr-1 h-4 w-4" />
+                              Details
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
                 )}
               </TableBody>
             </Table>
           </div>
         </CardContent>
       </Card>
-
-      {/* Clinic Details Dialog */}
-      <ClinicDetailsDialog
-        open={detailsOpen}
-        onOpenChange={setDetailsOpen}
-        clinic={loadingDetails ? null : selectedClinic}
-        onRefresh={() => fetchClinics()}
-      />
     </div>
   )
 }
