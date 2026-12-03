@@ -20,6 +20,8 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   TELEGRAM_BOT_TOKEN: z.string().min(1, "TELEGRAM_BOT_TOKEN is required for landing notifications"),
   TELEGRAM_GROUP_CHAT_ID: z.string().min(1, "TELEGRAM_GROUP_CHAT_ID is required (e.g. -1001234567890)"),
+  /** Public @username of the doctor notification bot, without @ */
+  NOTIFY_BOT_USERNAME: z.string().min(1).optional(),
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -43,6 +45,7 @@ function loadEnv(): Env {
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
     TELEGRAM_GROUP_CHAT_ID: process.env.TELEGRAM_GROUP_CHAT_ID,
+    NOTIFY_BOT_USERNAME: process.env.NOTIFY_BOT_USERNAME || undefined,
   })
 
   if (!parsed.success) {

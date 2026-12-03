@@ -28,6 +28,8 @@ import {
   findClinicDoctorByUsername,
   updateDoctorLastLogin,
   updateDoctorScheduleInClinic,
+  setDoctorTelegramFields,
+  setOwnerTelegramFields,
   addServiceToClinic,
   updateServiceInClinic,
   setServiceStatusInClinic,
@@ -66,6 +68,7 @@ import { badRequest, conflict, notFound, unauthorized } from "@/common/errors"
 import { toObjectId } from "@/common/utils/id"
 import { signToken } from "@/common/middleware/auth"
 import { env } from "@/env"
+import { randomBytes } from "crypto"
 import { ObjectId } from "mongodb"
 import { getDb, CLINICS_COLLECTION } from "@/db/mongo"
 import type { ClinicDoc } from "./clinics.model"
@@ -730,6 +733,11 @@ export async function getMyDoctorProfile(auth: { role?: string; clinicId?: strin
       lastLoginAt: doctor.security.lastLoginAt?.toISOString() ?? null,
       createdAt: doctor.createdAt.toISOString(),
       updatedAt: doctor.updatedAt.toISOString(),
+      telegram: {
+        linked: typeof doctor.telegramChatId === "number",
+        username: doctor.telegramUsername ?? null,
+        lang: doctor.notifyLang === "ru" ? "ru" : "uz",
+      },
     },
     branch: branches[0]
       ? {
@@ -750,6 +758,138 @@ export async function getMyDoctorProfile(auth: { role?: string; clinicId?: strin
       price: s.price,
     })),
   }
+}
+
+/**
+ * One-time Telegram deep link. The notification bot consumes the code on /start.
+ */
+export async function createDoctorTelegramLink(
+  auth: { role?: string; clinicId?: string; sub: string },
+  lang: "uz" | "ru"
+) {
+  if (auth.role !== "doctor" || !auth.clinicId) throw unauthorized("Doctor access only")
+  const username = env.NOTIFY_BOT_USERNAME
+  if (!username) throw badRequest("Notification bot is not configured")
+  const clinic = await findClinicById(toObjectId(auth.clinicId))
+  if (!clinic) throw notFound("Clinic not found")
+  const doctor = clinic.doctors?.find((d) => d._id.toHexString() === auth.sub)
+  if (!doctor) throw notFound("Doctor not found")
+  const code = randomBytes(4).toString("hex")
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
+  const ok = await setDoctorTelegramFields(auth.clinicId, auth.sub, {
+    notifyLang: lang,
+    telegramLinkCode: code,
+    telegramLinkExpiresAt: expiresAt,
+  })
+  if (!ok) throw badRequest("Failed to create link")
+  return {
+    code,
+    url: `https://t.me/${username}?start=${code}`,
+    expiresAt: expiresAt.toISOString(),
+    botUsername: username,
+  }
+}
+
+export async function unlinkDoctorTelegram(auth: { role?: string; clinicId?: string; sub: string }) {
+  if (auth.role !== "doctor" || !auth.clinicId) throw unauthorized("Doctor access only")
+  const clinic = await findClinicById(toObjectId(auth.clinicId))
+  const doctor = clinic?.doctors?.find((d) => d._id.toHexString() === auth.sub)
+  const ok = await setDoctorTelegramFields(auth.clinicId, auth.sub, {
+    telegramChatId: null,
+    telegramUsername: null,
+    telegramLinkedAt: null,
+    telegramLinkCode: null,
+    telegramLinkExpiresAt: null,
+  })
+  if (!ok) throw badRequest("Failed to unlink")
+  await deactivateNotifyUser(doctor?.telegramChatId)
+  return { linked: false }
+}
+
+export async function setDoctorNotifyLang(
+  auth: { role?: string; clinicId?: string; sub: string },
+  lang: "uz" | "ru"
+) {
+  if (auth.role !== "doctor" || !auth.clinicId) throw unauthorized("Doctor access only")
+  await setDoctorTelegramFields(auth.clinicId, auth.sub, { notifyLang: lang })
+  return { lang }
+}
+
+function isClinicStaff(role?: string) {
+  return role === "clinic_owner" || role === "clinic_admin" || role === "clinic_super_admin"
+}
+
+async function deactivateNotifyUser(chatId: number | null | undefined) {
+  if (typeof chatId !== "number") return
+  await getDb().collection("notify_bot_users").updateOne(
+    { chatId },
+    { $set: { active: false, updatedAt: new Date() } }
+  )
+}
+
+export async function getMyOwnerTelegram(auth: { role?: string; clinicId?: string; sub: string }) {
+  if (!isClinicStaff(auth.role) || !auth.clinicId) throw unauthorized("Clinic access only")
+  const clinic = await findClinicById(toObjectId(auth.clinicId))
+  if (!clinic) throw notFound("Clinic not found")
+  const owner = clinic.owners?.find((o) => o._id.toHexString() === auth.sub && !o.removedAt)
+  if (!owner) throw notFound("Owner not found")
+  return {
+    linked: typeof owner.telegramChatId === "number",
+    username: owner.telegramUsername ?? null,
+    lang: owner.notifyLang === "ru" ? "ru" : "uz",
+  }
+}
+
+export async function createOwnerTelegramLink(
+  auth: { role?: string; clinicId?: string; sub: string },
+  lang: "uz" | "ru"
+) {
+  if (!isClinicStaff(auth.role) || !auth.clinicId) throw unauthorized("Clinic access only")
+  const username = env.NOTIFY_BOT_USERNAME
+  if (!username) throw badRequest("Notification bot is not configured")
+  const clinic = await findClinicById(toObjectId(auth.clinicId))
+  if (!clinic) throw notFound("Clinic not found")
+  const owner = clinic.owners?.find((o) => o._id.toHexString() === auth.sub && !o.removedAt && o.isActive)
+  if (!owner) throw notFound("Owner not found")
+  const code = randomBytes(4).toString("hex")
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
+  const ok = await setOwnerTelegramFields(auth.clinicId, auth.sub, {
+    notifyLang: lang,
+    telegramLinkCode: code,
+    telegramLinkExpiresAt: expiresAt,
+  })
+  if (!ok) throw badRequest("Failed to create link")
+  return {
+    code,
+    url: `https://t.me/${username}?start=${code}`,
+    expiresAt: expiresAt.toISOString(),
+    botUsername: username,
+  }
+}
+
+export async function unlinkOwnerTelegram(auth: { role?: string; clinicId?: string; sub: string }) {
+  if (!isClinicStaff(auth.role) || !auth.clinicId) throw unauthorized("Clinic access only")
+  const clinic = await findClinicById(toObjectId(auth.clinicId))
+  const owner = clinic?.owners?.find((o) => o._id.toHexString() === auth.sub)
+  const ok = await setOwnerTelegramFields(auth.clinicId, auth.sub, {
+    telegramChatId: null,
+    telegramUsername: null,
+    telegramLinkedAt: null,
+    telegramLinkCode: null,
+    telegramLinkExpiresAt: null,
+  })
+  if (!ok) throw badRequest("Failed to unlink")
+  await deactivateNotifyUser(owner?.telegramChatId)
+  return { linked: false }
+}
+
+export async function setOwnerNotifyLang(
+  auth: { role?: string; clinicId?: string; sub: string },
+  lang: "uz" | "ru"
+) {
+  if (!isClinicStaff(auth.role) || !auth.clinicId) throw unauthorized("Clinic access only")
+  await setOwnerTelegramFields(auth.clinicId, auth.sub, { notifyLang: lang })
+  return { lang }
 }
 
 /**

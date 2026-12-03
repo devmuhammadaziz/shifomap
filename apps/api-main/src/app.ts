@@ -24,6 +24,7 @@ import { aiChatPatientRoutes, aiChatAdminRoutes } from "@/modules/ai-chat/ai-cha
 import { storiesRoutes, storiesAdminRoutes } from "@/modules/stories/stories.routes"
 import { homeVisitsPatientRoutes } from "@/modules/home-visits/home-visits.routes"
 import { homeVisitsManageRoutes } from "@/modules/home-visits/home-visits.manage.routes"
+import { notifyBotRoutes } from "@/modules/notify-bot/notify-bot.routes"
 import { AppError } from "@/common/errors"
 import { logger } from "@/common/logger"
 import { getPublicBaseUrl, rewriteFileUrls } from "@/common/utils/public-url"
@@ -60,6 +61,7 @@ const v1 = new Elysia({ prefix: "/v1" })
 .use(prescriptionsAdminRoutes)
 .use(homeVisitsPatientRoutes)
 .use(homeVisitsManageRoutes)
+.use(notifyBotRoutes)
 
 // Main Elysia app
 export const app = new Elysia()

@@ -913,6 +913,57 @@ export async function updateDoctorInClinic(
   return result.modifiedCount > 0
 }
 
+export async function setOwnerTelegramFields(
+  clinicId: string,
+  ownerId: string,
+  fields: {
+    telegramChatId?: number | null
+    telegramUsername?: string | null
+    notifyLang?: "uz" | "ru"
+    telegramLinkedAt?: Date | null
+    telegramLinkCode?: string | null
+    telegramLinkExpiresAt?: Date | null
+  }
+): Promise<boolean> {
+  const db = getDb()
+  const set: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(fields)) {
+    if (value !== undefined) set[`owners.$.${key}`] = value
+  }
+  const result = await db.collection<ClinicDoc>(CLINICS_COLLECTION).updateOne(
+    { _id: toObjectId(clinicId), "owners._id": toObjectId(ownerId) },
+    { $set: set }
+  )
+  return result.matchedCount > 0
+}
+
+export async function setDoctorTelegramFields(
+  clinicId: string,
+  doctorId: string,
+  fields: {
+    telegramChatId?: number | null
+    telegramUsername?: string | null
+    notifyLang?: "uz" | "ru"
+    telegramLinkedAt?: Date | null
+    telegramLinkCode?: string | null
+    telegramLinkExpiresAt?: Date | null
+  }
+): Promise<boolean> {
+  const db = getDb()
+  const now = new Date()
+  const set: Record<string, unknown> = {
+    "doctors.$.updatedAt": now,
+  }
+  for (const [key, value] of Object.entries(fields)) {
+    if (value !== undefined) set[`doctors.$.${key}`] = value
+  }
+  const result = await db.collection<ClinicDoc>(CLINICS_COLLECTION).updateOne(
+    { _id: toObjectId(clinicId), "doctors._id": toObjectId(doctorId) },
+    { $set: set }
+  )
+  return result.matchedCount > 0
+}
+
 /**
  * Set doctor active/inactive
  */

@@ -81,6 +81,13 @@ export interface ClinicOwner {
   addedAt: Date
   removedAt: Date | null
   isActive: boolean
+  /** Clinic owner notification bot. Absent until they connect Telegram. */
+  telegramChatId?: number | null
+  telegramUsername?: string | null
+  notifyLang?: "uz" | "ru"
+  telegramLinkedAt?: Date | null
+  telegramLinkCode?: string | null
+  telegramLinkExpiresAt?: Date | null
 }
 
 export interface ClinicBranch {
@@ -157,6 +164,13 @@ export interface ClinicDoctor {
       lunchTo?: string
     }>
   }
+  /** Doctor notification bot. Absent until they connect Telegram. */
+  telegramChatId?: number | null
+  telegramUsername?: string | null
+  notifyLang?: "uz" | "ru"
+  telegramLinkedAt?: Date | null
+  telegramLinkCode?: string | null
+  telegramLinkExpiresAt?: Date | null
   createdAt: Date
   updatedAt: Date
 }

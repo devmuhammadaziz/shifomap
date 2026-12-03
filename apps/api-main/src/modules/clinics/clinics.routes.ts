@@ -46,6 +46,13 @@ import {
   getMyDoctorProfile,
   updateMyDoctorProfile,
   updateMyDoctorSchedule,
+  createDoctorTelegramLink,
+  unlinkDoctorTelegram,
+  setDoctorNotifyLang,
+  getMyOwnerTelegram,
+  createOwnerTelegramLink,
+  unlinkOwnerTelegram,
+  setOwnerNotifyLang,
   addService,
   updateService,
   setServiceStatus,
@@ -331,6 +338,120 @@ export const clinicsRoutes = new Elysia({ prefix: "/clinics" })
       await updateMyDoctorSchedule(auth, parsed.data)
       set.status = 200
       return { success: true, data: { message: "Schedule updated successfully" } }
+    } catch (error: any) {
+      if (error.statusCode) {
+        set.status = error.statusCode
+        return { success: false, error: error.message, code: error.code }
+      }
+      set.status = 500
+      return { success: false, error: "Internal server error" }
+    }
+  })
+  .post("/doctors/me/telegram/link", async ({ auth, body, set }) => {
+    if (auth.role !== "doctor") {
+      set.status = 403
+      return { success: false, error: "Forbidden: doctor only" }
+    }
+    const lang = (body as { lang?: string } | null)?.lang === "ru" ? "ru" : "uz"
+    try {
+      const data = await createDoctorTelegramLink(auth, lang)
+      set.status = 200
+      return { success: true, data }
+    } catch (error: any) {
+      if (error.statusCode) {
+        set.status = error.statusCode
+        return { success: false, error: error.message, code: error.code }
+      }
+      set.status = 500
+      return { success: false, error: "Internal server error" }
+    }
+  })
+  .delete("/doctors/me/telegram", async ({ auth, set }) => {
+    if (auth.role !== "doctor") {
+      set.status = 403
+      return { success: false, error: "Forbidden: doctor only" }
+    }
+    try {
+      const data = await unlinkDoctorTelegram(auth)
+      set.status = 200
+      return { success: true, data }
+    } catch (error: any) {
+      if (error.statusCode) {
+        set.status = error.statusCode
+        return { success: false, error: error.message, code: error.code }
+      }
+      set.status = 500
+      return { success: false, error: "Internal server error" }
+    }
+  })
+  .patch("/doctors/me/telegram/lang", async ({ auth, body, set }) => {
+    if (auth.role !== "doctor") {
+      set.status = 403
+      return { success: false, error: "Forbidden: doctor only" }
+    }
+    const lang = (body as { lang?: string } | null)?.lang === "ru" ? "ru" : "uz"
+    try {
+      const data = await setDoctorNotifyLang(auth, lang)
+      set.status = 200
+      return { success: true, data }
+    } catch (error: any) {
+      if (error.statusCode) {
+        set.status = error.statusCode
+        return { success: false, error: error.message, code: error.code }
+      }
+      set.status = 500
+      return { success: false, error: "Internal server error" }
+    }
+  })
+  .get("/my-clinic/telegram", async ({ auth, set }) => {
+    try {
+      const data = await getMyOwnerTelegram(auth)
+      set.status = 200
+      return { success: true, data }
+    } catch (error: any) {
+      if (error.statusCode) {
+        set.status = error.statusCode
+        return { success: false, error: error.message, code: error.code }
+      }
+      set.status = 500
+      return { success: false, error: "Internal server error" }
+    }
+  })
+  .post("/my-clinic/telegram/link", async ({ auth, body, set }) => {
+    const lang = (body as { lang?: string } | null)?.lang === "ru" ? "ru" : "uz"
+    try {
+      const data = await createOwnerTelegramLink(auth, lang)
+      set.status = 200
+      return { success: true, data }
+    } catch (error: any) {
+      if (error.statusCode) {
+        set.status = error.statusCode
+        return { success: false, error: error.message, code: error.code }
+      }
+      set.status = 500
+      return { success: false, error: "Internal server error" }
+    }
+  })
+  .delete("/my-clinic/telegram", async ({ auth, set }) => {
+    try {
+      const data = await unlinkOwnerTelegram(auth)
+      set.status = 200
+      return { success: true, data }
+    } catch (error: any) {
+      if (error.statusCode) {
+        set.status = error.statusCode
+        return { success: false, error: error.message, code: error.code }
+      }
+      set.status = 500
+      return { success: false, error: "Internal server error" }
+    }
+  })
+  .patch("/my-clinic/telegram/lang", async ({ auth, body, set }) => {
+    const lang = (body as { lang?: string } | null)?.lang === "ru" ? "ru" : "uz"
+    try {
+      const data = await setOwnerNotifyLang(auth, lang)
+      set.status = 200
+      return { success: true, data }
     } catch (error: any) {
       if (error.statusCode) {
         set.status = error.statusCode

@@ -45,7 +45,12 @@
           "android": {
             "compileSdkVersion": 36,
             "targetSdkVersion": 36,
-            "buildArchs": ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
+            "buildArchs": [
+              "armeabi-v7a",
+              "arm64-v8a",
+              "x86",
+              "x86_64"
+            ]
           }
         }
       ],
@@ -71,7 +76,10 @@
           "sounds": []
         }
       ],
-      "./plugins/withOptionalAndroidHardware"
+      "./plugins/withOptionalAndroidHardware",
+      "expo-router",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {

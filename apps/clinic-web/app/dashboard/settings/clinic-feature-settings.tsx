@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/contexts/language-context'
 import { useToast } from '@/contexts/toast-context'
 import { getApiUrl } from '@/lib/api'
+import { OwnerTelegramCard } from './owner-telegram-card'
 
 type ClinicSettings = {
   reviewsEnabled: boolean
@@ -198,6 +199,7 @@ export function ClinicFeatureSettings() {
 
   return (
     <div className="space-y-6">
+      <OwnerTelegramCard />
       {rows.map((row) => (
         <Card key={row.key}>
           <CardContent className="flex items-start gap-4 p-6">

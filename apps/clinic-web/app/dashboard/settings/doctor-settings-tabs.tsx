@@ -7,7 +7,7 @@ import { useAuthStore } from '@/store/auth-store'
 import { useToast } from '@/contexts/toast-context'
 import { getApiUrl } from '@/lib/api'
 import { uploadClinicImage } from '@/lib/clinic-onboarding'
-import { Briefcase, Building2, Clock, MapPin, Phone, User } from '@/components/icons'
+import { Briefcase, Building2, Clock, MapPin, MessageSquare, Phone, User } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
 const DAY_LABELS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba']
@@ -57,7 +57,9 @@ type DayRow = {
   enabled: boolean
 }
 
-type TabId = 'profile' | 'schedule' | 'branch'
+type TabId = 'profile' | 'schedule' | 'branch' | 'telegram'
+
+type TelegramState = { linked: boolean; username: string | null; lang: 'uz' | 'ru' }
 
 function money(price?: ServiceInfo['price']) {
   if (!price) return '—'
@@ -75,7 +77,7 @@ const field =
   'h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-blue-700'
 
 export function DoctorSettingsTabs() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const updateUser = useAuthStore((s) => s.updateUser)
   const { toast } = useToast()
   const ds = t.doctorSettings
@@ -95,6 +97,10 @@ export function DoctorSettingsTabs() {
   const [password, setPassword] = useState('')
   const [timezone, setTimezone] = useState('Asia/Tashkent')
   const [weekly, setWeekly] = useState<DayRow[]>([])
+  const [telegram, setTelegram] = useState<TelegramState>({ linked: false, username: null, lang: 'uz' })
+  const [linkUrl, setLinkUrl] = useState('')
+  const [linking, setLinking] = useState(false)
+  const lang = language === 'ru' ? 'ru' : 'uz'
 
   const fetchProfile = useCallback(async () => {
     try {
@@ -110,6 +116,8 @@ export function DoctorSettingsTabs() {
       setBio(d.bio ?? '')
       setAvatarUrl(d.avatarUrl ?? '')
       setTimezone(d.schedule?.timezone ?? 'Asia/Tashkent')
+      const tg = (d as DoctorProfile & { telegram?: TelegramState }).telegram
+      if (tg) setTelegram({ linked: !!tg.linked, username: tg.username ?? null, lang: tg.lang === 'ru' ? 'ru' : 'uz' })
       const list = d.schedule?.weekly ?? []
       setWeekly(
         [1, 2, 3, 4, 5, 6, 7].map((day) => {
@@ -134,6 +142,23 @@ export function DoctorSettingsTabs() {
   useEffect(() => {
     fetchProfile()
   }, [fetchProfile])
+
+  useEffect(() => {
+    if (!linkUrl || telegram.linked) return
+    const id = setInterval(() => {
+      void fetchProfile()
+    }, 4000)
+    return () => clearInterval(id)
+  }, [linkUrl, telegram.linked, fetchProfile])
+
+  useEffect(() => {
+    if (!telegram.linked || telegram.lang === lang) return
+    fetch(`${getApiUrl()}/v1/clinics/doctors/me/telegram/lang`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ lang }),
+    }).catch(() => {})
+  }, [telegram.linked, telegram.lang, lang])
 
   const onPickAvatar = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -233,7 +258,50 @@ export function DoctorSettingsTabs() {
     { id: 'profile', label: ds.profile, icon: User },
     { id: 'schedule', label: ds.schedule, icon: Clock },
     { id: 'branch', label: ds.branchAndServices, icon: Building2 },
+    { id: 'telegram', label: 'Telegram', icon: MessageSquare },
   ]
+
+  const connectTelegram = async () => {
+    setLinking(true)
+    try {
+      const res = await fetch(`${getApiUrl()}/v1/clinics/doctors/me/telegram/link`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ lang }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) {
+        toast(json?.error || (lang === 'ru' ? 'Не удалось создать ссылку' : 'Havola yaratilmadi'), 'error')
+        return
+      }
+      setLinkUrl(json.data.url)
+      window.open(json.data.url, '_blank', 'noopener,noreferrer')
+    } catch {
+      toast(lang === 'ru' ? 'Сеть недоступна' : 'Tarmoq xatosi', 'error')
+    } finally {
+      setLinking(false)
+    }
+  }
+
+  const disconnectTelegram = async () => {
+    setLinking(true)
+    try {
+      const res = await fetch(`${getApiUrl()}/v1/clinics/doctors/me/telegram`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) {
+        toast(json?.error || 'Error', 'error')
+        return
+      }
+      setTelegram({ linked: false, username: null, lang })
+      setLinkUrl('')
+      toast(lang === 'ru' ? 'Telegram отключён' : 'Telegram uzildi')
+    } finally {
+      setLinking(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -540,6 +608,115 @@ export function DoctorSettingsTabs() {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'telegram' ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+          <div className="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-3">
+            <p className="text-sm font-semibold text-zinc-900">
+              {lang === 'ru' ? 'Зачем нужен бот' : 'Bot nima uchun kerak'}
+            </p>
+            <ol className="mt-3 space-y-2 text-sm text-zinc-600">
+              <li>
+                {lang === 'ru'
+                  ? '1. Новая запись приходит сразу, с кнопками «Подтвердить» и «Отменить».'
+                  : '1. Yangi bron darhol keladi. Tasdiqlash va Bekor qilish tugmalari shu xabarda.'}
+              </li>
+              <li>
+                {lang === 'ru'
+                  ? '2. Оценка и отзыв о вас приходят отдельным сообщением.'
+                  : '2. Siz haqingizdagi baho va sharh alohida xabar bo‘lib keladi.'}
+              </li>
+              <li>
+                {lang === 'ru'
+                  ? '3. Когда приём завершён, приходит сумма оплаты.'
+                  : '3. Qabul yakunlanganda to‘lov summasi keladi.'}
+              </li>
+              <li>
+                {lang === 'ru'
+                  ? '4. Если пациент сам отменил запись, придёт отдельное сообщение.'
+                  : '4. Bemor bronni o‘zi bekor qilsa, alohida xabar keladi.'}
+              </li>
+              <li>
+                {lang === 'ru'
+                  ? '5. Если вы давно не заходили в кабинет, бот напомнит проверить его.'
+                  : '5. Kabinetga uzoq kirmasangiz, bot tekshirishni eslatadi.'}
+              </li>
+            </ol>
+            <p className="mt-4 text-xs text-zinc-500">
+              {lang === 'ru'
+                ? 'Язык сообщений — язык кабинета. Сейчас: русский.'
+                : 'Xabar tili kabinet tiliga teng. Hozir: o‘zbekcha.'}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-2">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-zinc-900">Telegram</p>
+              <span
+                className={cn(
+                  'rounded-md border px-2 py-0.5 text-[11px] font-medium',
+                  telegram.linked
+                    ? 'border-green-200 bg-green-50 text-green-700'
+                    : 'border-zinc-200 bg-zinc-50 text-zinc-500'
+                )}
+              >
+                {telegram.linked
+                  ? lang === 'ru'
+                    ? 'Подключён'
+                    : 'Ulangan'
+                  : lang === 'ru'
+                    ? 'Не подключён'
+                    : 'Ulanmagan'}
+              </span>
+            </div>
+            {telegram.linked && telegram.username ? (
+              <p className="mt-2 text-sm text-zinc-500">@{telegram.username}</p>
+            ) : (
+              <p className="mt-2 text-sm text-zinc-500">
+                {lang === 'ru'
+                  ? 'Кнопка откроет бота. Нажмите Start — код действует 15 минут.'
+                  : 'Tugma botni ochadi. Start ni bosing — kod 15 daqiqa ishlaydi.'}
+              </p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void connectTelegram()}
+                disabled={linking}
+                className="inline-flex h-9 items-center rounded-lg bg-[#1D4ED8] px-3 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+              >
+                {linking
+                  ? lang === 'ru'
+                    ? 'Открываем…'
+                    : 'Ochilmoqda…'
+                  : lang === 'ru'
+                    ? 'Открыть Telegram'
+                    : 'Telegramni ochish'}
+              </button>
+              {telegram.linked ? (
+                <button
+                  type="button"
+                  onClick={() => void disconnectTelegram()}
+                  disabled={linking}
+                  className="inline-flex h-9 items-center rounded-lg border border-zinc-200 px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+                >
+                  {lang === 'ru' ? 'Отключить' : 'Uzish'}
+                </button>
+              ) : null}
+            </div>
+            {linkUrl ? (
+              <a
+                href={linkUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 block truncate text-xs font-medium text-blue-700 hover:underline"
+              >
+                {linkUrl}
+              </a>
+            ) : null}
           </div>
         </div>
       ) : null}
