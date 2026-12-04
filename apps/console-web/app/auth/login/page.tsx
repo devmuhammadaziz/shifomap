@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useState, Suspense } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -10,22 +10,35 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useAuthStore } from "@/store/auth-store"
 import { ShieldTick, Eye, EyeSlash } from "iconsax-react"
+import { safeInternalPath } from "@/lib/security/sanitize"
 
 const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
+  username: z
+    .string()
+    .min(1, "Username is required")
+    .max(64)
+    .regex(/^[a-zA-Z0-9._@-]+$/, "Invalid username characters"),
+  password: z.string().min(1, "Password is required").max(256),
 })
 
 type LoginFormValues = z.infer<typeof loginSchema>
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const login = useAuthStore((s) => s.login)
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
-  const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
+  const reason = searchParams.get("reason")
+  const from = safeInternalPath(searchParams.get("from"))
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- zod resolver typing
     resolver: zodResolver(loginSchema as any),
     defaultValues: { username: "", password: "" },
@@ -35,12 +48,12 @@ export default function LoginPage() {
     setError("")
     setIsLoading(true)
     try {
-      const success = await login(data.username, data.password)
-      if (success) {
-        router.push("/dashboard")
+      const result = await login(data.username, data.password)
+      if (result.ok) {
+        router.replace(from)
         router.refresh()
       } else {
-        setError("Invalid username or password.")
+        setError(result.error || "Invalid username or password.")
       }
     } catch {
       setError("Something went wrong. Try again.")
@@ -60,17 +73,27 @@ export default function LoginPage() {
             <p className="text-overline mb-2">ShifoYoʻl</p>
             <h1 className="text-h1 text-[color:var(--ink)]">Developer Console</h1>
             <p className="mt-2 font-body text-[15px] font-medium text-[color:var(--ink-2)]">
-              Sign in to manage the platform
+              Secure sign-in — platform admin only
             </p>
           </div>
 
           <div className="px-8 py-6">
+            {reason === "idle" ? (
+              <div className="mb-4 rounded-2xl border border-[color:color-mix(in_srgb,var(--warn)_30%,white)] bg-[#FFFBEB] px-4 py-3 text-[13px] font-semibold text-[color:var(--warn)]">
+                Session locked after inactivity. Sign in again.
+              </div>
+            ) : null}
             {error ? (
               <div className="mb-4 rounded-2xl border border-[color:color-mix(in_srgb,var(--err)_30%,white)] bg-[#FEF2F2] px-4 py-3 text-[13px] font-semibold text-[color:var(--err)]">
                 {error}
               </div>
             ) : null}
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="space-y-4"
+              autoComplete="off"
+              noValidate
+            >
               <div className="space-y-2">
                 <Label htmlFor="username" className="text-[13px] font-semibold text-[color:var(--ink-2)]">
                   Username
@@ -80,6 +103,9 @@ export default function LoginPage() {
                   type="text"
                   placeholder="admin"
                   autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={64}
                   {...register("username")}
                   className={errors.username ? "border-[color:var(--err)]" : ""}
                 />
@@ -97,6 +123,7 @@ export default function LoginPage() {
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     autoComplete="current-password"
+                    maxLength={256}
                     {...register("password")}
                     className={errors.password ? "border-[color:var(--err)] pr-12" : "pr-12"}
                   />
@@ -125,9 +152,23 @@ export default function LoginPage() {
           </div>
         </div>
         <p className="mt-5 text-center text-[12px] font-medium text-[color:var(--ink-3)]">
-          Token expires in 7 days. Platform admin only.
+          HttpOnly session · CSRF · idle lock · hardened headers
         </p>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-canvas">
+          <p className="text-[15px] font-medium text-[color:var(--ink-2)]">Yuklanmoqda…</p>
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   )
 }

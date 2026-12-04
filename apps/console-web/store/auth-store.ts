@@ -1,10 +1,6 @@
 import { create } from "zustand"
-import Cookies from "js-cookie"
-import { getApiUrl, decodeJwtPayload, isTokenExpired } from "@/lib/api"
-
-const AUTH_TOKEN_KEY = "console_auth_token"
-const USER_KEY = "console_user"
-const TOKEN_EXP_KEY = "console_auth_token_exp"
+import { CSRF_COOKIE, CSRF_HEADER, REQUEST_HEADER } from "@/lib/security/constants"
+import { sanitizeText, sanitizeUsername } from "@/lib/security/sanitize"
 
 interface User {
   _id: string
@@ -19,135 +15,155 @@ interface User {
 interface AuthState {
   isAuthenticated: boolean
   user: User | null
-  login: (username: string, password: string) => Promise<boolean>
-  logout: () => void
-  checkAuth: () => void
+  ready: boolean
+  login: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>
+  logout: () => Promise<void>
+  checkAuth: () => Promise<void>
   setUser: (user: User) => void
 }
 
-function clearAllAuthStorage() {
-  Cookies.remove(AUTH_TOKEN_KEY)
-  Cookies.remove(USER_KEY)
-  Cookies.remove(TOKEN_EXP_KEY)
-  if (typeof window !== "undefined") {
-    const keysToRemove: string[] = []
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const key = window.localStorage.key(i)
-      if (
-        key &&
-        (key.startsWith("console_") || key === "auth_token" || key === "user")
-      ) {
-        keysToRemove.push(key)
-      }
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null
+  const match = document.cookie.match(
+    new RegExp(`(?:^|; )${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}=([^;]*)`)
+  )
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+function clearClientStorage() {
+  if (typeof window === "undefined") return
+  const keysToRemove: string[] = []
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const key = window.localStorage.key(i)
+    if (
+      key &&
+      (key.startsWith("console_") || key === "auth_token" || key === "user")
+    ) {
+      keysToRemove.push(key)
     }
-    keysToRemove.forEach((k) => window.localStorage.removeItem(k))
+  }
+  keysToRemove.forEach((k) => window.localStorage.removeItem(k))
+  // Clear legacy non-HttpOnly cookies if still present
+  document.cookie.split(";").forEach((c) => {
+    const name = c.split("=")[0]?.trim()
+    if (
+      name === "console_auth_token" ||
+      name === "console_user" ||
+      name === "console_auth_token_exp"
+    ) {
+      document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Strict`
+    }
+  })
+}
+
+function mapUser(admin: Record<string, unknown>): User {
+  return {
+    _id: String(admin._id ?? ""),
+    username: sanitizeUsername(admin.username),
+    displayName: sanitizeText(admin.displayName ?? admin.name ?? "", 120),
+    name: sanitizeText(admin.displayName ?? admin.name ?? "", 120),
+    status: sanitizeText(admin.status ?? "active", 32),
+    role: sanitizeText(admin.role ?? "", 64),
+    access:
+      admin.access && typeof admin.access === "object"
+        ? (admin.access as User["access"])
+        : { permissions: [] },
   }
 }
 
-const cookieOpts = { expires: 7, sameSite: "strict" as const }
-
 export const useAuthStore = create<AuthState>((set, get) => {
-  const checkAuth = () => {
-    const token =
-      Cookies.get(AUTH_TOKEN_KEY) ??
-      (typeof window !== "undefined"
-        ? window.localStorage.getItem(AUTH_TOKEN_KEY)
-        : null)
-    const userStr =
-      Cookies.get(USER_KEY) ??
-      (typeof window !== "undefined"
-        ? window.localStorage.getItem(USER_KEY)
-        : null)
-
-    if (!token || !userStr) {
-      set({ isAuthenticated: false, user: null })
-      return
-    }
-
-    if (isTokenExpired(token)) {
-      clearAllAuthStorage()
-      set({ isAuthenticated: false, user: null })
-      return
-    }
-
+  const checkAuth = async () => {
     try {
-      const user = JSON.parse(userStr)
-      set({ isAuthenticated: true, user })
+      const res = await fetch("/api/auth/session", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { [REQUEST_HEADER]: "1" },
+        cache: "no-store",
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json?.authenticated || !json?.data?.admin) {
+        clearClientStorage()
+        set({ isAuthenticated: false, user: null, ready: true })
+        return
+      }
+      set({ isAuthenticated: true, user: mapUser(json.data.admin), ready: true })
     } catch {
-      clearAllAuthStorage()
-      set({ isAuthenticated: false, user: null })
+      set({ isAuthenticated: false, user: null, ready: true })
     }
   }
 
   if (typeof window !== "undefined") {
-    checkAuth()
+    void checkAuth()
   }
 
   return {
     isAuthenticated: false,
     user: null,
+    ready: typeof window === "undefined",
     checkAuth,
     login: async (username: string, password: string) => {
-      const apiUrl = getApiUrl()
-      const res = await fetch(`${apiUrl}/v1/auth/loginAdmin`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      })
-
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        return false
-      }
-      if (!json.success || !json.data?.token || !json.data?.admin) {
-        return false
-      }
-
-      const { token, admin } = json.data
-      const payload = decodeJwtPayload(token)
-      const exp = payload?.exp ?? null
-
-      // Store full admin object with all fields
-      const user: User = {
-        _id: admin._id,
-        username: admin.username,
-        displayName: admin.displayName,
-        name: admin.displayName, // for backward compatibility
-        status: admin.status,
-        role: admin.role,
-        access: admin.access,
-      }
-
-      Cookies.set(AUTH_TOKEN_KEY, token, cookieOpts)
-      Cookies.set(USER_KEY, JSON.stringify(user), cookieOpts)
-      if (exp) {
-        Cookies.set(TOKEN_EXP_KEY, String(exp), cookieOpts)
-      }
-
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(AUTH_TOKEN_KEY, token)
-        window.localStorage.setItem(USER_KEY, JSON.stringify(user))
-        if (exp != null) {
-          window.localStorage.setItem(TOKEN_EXP_KEY, String(exp))
+      clearClientStorage()
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            [REQUEST_HEADER]: "1",
+          },
+          body: JSON.stringify({
+            username: sanitizeUsername(username),
+            password,
+          }),
+        })
+        const json = await res.json().catch(() => ({}))
+        if (!res.ok || !json?.success || !json?.data?.admin) {
+          return {
+            ok: false,
+            error:
+              typeof json?.error === "string"
+                ? json.error
+                : res.status === 429
+                  ? "Too many attempts. Wait and try again."
+                  : "Invalid username or password.",
+          }
         }
+        set({ isAuthenticated: true, user: mapUser(json.data.admin), ready: true })
+        return { ok: true }
+      } catch {
+        return { ok: false, error: "Something went wrong. Try again." }
       }
-
-      set({ isAuthenticated: true, user })
-      return true
     },
-    logout: () => {
-      clearAllAuthStorage()
-      set({ isAuthenticated: false, user: null })
+    logout: async () => {
+      try {
+        const csrf = readCookie(CSRF_COOKIE)
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            [REQUEST_HEADER]: "1",
+            ...(csrf ? { [CSRF_HEADER]: csrf } : {}),
+          },
+        })
+      } catch {
+        // ignore network errors on logout
+      }
+      clearClientStorage()
+      set({ isAuthenticated: false, user: null, ready: true })
     },
     setUser: (user: User) => {
-      // Update user in state
       set({ user })
-      // Update user in localStorage
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(USER_KEY, JSON.stringify(user))
-      }
-      // Update user in cookies
-      Cookies.set(USER_KEY, JSON.stringify(user), { expires: 7 })
+      const csrf = readCookie(CSRF_COOKIE)
+      void fetch("/api/auth/session", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          [REQUEST_HEADER]: "1",
+          ...(csrf ? { [CSRF_HEADER]: csrf } : {}),
+        },
+        body: JSON.stringify({ admin: user }),
+      }).catch(() => {})
     },
   }
 })

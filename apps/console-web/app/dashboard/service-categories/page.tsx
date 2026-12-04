@@ -1,9 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Cookies from "js-cookie"
+import { apiFetch } from "@/lib/api-client"
 import { toast } from "sonner"
-import { getApiUrl } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { FolderOpen, Plus, Trash2, Pencil, X } from "lucide-react"
 
@@ -17,19 +16,16 @@ type Category = {
 }
 
 export default function ServiceCategoriesPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [items, setItems] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<Category | null>(null)
   const [creating, setCreating] = useState(false)
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/service-categories/admin`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/service-categories/admin`, {
+        
       })
       const json = await res.json()
       if (!res.ok || !json?.success) {
@@ -44,18 +40,17 @@ export default function ServiceCategoriesPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, token])
+  }, [])
 
   useEffect(() => {
     load()
   }, [load])
 
   const remove = async (id: string) => {
-    if (!token) return
     if (!confirm("Delete this category? Clinics will no longer be able to assign it to new services.")) return
-    const res = await fetch(`${apiUrl}/v1/service-categories/admin/${id}`, {
+    const res = await apiFetch(`/v1/service-categories/admin/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      
     })
     const json = await res.json().catch(() => ({}))
     if (!res.ok || !json?.success) {
@@ -162,8 +157,6 @@ export default function ServiceCategoriesPage() {
 
       {(creating || editing) && (
         <CategoryEditor
-          apiUrl={apiUrl}
-          token={token}
           existing={editing}
           onClose={() => {
             setCreating(false)
@@ -181,14 +174,10 @@ export default function ServiceCategoriesPage() {
 }
 
 function CategoryEditor({
-  apiUrl,
-  token,
   existing,
   onClose,
-  onSaved,
+  onSaved
 }: {
-  apiUrl: string
-  token: string | null
   existing: Category | null
   onClose: () => void
   onSaved: () => void
@@ -198,7 +187,6 @@ function CategoryEditor({
   const [saving, setSaving] = useState(false)
 
   const save = async () => {
-    if (!token) return
     const trimmed = name.trim()
     if (!trimmed) {
       toast.error("Name is required")
@@ -206,13 +194,12 @@ function CategoryEditor({
     }
     setSaving(true)
     try {
-      const url = existing
-        ? `${apiUrl}/v1/service-categories/admin/${existing._id}`
-        : `${apiUrl}/v1/service-categories/admin`
-      const res = await fetch(url, {
+      const path = existing
+        ? `/v1/service-categories/admin/${existing._id}`
+        : `/v1/service-categories/admin`
+      const res = await apiFetch(path, {
         method: existing ? "PATCH" : "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ name: trimmed, isActive }),

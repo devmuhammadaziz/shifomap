@@ -1,9 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Cookies from "js-cookie"
+import { apiFetch } from "@/lib/api-client"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { getApiUrl } from "@/lib/api"
 import { Profile2User, Hospital, Card as CardIcon, Activity, Magicpen, Refresh } from "iconsax-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/page-header"
@@ -28,8 +27,6 @@ const KPIS = [
 ]
 
 export default function DashboardPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState<DashboardStats>({
     usersCount: 0,
@@ -42,11 +39,10 @@ export default function DashboardPage() {
   })
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/users/dashboard-stats`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/users/dashboard-stats`, {
+        
       })
       const json = await res.json()
       if (res.ok && json?.success) {
@@ -55,7 +51,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, token])
+  }, [])
 
   useEffect(() => {
     load()

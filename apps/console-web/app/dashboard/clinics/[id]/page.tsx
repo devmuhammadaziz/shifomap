@@ -1,8 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { apiFetch } from "@/lib/api-client"
 import { useParams, useRouter } from "next/navigation"
-import Cookies from "js-cookie"
 import {
   ArrowLeft,
   Ban,
@@ -14,7 +14,6 @@ import {
   Trash2,
 } from "lucide-react"
 import { toast } from "sonner"
-import { getApiUrl } from "@/lib/api"
 import { formatDateTime } from "@/lib/format-date"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -101,8 +100,6 @@ function ReadField({
 const fieldClass = "h-9 rounded-lg border-[color:var(--line)] bg-[color:var(--canvas)]"
 
 export default function ClinicDetailPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const params = useParams<{ id: string }>()
   const router = useRouter()
 
@@ -137,11 +134,11 @@ export default function ClinicDetailPage() {
   })
 
   const load = useCallback(async () => {
-    if (!params.id || !token) return
+    if (!params.id) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/clinics/${params.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/clinics/${params.id}`, {
+        
       })
       const json = await res.json()
       if (!res.ok || !json.success) {
@@ -176,14 +173,13 @@ export default function ClinicDetailPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, params.id, token])
+  }, [params.id])
 
   useEffect(() => {
     load()
   }, [load])
 
   const authHeaders = () => ({
-    Authorization: `Bearer ${token}`,
     "Content-Type": "application/json",
   })
 
@@ -218,7 +214,7 @@ export default function ClinicDetailPage() {
         },
       }
 
-      const res = await fetch(`${apiUrl}/v1/clinics/${clinic._id}`, {
+      const res = await apiFetch(`/v1/clinics/${clinic._id}`, {
         method: "PATCH",
         headers: authHeaders(),
         body: JSON.stringify(body),
@@ -256,7 +252,7 @@ export default function ClinicDetailPage() {
       }
       if (ownerForm.password) body.password = ownerForm.password
 
-      const res = await fetch(`${apiUrl}/v1/clinics/${clinic._id}/owners/${ownerForm.ownerId}`, {
+      const res = await apiFetch(`/v1/clinics/${clinic._id}/owners/${ownerForm.ownerId}`, {
         method: "PATCH",
         headers: authHeaders(),
         body: JSON.stringify(body),
@@ -280,7 +276,7 @@ export default function ClinicDetailPage() {
     if (!clinic) return
     setActionLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/clinics/${clinic._id}/stop`, {
+      const res = await apiFetch(`/v1/clinics/${clinic._id}/stop`, {
         method: "PATCH",
         headers: authHeaders(),
       })
@@ -303,7 +299,7 @@ export default function ClinicDetailPage() {
     if (!clinic) return
     setActionLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/clinics/${clinic._id}/activate`, {
+      const res = await apiFetch(`/v1/clinics/${clinic._id}/activate`, {
         method: "PATCH",
         headers: authHeaders(),
       })
@@ -326,9 +322,9 @@ export default function ClinicDetailPage() {
     if (!clinic) return
     setActionLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/clinics/${clinic._id}`, {
+      const res = await apiFetch(`/v1/clinics/${clinic._id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        
       })
       const json = await res.json()
       if (!res.ok || !json.success) {
@@ -349,7 +345,7 @@ export default function ClinicDetailPage() {
     if (!clinic || !newPlan) return
     setActionLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/clinics/${clinic._id}/plan`, {
+      const res = await apiFetch(`/v1/clinics/${clinic._id}/plan`, {
         method: "PATCH",
         headers: authHeaders(),
         body: JSON.stringify({ plan: newPlan }),

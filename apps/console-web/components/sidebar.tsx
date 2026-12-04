@@ -46,17 +46,9 @@ export default function Sidebar() {
   const { logout, user } = useAuthStore()
   const { open: mobileOpen, setOpen: setMobileOpen } = useMobileNav()
 
-  const handleSignOut = () => {
-    logout()
-    if (typeof window !== "undefined") {
-      const keysToRemove: string[] = []
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const key = window.localStorage.key(i)
-        if (key) keysToRemove.push(key)
-      }
-      keysToRemove.forEach((k) => window.localStorage.removeItem(k))
-    }
-    router.push("/auth/login")
+  const handleSignOut = async () => {
+    await logout()
+    router.replace("/auth/login")
     router.refresh()
   }
 

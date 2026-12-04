@@ -1,10 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { apiFetch } from "@/lib/api-client"
 import { useParams, useRouter } from "next/navigation"
-import Cookies from "js-cookie"
 import { ArrowLeft, Star } from "lucide-react"
-import { getApiUrl } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 
 type Conversation = {
@@ -27,8 +26,6 @@ type Message = {
 }
 
 export default function AiFeedbackDetailPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const params = useParams<{ id: string }>()
   const router = useRouter()
   const [loading, setLoading] = useState(true)
@@ -36,11 +33,11 @@ export default function AiFeedbackDetailPage() {
   const [messages, setMessages] = useState<Message[]>([])
 
   const load = useCallback(async () => {
-    if (!params.id || !token) return
+    if (!params.id) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/ai-chat/admin/conversations/${params.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/ai-chat/admin/conversations/${params.id}`, {
+        
       })
       const json = await res.json()
       if (res.ok && json?.success) {
@@ -56,7 +53,7 @@ export default function AiFeedbackDetailPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, params.id, token])
+  }, [params.id])
 
   useEffect(() => {
     load()

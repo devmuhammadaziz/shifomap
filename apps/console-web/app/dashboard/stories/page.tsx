@@ -1,9 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import Cookies from "js-cookie"
+import { apiFetch } from "@/lib/api-client"
 import { toast } from "sonner"
-import { getApiUrl } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { ImagePlus, Plus, Trash2, Pencil, X } from "lucide-react"
 
@@ -17,26 +16,24 @@ type Story = {
   createdAt: string
 }
 
-function resolveUrl(apiUrl: string, url: string): string {
+function resolveUrl(url: string): string {
   if (!url) return ""
-  if (url.startsWith("http")) return url
-  if (url.startsWith("/v1/")) return apiUrl + url
+  if (/^https?:\/\//i.test(url)) return url
+  if (url.startsWith("/v1/")) return `/api/proxy${url}`
+  if (url.startsWith("/")) return url
   return url
 }
 
 export default function StoriesAdminPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [items, setItems] = useState<Story[]>([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<Story | null>(null)
   const [creating, setCreating] = useState(false)
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/stories/admin`, { headers: { Authorization: `Bearer ${token}` } })
+      const res = await apiFetch(`/v1/stories/admin`, {  })
       const json = await res.json()
       if (!res.ok || !json?.success) {
         toast.error(json?.error ?? "Failed to load stories")
@@ -50,17 +47,16 @@ export default function StoriesAdminPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, token])
+  }, [])
 
   useEffect(() => {
     load()
   }, [load])
 
   const remove = async (id: string) => {
-    if (!token) return
-    await fetch(`${apiUrl}/v1/stories/admin/${id}`, {
+    await apiFetch(`/v1/stories/admin/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      
     })
     load()
   }
@@ -85,7 +81,7 @@ export default function StoriesAdminPage() {
           {items.map((s) => (
             <div key={s._id} className="bg-white rounded-2xl border border-[color:var(--line)] overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={resolveUrl(apiUrl, s.imageUrl)} alt="" className="w-full aspect-[9/16] object-contain bg-[color:var(--canvas)]" />
+              <img src={resolveUrl(s.imageUrl)} alt="" className="w-full aspect-[9/16] object-contain bg-[color:var(--canvas)]" />
               <div className="p-3">
                 <p className="font-semibold text-[color:var(--ink)]">{s.title}</p>
                 <p className="text-xs text-[color:var(--ink-3)] mt-1">order: {s.order} · {s.isActive ? "active" : "inactive"}</p>
@@ -105,8 +101,6 @@ export default function StoriesAdminPage() {
 
       {(creating || editing) && (
         <StoryEditor
-          apiUrl={apiUrl}
-          token={token}
           existing={editing}
           onClose={() => {
             setCreating(false)
@@ -124,14 +118,10 @@ export default function StoriesAdminPage() {
 }
 
 function StoryEditor({
-  apiUrl,
-  token,
   existing,
   onClose,
-  onSaved,
+  onSaved
 }: {
-  apiUrl: string
-  token: string | null
   existing: Story | null
   onClose: () => void
   onSaved: () => void
@@ -147,7 +137,6 @@ function StoryEditor({
   const fileRef = useRef<HTMLInputElement>(null)
 
   const upload = async (file: File) => {
-    if (!token) return
     if (file.size > 15 * 1024 * 1024) {
       setError("File is too large (maximum 15MB)")
       return
@@ -157,9 +146,9 @@ function StoryEditor({
     try {
       const fd = new FormData()
       fd.append("file", file)
-      const res = await fetch(`${apiUrl}/v1/files`, {
+      const res = await apiFetch(`/v1/files`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        
         body: fd,
       })
       if (!res.ok) {
@@ -185,7 +174,6 @@ function StoryEditor({
   }
 
   const save = async () => {
-    if (!token) return
     if (!title.trim() || !imageUrl.trim()) {
       setError("title and image are required")
       return
@@ -200,9 +188,9 @@ function StoryEditor({
         isActive,
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
       }
-      const res = await fetch(`${apiUrl}/v1/stories/admin${existing ? `/${existing._id}` : ""}`, {
+      const res = await apiFetch(`/v1/stories/admin${existing ? `/${existing._id}` : ""}`, {
         method: existing ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json", },
         body: JSON.stringify(body),
       })
       const json = await res.json()
@@ -231,7 +219,7 @@ function StoryEditor({
             {imageUrl ? (
               <div className="relative rounded-xl overflow-hidden border border-[color:var(--line)] mb-2 aspect-[9/16]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={resolveUrl(apiUrl, imageUrl)} alt="" className="w-full h-full object-contain bg-[color:var(--canvas)]" />
+                <img src={resolveUrl(imageUrl)} alt="" className="w-full h-full object-contain bg-[color:var(--canvas)]" />
                 <button onClick={() => setImageUrl("")} className="absolute top-2 right-2 bg-black/60 text-white rounded-full p-1.5">
                   <X className="h-4 w-4" />
                 </button>

@@ -1,11 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
-import Cookies from "js-cookie"
+import { apiFetch } from "@/lib/api-client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { BarChart3, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { getApiUrl } from "@/lib/api"
 
 type SeriesItem = { label: string; value: number }
 type DayItem = { day: string; value: number }
@@ -18,8 +17,6 @@ type AnalyticsData = {
 }
 
 export default function AnalyticsPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [loading, setLoading] = useState(true)
   const [data, setData] = useState<AnalyticsData>({
     patientsByDay: [],
@@ -30,18 +27,17 @@ export default function AnalyticsPage() {
   })
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/users/analytics`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/users/analytics`, {
+        
       })
       const json = await res.json()
       if (res.ok && json?.success) setData(json.data)
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, token])
+  }, [])
 
   useEffect(() => {
     load()

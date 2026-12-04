@@ -1,10 +1,9 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import Cookies from "js-cookie"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { apiFetch } from "@/lib/api-client"
 import { Bold, Italic, Link2, Underline, Send } from "lucide-react"
 import { toast } from "sonner"
-import { getApiUrl } from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import {
@@ -38,29 +37,18 @@ type Broadcast = {
 }
 
 export default function BotMessagesPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const editorRef = useRef<HTMLDivElement>(null)
   const [users, setUsers] = useState<BotUser[]>([])
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([])
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
 
-  const headers = useMemo(
-    () => ({
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    }),
-    [token]
-  )
-
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
       const [usersRes, broadcastsRes] = await Promise.all([
-        fetch(`${apiUrl}/v1/notify-bot/users`, { headers }),
-        fetch(`${apiUrl}/v1/notify-bot/broadcasts`, { headers }),
+        apiFetch(`/v1/notify-bot/users`),
+        apiFetch(`/v1/notify-bot/broadcasts`),
       ])
       const usersJson = await usersRes.json().catch(() => null)
       const broadcastsJson = await broadcastsRes.json().catch(() => null)
@@ -71,7 +59,7 @@ export default function BotMessagesPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, headers, token])
+  }, [])
 
   useEffect(() => {
     void load()
@@ -99,9 +87,9 @@ export default function BotMessagesPage() {
     if (!window.confirm(`Send this message to ${active} connected bot users?`)) return
     setSending(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/notify-bot/broadcasts`, {
+      const res = await apiFetch(`/v1/notify-bot/broadcasts`, {
         method: "POST",
-        headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ html }),
       })
       const json = await res.json().catch(() => null)

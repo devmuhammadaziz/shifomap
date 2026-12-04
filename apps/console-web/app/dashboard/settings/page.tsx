@@ -1,14 +1,13 @@
 "use client"
 
 import { useState } from "react"
+import { apiFetch } from "@/lib/api-client"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { useAuthStore } from "@/store/auth-store"
 import { Lock, Eye, EyeOff, User } from "lucide-react"
-import { getApiUrl } from "@/lib/api"
-import Cookies from "js-cookie"
 
 export default function SettingsPage() {
   const user = useAuthStore((s) => s.user)
@@ -51,21 +50,12 @@ export default function SettingsPage() {
     setProfileLoading(true)
 
     try {
-      // Get auth token from cookies
-      const token = Cookies.get("console_auth_token")
-      if (!token) {
-        setProfileMessage({ type: "error", text: "Not authenticated. Please login again." })
-        setProfileLoading(false)
-        return
-      }
-
+      
       // Call API to update profile
-      const apiUrl = getApiUrl()
-      const response = await fetch(`${apiUrl}/v1/auth/updateProfile`, {
+      const response = await apiFetch(`/v1/auth/updateProfile`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           displayName: displayName.trim(),
@@ -115,21 +105,12 @@ export default function SettingsPage() {
     setPasswordLoading(true)
 
     try {
-      // Get auth token from cookies
-      const token = Cookies.get("console_auth_token")
-      if (!token) {
-        setPasswordMessage({ type: "error", text: "Not authenticated. Please login again." })
-        setPasswordLoading(false)
-        return
-      }
-
+      
       // Call API to change password
-      const apiUrl = getApiUrl()
-      const response = await fetch(`${apiUrl}/v1/auth/changePassword`, {
+      const response = await apiFetch(`/v1/auth/changePassword`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           currentPassword,

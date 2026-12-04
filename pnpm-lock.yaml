@@ -177,9 +177,6 @@ importers:
       iconsax-react:
         specifier: 0.0.8
         version: 0.0.8(react@19.3.0)
-      js-cookie:
-        specifier: ^3.0.5
-        version: 3.0.5
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@19.3.0)
@@ -211,9 +208,6 @@ importers:
         specifier: ^5.0.10
         version: 5.0.10(@types/react@19.1.10)(react@19.3.0)
     devDependencies:
-      '@types/js-cookie':
-        specifier: ^3.0.6
-        version: 3.0.6
       '@types/node':
         specifier: ^22.10.2
         version: 22.10.2

@@ -1,9 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Cookies from "js-cookie"
+import { apiFetch } from "@/lib/api-client"
 import { toast } from "sonner"
-import { getApiUrl } from "@/lib/api"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -29,8 +28,6 @@ type PharmacyRow = {
 }
 
 export default function PharmaciesAdminPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [items, setItems] = useState<PharmacyRow[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState("")
@@ -40,11 +37,10 @@ export default function PharmaciesAdminPage() {
   const [lng, setLng] = useState("")
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/pharmacies/admin`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/pharmacies/admin`, {
+        
       })
       const json = await res.json()
       if (!res.ok || !json?.success) {
@@ -59,14 +55,13 @@ export default function PharmaciesAdminPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, token])
+  }, [])
 
   useEffect(() => {
     load()
   }, [load])
 
   const create = async () => {
-    if (!token) return
     const body = {
       name: name.trim(),
       city: city.trim(),
@@ -74,9 +69,9 @@ export default function PharmaciesAdminPage() {
       lat: Number(lat),
       lng: Number(lng),
     }
-    const res = await fetch(`${apiUrl}/v1/pharmacies/admin`, {
+    const res = await apiFetch(`/v1/pharmacies/admin`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json", },
       body: JSON.stringify(body),
     })
     if (res.ok) {
@@ -89,19 +84,17 @@ export default function PharmaciesAdminPage() {
   }
 
   const remove = async (id: string) => {
-    if (!token) return
-    const res = await fetch(`${apiUrl}/v1/pharmacies/admin/${id}`, {
+    const res = await apiFetch(`/v1/pharmacies/admin/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      
     })
     if (res.ok) load()
   }
 
   const seed = async () => {
-    if (!token) return
-    const res = await fetch(`${apiUrl}/v1/pharmacies/admin/seed`, {
+    const res = await apiFetch(`/v1/pharmacies/admin/seed`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
+      
     })
     if (res.ok) load()
   }

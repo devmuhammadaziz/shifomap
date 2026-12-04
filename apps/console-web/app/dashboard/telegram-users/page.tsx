@@ -1,9 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Cookies from "js-cookie"
+import { apiFetch } from "@/lib/api-client"
 import { SearchNormal1, Send2 } from "iconsax-react"
-import { getApiUrl } from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -37,19 +36,16 @@ type TelegramUserItem = {
 }
 
 export default function TelegramUsersPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState<TelegramUserItem[]>([])
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
       const qs = new URLSearchParams({ search: search.trim() })
-      const res = await fetch(`${apiUrl}/v1/users/telegram?${qs.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/users/telegram?${qs.toString()}`, {
+        
       })
       const json = await res.json()
       setItems(res.ok && json?.success ? json.data?.items ?? [] : [])
@@ -58,7 +54,7 @@ export default function TelegramUsersPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, search, token])
+  }, [search])
 
   useEffect(() => {
     load()

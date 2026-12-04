@@ -1,9 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import Cookies from "js-cookie"
+import { apiFetch } from "@/lib/api-client"
 import { toast } from "sonner"
-import { getApiUrl } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { ImagePlus, Heart, MessageCircle, Trash2, Pencil, Plus, X, Search, MessagesSquare, Loader2 } from "lucide-react"
 
@@ -48,16 +47,15 @@ function timeAgoShort(iso: string): string {
   return new Date(iso).toLocaleDateString()
 }
 
-function resolveUrl(apiUrl: string, url: string): string {
+function resolveUrl(url: string): string {
   if (!url) return ""
-  if (url.startsWith("http")) return url
-  if (url.startsWith("/v1/")) return apiUrl + url
+  if (/^https?:\/\//i.test(url)) return url
+  if (url.startsWith("/v1/")) return `/api/proxy${url}`
+  if (url.startsWith("/")) return url
   return url
 }
 
 export default function PostsAdminPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [items, setItems] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
@@ -68,8 +66,7 @@ export default function PostsAdminPage() {
     setLoading(true)
     try {
       const headers: HeadersInit = {}
-      if (token) headers.Authorization = `Bearer ${token}`
-      const res = await fetch(`${apiUrl}/v1/posts?limit=50`, { headers })
+      const res = await apiFetch(`/v1/posts?limit=50`, { headers })
       const json = await res.json()
       if (!res.ok || !json?.success) {
         toast.error(json?.error ?? "Failed to load posts")
@@ -83,18 +80,17 @@ export default function PostsAdminPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, token])
+  }, [])
 
   useEffect(() => {
     load()
   }, [load])
 
   const onDelete = async (id: string) => {
-    if (!token) return
     if (!confirm("Delete this post?")) return
-    await fetch(`${apiUrl}/v1/posts/${id}`, {
+    await apiFetch(`/v1/posts/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      
     })
     await load()
   }
@@ -125,7 +121,7 @@ export default function PostsAdminPage() {
           {items.map((p) => (
             <div key={p._id} className="relative bg-white rounded-2xl border border-[color:var(--line)] overflow-hidden hover:shadow-md transition-shadow">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={resolveUrl(apiUrl, p.imageUrls?.[0] || p.imageUrl)} alt="" className="w-full aspect-square object-cover" />
+              <img src={resolveUrl(p.imageUrls?.[0] || p.imageUrl)} alt="" className="w-full aspect-square object-cover" />
               {(p.imageUrls?.length ?? 0) > 1 ? (
                 <div className="absolute right-2 top-2 bg-black/65 text-white text-[11px] px-2 py-1 rounded-full">
                   {p.imageUrls!.length} photos
@@ -183,8 +179,6 @@ export default function PostsAdminPage() {
 
       {creating || editing ? (
         <PostEditor
-          token={token}
-          apiUrl={apiUrl}
           existing={editing}
           onClose={() => {
             setCreating(false)
@@ -200,8 +194,6 @@ export default function PostsAdminPage() {
 
       {viewingComments ? (
         <CommentsViewer
-          token={token}
-          apiUrl={apiUrl}
           post={viewingComments}
           onClose={() => setViewingComments(null)}
           onCommentDeleted={() => {
@@ -220,14 +212,10 @@ export default function PostsAdminPage() {
 }
 
 function CommentsViewer({
-  token,
-  apiUrl,
   post,
   onClose,
-  onCommentDeleted,
+  onCommentDeleted
 }: {
-  token: string | null
-  apiUrl: string
   post: Post
   onClose: () => void
   onCommentDeleted: () => void
@@ -239,12 +227,11 @@ function CommentsViewer({
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${apiUrl}/v1/posts/${post._id}/comments-admin?limit=500`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/posts/${post._id}/comments-admin?limit=500`, {
+        
       })
       const json = await res.json()
       if (!res.ok || !json?.success) throw new Error(json?.error ?? "Failed to load")
@@ -255,7 +242,7 @@ function CommentsViewer({
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, post._id, token])
+  }, [post._id])
 
   useEffect(() => {
     load()
@@ -273,15 +260,13 @@ function CommentsViewer({
   }, [comments, search])
 
   const onDelete = async (commentId: string) => {
-    if (!token) return
     if (!confirm("Delete this comment? This cannot be undone.")) return
     setDeletingId(commentId)
     try {
-      const res = await fetch(
-        `${apiUrl}/v1/posts/${post._id}/comments/${commentId}`,
+      const res = await apiFetch(`/v1/posts/${post._id}/comments/${commentId}`,
         {
           method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
+          
         },
       )
       const json = await res.json()
@@ -303,7 +288,7 @@ function CommentsViewer({
           <div className="flex items-start gap-3 flex-1 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={resolveUrl(apiUrl, post.imageUrls?.[0] || post.imageUrl)}
+              src={resolveUrl(post.imageUrls?.[0] || post.imageUrl)}
               alt=""
               className="w-12 h-12 rounded-lg object-cover bg-[color:var(--canvas)] flex-shrink-0"
             />
@@ -384,7 +369,7 @@ function CommentsViewer({
               {filtered.map((c) => {
                 const name = commentDisplayName(c)
                 const initial = (name[0] ?? "?").toUpperCase()
-                const avatar = c.patientAvatar ? resolveUrl(apiUrl, c.patientAvatar) : null
+                const avatar = c.patientAvatar ? resolveUrl(c.patientAvatar) : null
                 const isDeleting = deletingId === c._id
                 return (
                   <li key={c._id} className="flex items-start gap-3 p-4 hover:bg-[color:var(--canvas)] transition-colors">
@@ -438,14 +423,10 @@ function CommentsViewer({
 }
 
 function PostEditor({
-  token,
-  apiUrl,
   existing,
   onClose,
-  onSaved,
+  onSaved
 }: {
-  token: string | null
-  apiUrl: string
   existing: Post | null
   onClose: () => void
   onSaved: () => void
@@ -461,7 +442,6 @@ function PostEditor({
   const fileRef = useRef<HTMLInputElement>(null)
 
   const onPickFile = async (file: File) => {
-    if (!token) return
     if (file.size > 15 * 1024 * 1024) {
       setError("File is too large (maximum 15MB)")
       return
@@ -471,9 +451,9 @@ function PostEditor({
     try {
       const fd = new FormData()
       fd.append("file", file)
-      const res = await fetch(`${apiUrl}/v1/files`, {
+      const res = await apiFetch(`/v1/files`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        
         body: fd,
       })
       if (!res.ok) {
@@ -504,7 +484,6 @@ function PostEditor({
   }
 
   const save = async () => {
-    if (!token) return
     if (!imageUrls.length) {
       setError("At least one image is required")
       return
@@ -520,9 +499,9 @@ function PostEditor({
           .map((t) => t.trim().replace(/^#/, ""))
           .filter(Boolean),
       }
-      const res = await fetch(`${apiUrl}/v1/posts${existing ? `/${existing._id}` : ""}`, {
+      const res = await apiFetch(`/v1/posts${existing ? `/${existing._id}` : ""}`, {
         method: existing ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json", },
         body: JSON.stringify(body),
       })
       const json = await res.json()
@@ -553,7 +532,7 @@ function PostEditor({
                 {imageUrls.map((u, i) => (
                   <div key={`${u}-${i}`} className="relative rounded-xl overflow-hidden border border-[color:var(--line)] aspect-square">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={resolveUrl(apiUrl, u)} alt="" className="w-full h-full object-cover" />
+                    <img src={resolveUrl(u)} alt="" className="w-full h-full object-cover" />
                     <button
                       onClick={() => setImageUrls((arr) => arr.filter((_, idx) => idx !== i))}
                       className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 hover:bg-black/80"

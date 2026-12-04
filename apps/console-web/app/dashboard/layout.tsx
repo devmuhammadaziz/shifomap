@@ -6,29 +6,30 @@ import { useAuthStore } from "@/store/auth-store"
 import Sidebar from "@/components/sidebar"
 import { MobileNavProvider } from "@/components/mobile-nav"
 import { MobileTopbar } from "@/components/mobile-topbar"
+import { SessionGuard } from "@/components/session-guard"
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
-  const { isAuthenticated, checkAuth } = useAuthStore()
+  const { isAuthenticated, ready, checkAuth } = useAuthStore()
 
   useEffect(() => {
-    checkAuth()
+    void checkAuth()
   }, [checkAuth])
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (ready && !isAuthenticated) {
       router.replace("/auth/login?from=/dashboard")
     }
-  }, [isAuthenticated, router])
+  }, [isAuthenticated, ready, router])
 
   useEffect(() => {
     const interval = setInterval(() => {
-      checkAuth()
+      void checkAuth()
     }, 60 * 1000)
     return () => clearInterval(interval)
   }, [checkAuth])
 
-  if (!isAuthenticated) {
+  if (!ready || !isAuthenticated) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-canvas px-4">
         <div className="w-full max-w-sm rounded-[28px] border border-[color:var(--line)] bg-white px-8 py-6 shadow-editorial">
@@ -40,6 +41,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <MobileNavProvider>
+      <SessionGuard />
       <div className="min-h-[100dvh] bg-canvas">
         <MobileTopbar />
         <Sidebar />

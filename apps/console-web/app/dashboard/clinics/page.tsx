@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { apiFetch } from "@/lib/api-client"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -31,8 +32,6 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Eye, Loader2, Play, Search, Copy, Check } from "lucide-react"
-import { getApiUrl } from "@/lib/api"
-import Cookies from "js-cookie"
 import { formatDateTime } from "@/lib/format-date"
 import { toast } from "sonner"
 
@@ -120,21 +119,8 @@ export default function ClinicsPage() {
   const fetchClinics = async (search?: string) => {
     if (!search) setLoading(true)
     try {
-      const token = Cookies.get("console_auth_token")
-      if (!token) {
-        setError("Not authenticated")
-        setLoading(false)
-        setSearchLoading(false)
-        return
-      }
-
-      const apiUrl = getApiUrl()
       const searchParam = search ? `&search=${encodeURIComponent(search)}` : ""
-      const response = await fetch(`${apiUrl}/v1/clinics?limit=100${searchParam}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
+      const response = await apiFetch(`/v1/clinics?limit=100${searchParam}`)
 
       const data = await response.json()
       if (!response.ok || !data.success) {
@@ -158,19 +144,10 @@ export default function ClinicsPage() {
     setCreating(true)
 
     try {
-      const token = Cookies.get("console_auth_token")
-      if (!token) {
-        setError("Not authenticated")
-        setCreating(false)
-        return
-      }
-
-      const apiUrl = getApiUrl()
-      const response = await fetch(`${apiUrl}/v1/clinics/create`, {
+      const response = await apiFetch(`/v1/clinics/create`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(formData),
       })
@@ -207,12 +184,9 @@ export default function ClinicsPage() {
   const handleActivateClinic = async (clinicId: string, clinicName: string) => {
     setActivatingClinicId(clinicId)
     try {
-      const token = Cookies.get("console_auth_token")
-      const apiUrl = getApiUrl()
-      const response = await fetch(`${apiUrl}/v1/clinics/${clinicId}/activate`, {
+      const response = await apiFetch(`/v1/clinics/${clinicId}/activate`, {
         method: "PATCH",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
       })

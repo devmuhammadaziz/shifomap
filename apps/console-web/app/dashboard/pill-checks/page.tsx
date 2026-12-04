@@ -1,9 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Cookies from "js-cookie"
+import { apiFetch } from "@/lib/api-client"
 import { toast } from "sonner"
-import { getApiUrl } from "@/lib/api"
 import { PillBottle } from "lucide-react"
 
 type Row = {
@@ -17,8 +16,6 @@ type Row = {
 }
 
 export default function PillChecksPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [rows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [from, setFrom] = useState("")
@@ -26,15 +23,14 @@ export default function PillChecksPage() {
   const [q, setQ] = useState("")
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
       const sp = new URLSearchParams()
       if (from) sp.set("from", from)
       if (to) sp.set("to", to)
       if (q.trim()) sp.set("q", q.trim())
-      const res = await fetch(`${apiUrl}/v1/admin/pill-check-stats?${sp.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/admin/pill-check-stats?${sp.toString()}`, {
+        
       })
       const json = await res.json()
       if (!res.ok || !json?.success) {
@@ -49,7 +45,7 @@ export default function PillChecksPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, from, to, q, token])
+  }, [from, to, q])
 
   useEffect(() => {
     load()

@@ -1,10 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Cookies from "js-cookie"
+import { apiFetch } from "@/lib/api-client"
 import Link from "next/link"
 import { toast } from "sonner"
-import { getApiUrl } from "@/lib/api"
 import { MessageSquare, Star } from "lucide-react"
 
 type ConversationListItem = {
@@ -20,18 +19,15 @@ type ConversationListItem = {
 }
 
 export default function AiFeedbacksPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [items, setItems] = useState<ConversationListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [feedbackFilter, setFeedbackFilter] = useState<"all" | "rated" | "dismissed" | "none">("all")
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}/v1/ai-chat/admin/conversations?limit=80&feedback=${feedbackFilter}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/ai-chat/admin/conversations?limit=80&feedback=${feedbackFilter}`, {
+        
       })
       const json = await res.json()
       if (!res.ok || !json?.success) {
@@ -46,7 +42,7 @@ export default function AiFeedbacksPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, feedbackFilter, token])
+  }, [feedbackFilter])
 
   useEffect(() => {
     load()

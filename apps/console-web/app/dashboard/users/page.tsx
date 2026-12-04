@@ -1,8 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Cookies from "js-cookie"
-import { getApiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api-client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -46,8 +45,6 @@ type PatientItem = {
 }
 
 export default function UsersPage() {
-  const apiUrl = getApiUrl()
-  const token = useMemo(() => Cookies.get("console_auth_token") || null, [])
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [genderFilter, setGenderFilter] = useState<string>("all")
@@ -57,7 +54,6 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
-    if (!token) return
     setLoading(true)
     try {
       const params = new URLSearchParams({
@@ -66,8 +62,8 @@ export default function UsersPage() {
         gender: genderFilter,
         city: cityFilter,
       })
-      const res = await fetch(`${apiUrl}/v1/users/patients?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await apiFetch(`/v1/users/patients?${params.toString()}`, {
+        
       })
       const json = await res.json()
       if (res.ok && json?.success) {
@@ -83,7 +79,7 @@ export default function UsersPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiUrl, cityFilter, genderFilter, search, statusFilter, token])
+  }, [cityFilter, genderFilter, search, statusFilter])
 
   useEffect(() => {
     load()

@@ -20,6 +20,12 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "ShifoYoʻl Console",
   description: "Platform admin — clinics, users, analytics",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: { index: false, follow: false, noimageindex: true },
+  },
 }
 
 export const viewport: Viewport = {
