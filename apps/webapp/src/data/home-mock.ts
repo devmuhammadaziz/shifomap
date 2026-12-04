@@ -1,0 +1,242 @@
+/** Realistic Uzbek mock data (UZS). Used when API is empty / offline. */
+
+export type MockClinic = {
+  id: string
+  name: string
+  city: string
+  category: string
+  rating: number
+  reviews: number
+  logoUrl: string
+  coverUrl: string
+  branchesCount: number
+  distanceKm: number
+  isOpen: boolean
+  tags: string[]
+  phone?: string
+}
+
+export type MockService = {
+  id: string
+  title: string
+  clinicName: string
+  priceUzs: number
+  durationMin: number
+  imageUrl: string
+}
+
+export type MockBooking = {
+  id: string
+  serviceTitle: string
+  doctorName: string
+  clinicName: string
+  scheduledDate: string
+  scheduledTime: string
+  status: 'Tasdiqlangan' | 'Kutilmoqda'
+  priceUzs: number
+}
+
+export type MockPill = {
+  id: string
+  name: string
+  dose: string
+  nextAt: string
+}
+
+export type MockRecent = {
+  id: string
+  title: string
+  caption: string
+  path: string
+  kind: 'clinic' | 'doctor' | 'service'
+}
+
+const COVER_A = 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=800&q=80'
+const COVER_B = 'https://images.unsplash.com/photo-1516549655169-df83a0774514?w=800&q=80'
+const COVER_C = 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=800&q=80'
+const COVER_D = 'https://images.unsplash.com/photo-1586773862415-b7f4e8d0bf8f?w=800&q=80'
+
+export const MOCK_CLINICS: MockClinic[] = [
+  {
+    id: 'c1',
+    name: 'Medion Klinikasi',
+    city: 'Toshkent',
+    category: 'Ko‘p tarmoqli',
+    rating: 4.8,
+    reviews: 312,
+    logoUrl: COVER_A,
+    coverUrl: COVER_A,
+    branchesCount: 4,
+    distanceKm: 1.2,
+    isOpen: true,
+    tags: ['Terapiya', 'Lab', 'MRT'],
+    phone: '+998 71 200 00 11',
+  },
+  {
+    id: 'c2',
+    name: 'Akfa Medline',
+    city: 'Toshkent',
+    category: 'Diagnostika',
+    rating: 4.7,
+    reviews: 198,
+    logoUrl: COVER_B,
+    coverUrl: COVER_B,
+    branchesCount: 3,
+    distanceKm: 2.4,
+    isOpen: true,
+    tags: ['Kardiologiya', 'UZI', 'Qon tahlili'],
+    phone: '+998 71 203 00 00',
+  },
+  {
+    id: 'c3',
+    name: 'Samarkand Premium',
+    city: 'Samarqand',
+    category: 'Stomatologiya',
+    rating: 4.9,
+    reviews: 86,
+    logoUrl: COVER_C,
+    coverUrl: COVER_C,
+    branchesCount: 2,
+    distanceKm: 3.1,
+    isOpen: false,
+    tags: ['Stomatologiya', 'Implant'],
+    phone: '+998 66 233 45 67',
+  },
+  {
+    id: 'c4',
+    name: "Shifo Yo'li Markazi",
+    city: 'Toshkent',
+    category: 'Terapiya',
+    rating: 4.6,
+    reviews: 154,
+    logoUrl: COVER_D,
+    coverUrl: COVER_D,
+    branchesCount: 5,
+    distanceKm: 0.8,
+    isOpen: true,
+    tags: ['Pediatriya', 'Terapiya', 'Uyga chaqirish'],
+    phone: '+998 90 123 45 67',
+  },
+  {
+    id: 'c5',
+    name: 'Neo Dent',
+    city: 'Toshkent',
+    category: 'Stomatologiya',
+    rating: 4.5,
+    reviews: 67,
+    logoUrl: COVER_C,
+    coverUrl: COVER_C,
+    branchesCount: 1,
+    distanceKm: 4.6,
+    isOpen: true,
+    tags: ['Ortodontiya', 'Estetika'],
+    phone: '+998 71 150 50 50',
+  },
+]
+
+export const MOCK_SERVICES: MockService[] = [
+  {
+    id: 's1',
+    title: 'Umumiy terapevt ko‘rigi',
+    clinicName: 'Medion Klinikasi',
+    priceUzs: 150_000,
+    durationMin: 30,
+    imageUrl: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400&q=80',
+  },
+  {
+    id: 's2',
+    title: 'Kardiolog konsultatsiyasi',
+    clinicName: 'Akfa Medline',
+    priceUzs: 280_000,
+    durationMin: 40,
+    imageUrl: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&q=80',
+  },
+  {
+    id: 's3',
+    title: 'Qon tahlili (to‘liq)',
+    clinicName: 'Akfa Medline',
+    priceUzs: 95_000,
+    durationMin: 15,
+    imageUrl: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?w=400&q=80',
+  },
+  {
+    id: 's4',
+    title: 'Tish tozalash (ultratovush)',
+    clinicName: 'Samarkand Premium',
+    priceUzs: 320_000,
+    durationMin: 45,
+    imageUrl: 'https://images.unsplash.com/photo-1606811841689-23dfddce3e95?w=400&q=80',
+  },
+  {
+    id: 's5',
+    title: 'Pediatr ko‘rigi',
+    clinicName: "Shifo Yo'li Markazi",
+    priceUzs: 180_000,
+    durationMin: 30,
+    imageUrl: 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=400&q=80',
+  },
+  {
+    id: 's6',
+    title: 'MRT — bosh miya',
+    clinicName: 'Akfa Medline',
+    priceUzs: 750_000,
+    durationMin: 60,
+    imageUrl: 'https://images.unsplash.com/photo-1516549655169-df83a0774514?w=400&q=80',
+  },
+]
+
+export const MOCK_NEXT_BOOKING: MockBooking = {
+  id: 'b1',
+  serviceTitle: 'Kardiolog konsultatsiyasi',
+  doctorName: 'Dr. Nodira Karimova',
+  clinicName: 'Akfa Medline',
+  scheduledDate: '2026-12-08',
+  scheduledTime: '10:30',
+  status: 'Tasdiqlangan',
+  priceUzs: 280_000,
+}
+
+export const MOCK_NEXT_PILL: MockPill = {
+  id: 'p1',
+  name: 'Amoksitsillin 500mg',
+  dose: '1 kapsulа',
+  nextAt: '14:00',
+}
+
+export const MOCK_RECENT: MockRecent[] = [
+  {
+    id: 'r1',
+    title: 'Dr. Nodira Karimova',
+    caption: 'Kardiolog · Akfa Medline',
+    path: '/doctor/d1',
+    kind: 'doctor',
+  },
+  {
+    id: 'r2',
+    title: 'Medion Klinikasi',
+    caption: '1.2 km · Hozir ochiq',
+    path: '/clinic/c1',
+    kind: 'clinic',
+  },
+  {
+    id: 'r3',
+    title: 'Umumiy terapevt ko‘rigi',
+    caption: '150 000 UZS · 30 daqiqa',
+    path: '/service/s1',
+    kind: 'service',
+  },
+]
+
+export function formatUzs(amount: number): string {
+  return `${amount.toLocaleString('uz-UZ')} UZS`
+}
+
+export function formatDateUz(iso: string): string {
+  const [y, m, d] = iso.split('-')
+  return `${d}.${m}.${y}`
+}
+
+export function formatDistance(km: number): string {
+  if (km < 1) return `${Math.round(km * 1000)} m`
+  return `${km.toFixed(1)} km`
+}

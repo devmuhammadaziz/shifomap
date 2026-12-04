@@ -1,0 +1,75 @@
+---
+description: ShifoYo'l performance rules — React optimization, API efficiency, DB queries. Apply everywhere.
+globs: ["**/*.tsx", "**/*.ts"]
+---
+
+# PERFORMANCE RULES
+
+## REACT / NEXT.JS
+
+- Dynamic imports for heavy pages: const DashboardPage = dynamic(() => import('./Dashboard'), { ssr: false })
+- Images: always next/image with explicit width/height — never raw <img>
+- Lists with 50+ items: use react-window or @tanstack/virtual for virtualization
+- API calls: React Query (@tanstack/react-query) for all server state — no useEffect + fetch pattern
+- Memoization: useMemo for derived data >10 items, useCallback for event handlers passed as props
+- Never: useEffect to sync state from props — use derived state or key prop reset
+
+## REACT QUERY PATTERNS
+
+```typescript
+// Standard query
+const { data, isLoading } = useQuery({
+  queryKey: ['bronlar', clinicId, filters],
+  queryFn: () => fetchBronlar(clinicId, filters),
+  staleTime: 2 * 60 * 1000,  // 2 minutes
+  gcTime: 10 * 60 * 1000,    // 10 minutes in cache
+})
+
+// Mutation with optimistic update
+const { mutate } = useMutation({
+  mutationFn: updateBronStatus,
+  onMutate: async (newData) => {
+    await queryClient.cancelQueries({ queryKey: ['bronlar'] })
+    const previous = queryClient.getQueryData(['bronlar'])
+    queryClient.setQueryData(['bronlar'], (old) => /* optimistic update */)
+    return { previous }
+  },
+  onError: (err, newData, context) => {
+    queryClient.setQueryData(['bronlar'], context.previous)
+  },
+  onSettled: () => queryClient.invalidateQueries({ queryKey: ['bronlar'] }),
+})
+```
+
+## DATABASE PERFORMANCE
+
+- N+1 prevention: always use Prisma include/select, never query inside a loop
+- Pagination: cursor-based for large datasets (appointments log), offset for small paginated tables
+- Indexes required on: clinicId, status, createdAt, deletedAt, phone
+- Avoid: prisma.findMany() with no where clause on large tables
+
+## BUNDLE SIZE
+
+- Tree-shake iconsax: import { Hospital } from 'iconsax-react' — never import * 
+- Date library: date-fns (tree-shakeable) — never moment.js
+- Charts: recharts (already in project) — do not add chart.js or d3 for single charts
+
+## LOADING STATES — SKELETON PATTERN (not spinners)
+
+```tsx
+// Every data-dependent section gets a skeleton, not a spinner
+const SkeletonCard = () => (
+  <div className="animate-pulse">
+    <div className="h-4 bg-slate-100 rounded-lg w-1/3 mb-3" />
+    <div className="h-8 bg-slate-100 rounded-lg w-1/2 mb-2" />
+    <div className="h-3 bg-slate-100 rounded-lg w-1/4" />
+  </div>
+)
+```
+
+## WEB VITALS TARGETS
+LCP: < 2.5s
+FID/INP: < 100ms  
+CLS: < 0.1
+
+Achieve via: static shell render, skeleton loaders, optimistic UI on mutations, image optimization

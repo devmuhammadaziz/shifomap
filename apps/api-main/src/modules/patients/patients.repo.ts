@@ -60,6 +60,42 @@ export async function findPatientByPhone(phone: string): Promise<PatientDoc | nu
   })
 }
 
+export async function findPatientByTelegramChatId(tgChatId: number): Promise<PatientDoc | null> {
+  const db = getDb()
+  return db.collection<PatientDoc>(PATIENTS_COLLECTION).findOne({
+    telegramChatId: tgChatId,
+    deletedAt: null,
+  })
+}
+
+export async function linkPatientTelegram(
+  patientId: ObjectId,
+  data: {
+    telegramChatId: number
+    telegramUsername?: string | null
+    fullName?: string
+    gender?: "male" | "female"
+    age?: number | null
+    language?: PatientLanguage
+  }
+): Promise<PatientDoc | null> {
+  const db = getDb()
+  const now = new Date()
+  const set: Record<string, unknown> = {
+    telegramChatId: data.telegramChatId,
+    updatedAt: now,
+    "auth.lastLoginAt": now,
+  }
+  if (data.telegramUsername !== undefined) set.telegramUsername = data.telegramUsername
+  if (data.fullName) set.fullName = data.fullName
+  if (data.gender) set.gender = data.gender
+  if (data.age !== undefined) set.age = data.age
+  if (data.language) set["preferences.language"] = data.language
+  if (data.telegramUsername) set["contacts.telegram"] = data.telegramUsername
+  await db.collection<PatientDoc>(PATIENTS_COLLECTION).updateOne({ _id: patientId }, { $set: set })
+  return db.collection<PatientDoc>(PATIENTS_COLLECTION).findOne({ _id: patientId })
+}
+
 export async function findPatientById(id: ObjectId): Promise<PatientDoc | null> {
   const db = getDb()
   return db.collection<PatientDoc>(PATIENTS_COLLECTION).findOne({ _id: id, deletedAt: null })
@@ -134,6 +170,32 @@ export async function deletePatient(patientId: ObjectId): Promise<boolean> {
   const db = getDb()
   const result = await db.collection<PatientDoc>(PATIENTS_COLLECTION).deleteOne({ _id: patientId })
   return result.deletedCount > 0
+}
+
+export const TG_LOGIN_CODES_COLLECTION = "patient_tg_login_codes"
+
+export type TgLoginCodeDoc = {
+  _id?: ObjectId
+  code: string
+  tgChatId: number
+  patientId: ObjectId
+  expiresAt: Date
+  createdAt: Date
+}
+
+export async function insertTgLoginCode(doc: Omit<TgLoginCodeDoc, "_id">): Promise<void> {
+  const db = getDb()
+  await db.collection<TgLoginCodeDoc>(TG_LOGIN_CODES_COLLECTION).insertOne(doc)
+}
+
+/** Atomically consume a one-time login code (null if missing/expired). */
+export async function consumeTgLoginCode(code: string): Promise<TgLoginCodeDoc | null> {
+  const db = getDb()
+  const doc = await db.collection<TgLoginCodeDoc>(TG_LOGIN_CODES_COLLECTION).findOneAndDelete({
+    code,
+    expiresAt: { $gt: new Date() },
+  })
+  return (doc as TgLoginCodeDoc | null) ?? null
 }
 
 const MAX_EXPO_PUSH_TOKENS = 8

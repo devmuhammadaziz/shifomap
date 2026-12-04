@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { SvgProps } from 'react-native-svg';
 import { Icon } from '../../components/icons/Icon';
 import { useAuthStore } from '../../store/auth-store';
 import { useThemeStore } from '../../store/theme-store';
@@ -11,9 +12,27 @@ import { WaveBackground } from '../../components/auth/WaveBackground';
 import { AuthCtaButton } from '../../components/auth/AuthCtaButton';
 import { promptNotificationPermissionInOnboarding } from '../../lib/pill-local-notifications';
 import * as Location from 'expo-location';
+import MedicalResearch from '../../assets/undraw_medical-research_pze7.svg';
+import Medicine from '../../assets/undraw_medicine_hqqg.svg';
+import Newsfeed from '../../assets/undraw_newsfeed_8ms9.svg';
+
+type Step =
+  | {
+      kind: 'permission';
+      icon: 'notifications' | 'location';
+      title: string;
+      subtitle: string;
+    }
+  | {
+      kind: 'slide';
+      Illustration: React.FC<SvgProps>;
+      title: string;
+      subtitle: string;
+    };
 
 export default function OnboardingScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const language = useAuthStore((s) => s.language) ?? 'uz';
   const theme = useThemeStore((s) => s.theme);
   const setOnboardingSeen = useAuthStore((s) => s.setOnboardingSeen);
@@ -25,15 +44,20 @@ export default function OnboardingScreen() {
   const [notifLoading, setNotifLoading] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
 
-  const steps = useMemo(
+  const artWidth = Math.min(width - 64, 320);
+  const artHeight = artWidth * 0.72;
+
+  const steps = useMemo<Step[]>(
     () => [
       {
-        icon: 'notifications' as const,
+        kind: 'permission',
+        icon: 'notifications',
         title: t.onboardingNotifTitle,
         subtitle: t.onboardingNotifSubtitle,
       },
       {
-        icon: 'location' as const,
+        kind: 'permission',
+        icon: 'location',
         title: language === 'uz' ? 'Yaqin aptekalarni ko‘rsatamiz' : 'Покажем аптеки рядом',
         subtitle:
           language === 'uz'
@@ -41,17 +65,20 @@ export default function OnboardingScreen() {
             : 'Разрешите доступ к геолокации, и мы покажем 10 ближайших аптек.',
       },
       {
-        icon: 'medkit' as const,
+        kind: 'slide',
+        Illustration: MedicalResearch,
         title: t.onboardingStep1Title,
         subtitle: t.onboardingStep1Subtitle,
       },
       {
-        icon: 'calendar' as const,
+        kind: 'slide',
+        Illustration: Medicine,
         title: t.onboardingStep2Title,
         subtitle: t.onboardingStep2Subtitle,
       },
       {
-        icon: 'person' as const,
+        kind: 'slide',
+        Illustration: Newsfeed,
         title: t.onboardingStep3Title,
         subtitle: t.onboardingStep3Subtitle,
       },
@@ -61,6 +88,8 @@ export default function OnboardingScreen() {
 
   const totalSteps = steps.length;
   const step = steps[index];
+  const isLast = index >= totalSteps - 1;
+  const isSlide = step.kind === 'slide';
 
   const finishOnboarding = useCallback(async () => {
     await setOnboardingSeen();
@@ -68,12 +97,12 @@ export default function OnboardingScreen() {
   }, [setOnboardingSeen, router]);
 
   const goNext = useCallback(() => {
-    if (index >= totalSteps - 1) {
+    if (isLast) {
       void finishOnboarding();
       return;
     }
     setIndex((i) => i + 1);
-  }, [index, totalSteps, finishOnboarding]);
+  }, [isLast, finishOnboarding]);
 
   const onAllowNotifications = useCallback(async () => {
     setNotifLoading(true);
@@ -96,37 +125,56 @@ export default function OnboardingScreen() {
   }, []);
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: tokens.colors.background }]} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.root, { backgroundColor: '#FFFFFF' }]} edges={['top', 'bottom']}>
       <WaveBackground />
-      <View style={styles.headerRow}>
-        <View style={{ width: 44 }} />
-        <View style={styles.dots}>
-          {steps.map((_, i) => (
-            <View
-              key={i}
-              style={[
-                styles.dot,
-                {
-                  backgroundColor: i === index ? brandBlue : tokens.colors.border,
-                  width: i === index ? 22 : 6,
-                },
-              ]}
-            />
-          ))}
+
+      {!isSlide ? (
+        <View style={styles.headerRow}>
+          <View style={{ width: 64 }} />
+          <View style={styles.dots}>
+            {steps.map((_, i) => (
+              <View
+                key={i}
+                style={[styles.dotBase, i === index ? styles.dotActive : styles.dotInactive]}
+              />
+            ))}
+          </View>
+          <TouchableOpacity
+            onPress={() => void finishOnboarding()}
+            hitSlop={12}
+            style={{ minWidth: 64, alignItems: 'flex-end' }}
+          >
+            <Text style={styles.skipTop}>{t.onboardingSkip}</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => void finishOnboarding()} hitSlop={12}>
-          <Text style={{ color: tokens.colors.textSecondary, fontWeight: '600', fontSize: 15 }}>
-            {t.onboardingSkip}
-          </Text>
-        </TouchableOpacity>
-      </View>
+      ) : (
+        <View style={{ height: 12 }} />
+      )}
 
       <View style={styles.content}>
-        <View style={[styles.iconWrap, { backgroundColor: tokens.colors.backgroundCard, shadowColor: brandBlue }]}>
-          <Icon name={step.icon} size={48} color={brandBlue} />
-        </View>
-        <Text style={[styles.title, { color: tokens.colors.text }]}>{step.title}</Text>
-        <Text style={[styles.subtitle, { color: tokens.colors.textSecondary }]}>{step.subtitle}</Text>
+        {step.kind === 'slide' ? (
+          <View style={styles.artWrap}>
+            <step.Illustration width={artWidth} height={artHeight} />
+          </View>
+        ) : (
+          <View style={[styles.iconWrap, { backgroundColor: '#EFF6FF' }]}>
+            <Icon name={step.icon} size={48} color={brandBlue} />
+          </View>
+        )}
+
+        {isSlide ? (
+          <View style={[styles.dots, { marginBottom: 20 }]}>
+            {steps.map((_, i) => (
+              <View
+                key={i}
+                style={[styles.dotBase, i === index ? styles.dotActive : styles.dotInactive]}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        <Text style={styles.title}>{step.title}</Text>
+        <Text style={styles.subtitle}>{step.subtitle}</Text>
       </View>
 
       <View style={styles.footer}>
@@ -140,9 +188,7 @@ export default function OnboardingScreen() {
               onPress={() => void onAllowNotifications()}
             />
             <TouchableOpacity onPress={() => setIndex(1)} disabled={notifLoading} style={styles.laterBtn}>
-              <Text style={{ color: tokens.colors.textSecondary, fontWeight: '600', fontSize: 16 }}>
-                {t.onboardingNotificationsLater}
-              </Text>
+              <Text style={styles.laterText}>{t.onboardingNotificationsLater}</Text>
             </TouchableOpacity>
           </View>
         ) : index === 1 ? (
@@ -155,17 +201,25 @@ export default function OnboardingScreen() {
               onPress={() => void onAllowLocation()}
             />
             <TouchableOpacity onPress={() => setIndex(2)} disabled={locationLoading} style={styles.laterBtn}>
-              <Text style={{ color: tokens.colors.textSecondary, fontWeight: '600', fontSize: 16 }}>
-                {language === 'uz' ? 'Keyinroq' : 'Позже'}
-              </Text>
+              <Text style={styles.laterText}>{language === 'uz' ? 'Keyinroq' : 'Позже'}</Text>
             </TouchableOpacity>
           </View>
-        ) : (
+        ) : isLast ? (
           <AuthCtaButton
-            title={index >= totalSteps - 1 ? (language === 'uz' ? 'Boshlash' : 'Начать') : t.onboardingNext}
-            rightIcon={index >= totalSteps - 1 ? 'checkmark' : 'arrow-forward'}
+            title={language === 'uz' ? 'Boshlash' : 'Начать'}
+            rightIcon="checkmark"
             onPress={goNext}
           />
+        ) : (
+          <View style={styles.rowFooter}>
+            <TouchableOpacity onPress={() => void finishOnboarding()} hitSlop={8}>
+              <Text style={styles.skipLabel}>{t.onboardingSkip}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={goNext} style={styles.nextPill} activeOpacity={0.88}>
+              <Text style={styles.nextPillText}>{t.onboardingNext}</Text>
+              <Icon name="arrow-forward" size={16} color="#fff" />
+            </TouchableOpacity>
+          </View>
         )}
       </View>
     </SafeAreaView>
@@ -181,9 +235,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 12,
   },
-  dots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { height: 6, borderRadius: 3 },
-  content: { flex: 1, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center' },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dotBase: { width: 10, height: 10, borderRadius: 5 },
+  dotActive: { backgroundColor: '#0F172A' },
+  dotInactive: {
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    borderColor: '#CBD5E1',
+  },
+  skipTop: { color: '#94A3B8', fontWeight: '600', fontSize: 14 },
+  content: {
+    flex: 1,
+    paddingHorizontal: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  artWrap: {
+    marginBottom: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   iconWrap: {
     width: 120,
     height: 120,
@@ -191,13 +262,50 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 28,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    elevation: 8,
   },
-  title: { fontSize: 26, fontWeight: '800', textAlign: 'center', paddingHorizontal: 8 },
-  subtitle: { fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 12, paddingHorizontal: 8 },
+  title: {
+    fontSize: 26,
+    fontWeight: '800',
+    textAlign: 'center',
+    paddingHorizontal: 8,
+    color: '#0F172A',
+  },
+  subtitle: {
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+    marginTop: 12,
+    paddingHorizontal: 8,
+    color: '#64748B',
+  },
   footer: { paddingHorizontal: 24, paddingBottom: 16 },
   laterBtn: { height: 48, alignItems: 'center', justifyContent: 'center' },
+  laterText: { color: '#64748B', fontWeight: '600', fontSize: 16 },
+  rowFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  skipLabel: {
+    color: '#94A3B8',
+    fontWeight: '700',
+    fontSize: 13,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  nextPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#2563EB',
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+    borderRadius: 999,
+    shadowColor: '#2563EB',
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  nextPillText: { color: '#fff', fontWeight: '700', fontSize: 15 },
 });

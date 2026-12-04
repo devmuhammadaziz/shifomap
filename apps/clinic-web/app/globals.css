@@ -2,6 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ShifoYo'l universal design tokens (section 2) */
+:root {
+  --bg: #f5f8ff;
+  --surface: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.72);
+  --surface-muted: #f1f5f9;
+  --sy-border: #e2e8f0;
+  --border-soft: rgba(255, 255, 255, 0.8);
+  --text-1: #0f172a;
+  --text-2: #475569;
+  --text-3: #94a3b8;
+  --brand-50: #eff6ff;
+  --brand-100: #dbeafe;
+  --brand-600: #2563eb;
+  --brand-700: #1d4ed8;
+  --accent-violet: #8b5cf6;
+  --grad-brand: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -8px rgba(37, 99, 235, 0.1);
+  --shadow-float: 0 20px 40px -12px rgba(37, 99, 235, 0.18), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --font-sans: 'Manrope', system-ui, sans-serif;
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;
@@ -54,8 +76,31 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background: var(--bg);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
   }
+}
+
+/* Admin atmosphere — top-right blob only at 8% */
+.sy-admin-atmosphere {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+.sy-admin-atmosphere__blob {
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 320px;
+  height: 320px;
+  border-radius: 9999px;
+  background: var(--brand-600);
+  opacity: 0.08;
+  filter: blur(64px);
 }
 
 /* Login page motion */

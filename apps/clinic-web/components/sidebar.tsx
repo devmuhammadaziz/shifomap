@@ -119,30 +119,40 @@ export default function Sidebar() {
     <>
       <aside
         className={cn(
-          'sy-sidebar-in z-40 flex h-screen shrink-0 flex-col border-r border-zinc-200 bg-white transition-all duration-200',
+          'sy-sidebar-in relative z-40 flex h-screen shrink-0 flex-col border-r bg-[color:var(--surface)] transition-all duration-200',
           'fixed inset-y-0 left-0 lg:relative',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-          iconOnly ? 'w-14' : 'w-56'
+          iconOnly ? 'w-[72px]' : 'w-[248px]'
         )}
+        style={{ borderColor: 'var(--sy-border)' }}
       >
-        {/* Logo */}
-        <div className="flex h-14 items-center border-b border-zinc-200 px-4">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white">
-            <Activity size={16} color="currentColor" variant="Bold" />
+        {/* Logo zone 64px */}
+        <div
+          className="flex h-16 items-center border-b px-4"
+          style={{ borderColor: 'var(--sy-border)' }}
+        >
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] text-white"
+            style={{ background: 'var(--grad-brand)' }}
+          >
+            <Activity size={20} color="#fff" variant="Bulk" />
           </div>
           {!iconOnly ? (
             <>
-              <span className="ml-2 truncate text-sm font-semibold text-zinc-900">ShifoYo&apos;l</span>
+              <span className="ml-3 truncate text-[15px] font-bold" style={{ color: 'var(--text-1)' }}>
+                ShifoYo&apos;l
+              </span>
               <RoleBadge
                 role={(user as { role?: string })?.role}
                 language={language}
-                className="ml-4"
+                className="ml-2"
               />
             </>
           ) : null}
           <button
             type="button"
-            className="ml-auto flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 lg:hidden"
+            className="ml-auto flex h-10 w-10 items-center justify-center rounded-[14px] hover:bg-[color:var(--surface-muted)] lg:hidden"
+            style={{ color: 'var(--text-3)' }}
             onClick={closeMobile}
             aria-label="Close"
           >
@@ -150,23 +160,24 @@ export default function Sidebar() {
           </button>
         </div>
 
-        {/* Collapse toggle — desktop */}
+        {/* Collapse toggle — desktop, top 80px */}
         <button
           type="button"
           onClick={toggleSidebar}
-          className="absolute right-0 top-24 z-50 hidden h-6 w-6 translate-x-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white shadow-sm hover:bg-zinc-50 lg:flex"
+          className="absolute right-0 top-20 z-50 hidden h-6 w-6 translate-x-1/2 items-center justify-center rounded-full border bg-[color:var(--surface)] shadow-[var(--shadow-card)] hover:bg-[color:var(--surface-muted)] lg:flex"
+          style={{ borderColor: 'var(--sy-border)', color: 'var(--text-2)' }}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? (
-            <ChevronRight className="h-3 w-3 text-zinc-600" variant="Linear" />
+            <ChevronRight className="h-3 w-3" variant="Linear" />
           ) : (
-            <ChevronLeft className="h-3 w-3 text-zinc-600" variant="Linear" />
+            <ChevronLeft className="h-3 w-3" variant="Linear" />
           )}
         </button>
 
         {/* Main nav */}
-        <nav className={cn('flex-1 overflow-y-auto py-3', iconOnly ? 'px-2' : 'px-3')}>
-          <div className="space-y-0.5">
+        <nav className={cn('flex-1 overflow-y-auto py-4', iconOnly ? 'px-2' : 'px-3')}>
+          <div className="space-y-1">
             {mainNav.map((item) => {
               const isActive =
                 pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
@@ -190,21 +201,29 @@ export default function Sidebar() {
                   data-tour={tourId}
                   onClick={closeMobile}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors',
+                    'relative flex h-11 cursor-pointer items-center gap-3 rounded-[14px] px-3 text-[14px] transition-colors',
                     iconOnly && 'justify-center px-0',
                     isActive
-                      ? 'bg-zinc-100 font-medium text-zinc-900'
-                      : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'
+                      ? 'bg-[color:var(--brand-50)] font-semibold text-[color:var(--brand-700)]'
+                      : 'font-medium text-[color:var(--text-2)] hover:bg-[color:var(--surface-muted)]'
                   )}
                 >
-                  <item.icon
-                    className="h-5 w-5 shrink-0"
-                    size={20}
-                    variant="Linear"
-                  />
+                  <span
+                    className={cn(
+                      'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]',
+                      isActive ? 'bg-[color:var(--brand-600)]' : 'bg-transparent'
+                    )}
+                  >
+                    <item.icon
+                      className="h-5 w-5 shrink-0"
+                      size={20}
+                      color={isActive ? '#fff' : 'var(--text-3)'}
+                      variant={isActive ? 'Bulk' : 'Linear'}
+                    />
+                  </span>
                   {!iconOnly ? <span className="truncate">{item.name}</span> : null}
                   {!iconOnly && typeof badge === 'number' && badge > 0 ? (
-                    <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-blue-700 px-1 text-[10px] font-bold text-white">
+                    <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[color:var(--brand-600)] px-1 text-[10px] font-bold text-white">
                       {badge}
                     </span>
                   ) : null}
@@ -218,21 +237,36 @@ export default function Sidebar() {
         </nav>
 
         {/* Bottom: settings + user */}
-        <div className={cn('mt-auto border-t border-zinc-200 py-3', iconOnly ? 'px-2' : 'px-3')}>
+        <div
+          className={cn('mt-auto border-t py-3', iconOnly ? 'px-2' : 'px-3')}
+          style={{ borderColor: 'var(--sy-border)' }}
+        >
           <Link
             href="/dashboard/settings"
             title={t.dashboard.settingsTitle}
             data-tour={isDoctor ? undefined : 'settings'}
             onClick={closeMobile}
             className={cn(
-              'flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors',
+              'flex h-11 cursor-pointer items-center gap-3 rounded-[14px] px-3 text-[14px] transition-colors',
               iconOnly && 'justify-center px-0',
               pathname.startsWith('/dashboard/settings')
-                ? 'bg-zinc-100 font-medium text-zinc-900'
-                : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'
+                ? 'bg-[color:var(--brand-50)] font-semibold text-[color:var(--brand-700)]'
+                : 'font-medium text-[color:var(--text-2)] hover:bg-[color:var(--surface-muted)]'
             )}
           >
-            <Settings className="h-5 w-5 shrink-0" size={20} variant="Linear" />
+            <span
+              className={cn(
+                'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]',
+                pathname.startsWith('/dashboard/settings') ? 'bg-[color:var(--brand-600)]' : ''
+              )}
+            >
+              <Settings
+                className="h-5 w-5 shrink-0"
+                size={20}
+                color={pathname.startsWith('/dashboard/settings') ? '#fff' : 'var(--text-3)'}
+                variant={pathname.startsWith('/dashboard/settings') ? 'Bulk' : 'Linear'}
+              />
+            </span>
             {!iconOnly ? <span className="truncate">{t.dashboard.settingsTitle}</span> : null}
           </Link>
 
@@ -241,13 +275,16 @@ export default function Sidebar() {
               <UserAvatar
                 src={(user as { avatarUrl?: string | null })?.avatarUrl}
                 name={displayName}
-                className="h-7 w-7 text-xs"
+                className="h-9 w-9 text-xs"
               />
-              <span className="min-w-0 flex-1 truncate text-xs text-zinc-700">{shortName}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold" style={{ color: 'var(--text-1)' }}>
+                {shortName}
+              </span>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                className="flex h-9 w-9 items-center justify-center rounded-[14px] hover:bg-[color:var(--surface-muted)]"
+                style={{ color: 'var(--text-3)' }}
                 title={t.common.logout}
               >
                 <LogOut className="h-4 w-4" size={16} variant="Linear" />
@@ -257,7 +294,8 @@ export default function Sidebar() {
             <button
               type="button"
               onClick={handleLogout}
-              className="mx-auto mt-2 flex h-9 w-9 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
+              className="mx-auto mt-2 flex h-11 w-11 items-center justify-center rounded-[14px] hover:bg-[color:var(--surface-muted)]"
+              style={{ color: 'var(--text-3)' }}
               title={t.common.logout}
             >
               <LogOut className="h-5 w-5" size={20} variant="Linear" />
@@ -267,7 +305,7 @@ export default function Sidebar() {
       </aside>
 
       {mobileOpen ? (
-        <div className="fixed inset-0 z-30 bg-zinc-900/40 lg:hidden" onClick={closeMobile} />
+        <div className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden" onClick={closeMobile} />
       ) : null}
     </>
   )

@@ -10,4 +10,11 @@ export const env = {
   MONGODB_URI: required("MONGODB_URI"),
   MONGODB_DB_NAME: required("MONGODB_DB_NAME"),
   OPENAI_API_KEY: required("OPENAI_API_KEY"),
+  /** Public HTTPS URL of apps/webapp (Telegram Mini App). */
+  WEBAPP_URL: (process.env.WEBAPP_URL || "").replace(/\/$/, ""),
+  /** api-main base, e.g. https://api.shifoyol.uz */
+  API_URL: (process.env.API_URL || "http://localhost:8080").replace(/\/$/, ""),
+  /** Must match api-main TELEGRAM_BOT_INTERNAL_SECRET (or TELEGRAM_BOT_TOKEN fallback). */
+  TELEGRAM_BOT_INTERNAL_SECRET:
+    process.env.TELEGRAM_BOT_INTERNAL_SECRET || process.env.TELEGRAM_BOT_TOKEN || "",
 }

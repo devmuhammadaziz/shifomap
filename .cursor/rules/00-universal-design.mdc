@@ -1,0 +1,234 @@
+---
+alwaysApply: true
+---
+
+---
+description: ShifoYo'l universal UI system. Applies to EVERY page, component and state in the app.
+globs: ["**/*.tsx", "**/*.css"]
+alwaysApply: true
+---
+
+# SHIFOYOL UNIVERSAL DESIGN SYSTEM
+
+Two surfaces share one system:
+- PATIENT: Telegram mini app, mobile-first (390px), bottom nav
+- CLINIC ADMIN: desktop web (1280px+), sidebar + topbar
+Same tokens, same components, same feel. Only layout shell differs.
+Light mode is default. Dark mode is supported through the same tokens.
+
+## 0. THE FEEL (read before writing any UI)
+Premium, calm, medical-trustworthy. Soft pastel-blue atmosphere, glass cards, big confident type,
+generous but purposeful space, zero clutter. Every screen must look designed, not generated.
+Reference: soft gradient background, layered rounded cards, mixed-weight headlines, circular blue CTAs.
+
+## 1. HARD BANS (reject any generated code that does this)
+- Stock illustrations (unDraw, storyset), emoji as UI icons, lucide/heroicons/fontawesome
+- Pure flat white page with gray boxes, default browser fonts, default blue links
+- Purple or indigo as primary. Brand is blue only
+- Raw hex colors or arbitrary px in JSX. Use tokens below
+- Spinners on page load (use skeletons), blank empty areas, centered tiny text in huge empty space
+- Cards without radius, borders darker than slate-200, shadows heavier than defined
+- Text under 12px, hit targets under 44px, more than 2 font weights inside one card
+- Inline styles except dynamic values (width %, transform from drag)
+- Mixing spacing values outside the scale
+- Lorem ipsum. Use realistic Uzbek data and UZS currency
+
+## 2. TOKENS (define once in globals.css, use via Tailwind theme)
+
+```css
+:root {
+  --bg: #F5F8FF;            /* page base, tinted not white */
+  --surface: #FFFFFF;
+  --surface-glass: rgba(255,255,255,0.72);
+  --surface-muted: #F1F5F9;
+  --border: #E2E8F0;
+  --border-soft: rgba(255,255,255,0.8);
+
+  --text-1: #0F172A;  --text-2: #475569;  --text-3: #94A3B8;
+
+  --brand-50:#EFF6FF; --brand-100:#DBEAFE; --brand-200:#BFDBFE;
+  --brand-400:#60A5FA; --brand-500:#3B82F6;
+  --brand-600:#2563EB; --brand-700:#1D4ED8; --brand-900:#1E3A8A;
+  --accent-sky:#38BDF8;  --accent-violet:#8B5CF6;
+
+  --ok:#10B981; --ok-bg:#ECFDF5;
+  --warn:#F59E0B; --warn-bg:#FFFBEB;
+  --err:#EF4444; --err-bg:#FEF2F2;
+  --pink:#EC4899; --pink-bg:#FDF2F8;
+
+  --grad-brand: linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%);
+  --grad-text: linear-gradient(90deg,#2563EB,#38BDF8);
+  --shadow-card: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -8px rgba(37,99,235,.10);
+  --shadow-float: 0 20px 40px -12px rgba(37,99,235,.18), 0 2px 6px rgba(15,23,42,.04);
+  --shadow-cta: 0 10px 28px rgba(37,99,235,.40);
+  --ring: 0 0 0 4px rgba(37,99,235,.15);
+}
+.dark {
+  --bg:#0B1020; --surface:#121A2E; --surface-glass:rgba(18,26,46,.72);
+  --surface-muted:#1A2440; --border:#26324F; --border-soft:rgba(255,255,255,.08);
+  --text-1:#F1F5F9; --text-2:#A7B3CC; --text-3:#6B7A99;
+  --brand-50:rgba(37,99,235,.14); --brand-100:rgba(37,99,235,.22);
+}
+```
+
+Telegram: read Telegram.WebApp.colorScheme and toggle .dark on <html>. Call WebApp.expand(), setHeaderColor to --bg.
+
+## 3. TYPOGRAPHY
+Font: Manrope (400, 500, 600, 700, 800) via next/font. Numbers: font-variant-numeric: tabular-nums.
+Scale (size/line-height/weight):
+- display 34/1.1/800 tracking -0.03em (hero and onboarding only)
+- h1 26/1.2/800 tracking -0.02em (page title)
+- h2 20/1.3/700 (section title)
+- h3 16/1.4/700 (card title)
+- body 15/1.55/500 text-2
+- caption 13/1.4/500 text-3
+- overline 11/1/700 uppercase tracking .12em text-3 (labels, "SIZ UCHUN")
+Signature headline: line 1 weight 400 text-2, line 2 weight 800 text-1, one key word uses --grad-text.
+Never use font-bold on everything. Hierarchy comes from size and weight contrast.
+
+## 4. SPACING, RADIUS, GRID
+Spacing scale only: 4, 8, 12, 16, 20, 24, 32, 40, 56.
+Mobile page padding 20px. Section gap 28px. Card inner padding 16px (hero 20-24px). List item gap 12px.
+Desktop: content max-w 1200px, page padding 32px, grid gap 20px, 12-col grid.
+Radius: input/button 14px, card 20px, hero/sheet 28px, chip/avatar/FAB full.
+Whitespace must be purposeful: group related items tightly (8-12px), separate sections clearly (28-32px).
+No block of empty space taller than 48px unless it is an intentional hero breathing area.
+
+## 5. BACKGROUND ATMOSPHERE (every page shell)
+Page bg var(--bg) plus two fixed blurred blobs, pointer-events-none, -z-10:
+- 320px circle brand-600 at 14% opacity blur-3xl, top-right offscreen
+- 260px circle violet at 10% opacity blur-3xl, bottom-left offscreen
+Optional grain overlay opacity .03. Admin desktop uses only the top-right blob at 8%.
+
+## 6. ICONS: ICONSAX ONLY
+iconsax-react. Sizes 16, 20, 24, 28.
+- Inside colored container tile: variant="Bulk", white or tinted color
+- Inline with text, nav inactive: variant="Linear"
+- Always pass color and size explicitly. Tree-shake named imports.
+Icon tile: 40px rounded-14, bg brand-50 with brand-600 Bulk icon (default), or solid brand gradient with white icon (emphasis).
+Semantic tile colors: AI blue, reminder amber, quiz pink, success emerald, danger red.
+
+## 7. CORE COMPONENTS (build once in /components/ui, reuse everywhere)
+
+### Card
+bg surface, border 1px var(--border), radius 20, shadow-card, p-4. Hover (desktop): translateY(-2px) + shadow-float, 200ms.
+GlassCard variant: surface-glass + backdrop-blur-xl + border-soft, used over gradients or hero zones.
+Pressable card on mobile: active:scale-[.98] 120ms.
+
+### Button
+Heights: lg 52, md 44, sm 36. Radius 14. Font 15/700.
+- primary: grad-brand, white text, shadow-cta, active:scale-95, loading shows inline dots (never spinner)
+- secondary: surface bg, 1px border, text-1, hover surface-muted
+- soft: brand-50 bg, brand-700 text
+- ghost: transparent, text-2, hover surface-muted
+- danger: err-bg, err text
+- icon-only circular CTA: 60px full radius, grad-brand, ArrowRight Linear 24 white
+Disabled: opacity .5, no shadow. One primary button per view.
+
+### Input / Select / Search
+Height 48, radius 14, bg surface, border 1px var(--border), left Linear icon 18px text-3.
+Focus: border brand-500 plus --ring. Error: border err plus 12px caption in err below.
+Label above 13/600 text-2. Placeholder text-3. Search = pill-shaped, bg surface-muted, no border, filter icon right.
+
+### Badge / StatusChip
+Pill, h-6 px-2.5, 12/700, dot 6px plus label. Colors:
+Kutilmoqda amber, Tasdiqlangan blue, Bemor kelgan sky, Davomida violet, Tugatildi emerald, Bekor qilingan red.
+Each uses a tinted bg (50 level) and 700-level text.
+
+### Avatar
+Circle, gradient fallback with initials, 32/40/56 sizes, 2px white ring when stacked.
+
+### Quick Action Tile (home grids)
+2-col grid gap 12. Card with 44px icon tile on top, title 15/700, caption 13/500 below. Pastel tinted bg per semantic color.
+
+### Hero Banner
+radius 28, grad-brand, p-6, overline white/70, title white 24/800, caption white/80, glass pill CTA, decorative translucent circle with Bulk icon on the right. Used on home and landing sections only, never on admin dashboard.
+
+### List Row
+min-h 64, avatar/tile left, title 15/700 plus caption 13/500 stacked, right: value or chevron (ArrowRight2 Linear 16 text-3). Divider inset 16px. Whole row is the tap target.
+
+### Table (admin)
+Sticky header 12/700 uppercase text-3 on surface-muted. Row h-14, hover surface-muted/60, no vertical borders.
+Toolbar above: tabs left, search plus filter plus export right. Pagination below, 24 per page.
+Mobile: table becomes stacked List Rows.
+
+### Tabs
+Underline tabs for admin (2px brand-600 indicator, animated layoutId). Segmented control for mobile (surface-muted track, white thumb with shadow, spring).
+
+### Sheet / Modal / Toast
+Mobile: bottom sheet radius 28 top, grabber 36x4, backdrop black/40 blur-sm, drag to dismiss.
+Desktop: centered modal max-w-lg radius 24. Toast top-center, glass, auto-dismiss 3s, icon plus text.
+Destructive actions require confirm sheet.
+
+### Skeleton
+Shimmer gradient surface-muted to surface, same radius as the real element, same height to prevent layout shift.
+
+### Empty State
+Glass card, 72px gradient icon orb with Bulk icon, h3 title, caption, one primary button. Never a blank area.
+
+## 8. SHELLS
+
+### Patient mobile shell
+Top: sticky header 56px, transparent to blur on scroll, greeting "Salom, {name}" overline plus name 20/800 left, bell right.
+Bottom nav: 72px glass bar, radius 28 top corners, 4 items plus center FAB (56px circle grad-brand, AI icon, raised -20px, glow).
+Active item: brand-600 icon Bulk plus label 11/700, inactive Linear text-3. Padding-bottom env(safe-area-inset-bottom).
+Content padding-bottom 112px so nothing hides behind the nav.
+Inner pages: header with 40px circular back button (surface, border), title 20/800 centered or left, no bottom nav on booking/detail flows.
+
+### Clinic admin shell
+Sidebar 248px (collapsed 72px), surface bg, right border. Logo zone 64px. Nav item h-44 radius 14:
+active = brand-50 bg, brand-700 text 600, Bulk icon in brand-600 tile; inactive = text-2, Linear icon, hover surface-muted.
+Collapse toggle: 24px circle, border, shadow, absolute on sidebar edge, top 80px.
+Topbar 64px: breadcrumb left, language switch O'ZB/RUS, notification bell with red dot, avatar menu right.
+Page header: h1 plus caption left, date range plus primary action right. No gradient banners on admin pages.
+
+## 9. PAGE RECIPES (compose from components only)
+
+HOME (patient): header, search pill, "Xaritadan qidirish" row card, hero banner, "Tezkor" section title plus 2x3 quick tiles, "Klinikalar" horizontal snap carousel of clinic cards (cover, rating chip, distance, open chip), "Yaqinda" list rows.
+CLINIC LIST: sticky search plus filter chips row (horizontal scroll), clinic cards full width with cover image, name, rating, distance, tags, soft "Bron qilish" button.
+CLINIC / DOCTOR DETAIL: cover image 220px with gradient overlay and back button, floating glass info card overlapping by 40px, sticky bottom CTA bar (price left, primary button right), sections: about, services list, doctors carousel, reviews, map.
+SERVICE DETAIL: title, glass info card (description, price range, duration chips), sticky bottom CTA.
+BOOKING FLOW: step header with progress bar (4 steps), one decision per screen: service, doctor, date (horizontal week strip) plus time chips grid, confirm summary card. Sticky primary button always visible.
+FEED (Lenta): post cards with rounded media 20, caption, like and comment row. Images lazy, aspect-ratio reserved.
+BOOKINGS: segmented control (Kelgusi, O'tgan, Bekor), booking cards with status chip, doctor avatar, date block, actions.
+PROFILE: glass profile card (avatar 64, name, phone, edit), grouped settings lists (surface cards with List Rows, icon tiles), language and theme toggles, logout in danger style at bottom.
+AUTH: split layout on desktop (form left, brand gradient panel right with display headline), single column on mobile.
+ADMIN DASHBOARD: page header, 3-up KPI panel (shared card, dividers, tile icon, trend), revenue chart plus status breakdown, stage progress bars, bookings table.
+ADMIN LIST PAGES (Bronlar, Shifokorlar, Xizmatlar): header, toolbar (tabs, search, filters, export), table, pagination, right side drawer for create/edit (480px).
+SETTINGS: left sub-nav, right form cards, sticky save bar when dirty.
+
+## 10. STATES (every data view implements all five)
+loading (skeleton), empty (empty state), error (card with err tint, retry button), success (toast), offline (top banner "Internet yo'q").
+Forms: inline validation on blur, disabled submit until valid, preserve input on error.
+Optimistic UI on toggles, likes, status changes with rollback.
+
+## 11. MOTION (framer-motion)
+- Page transition: fade plus y 12 to 0, 220ms easeOut. Stagger list children 40ms, cap at 8 items
+- Springs: stiffness 260, damping 24 for sheets, buttons, tabs
+- Idle float only on decorative elements, 5-7s, never on interactive controls
+- Hover lift desktop only. Press scale .97 mobile
+- Telegram HapticFeedback.impactOccurred('light') on primary taps, selectionChanged on tabs
+- Respect prefers-reduced-motion: disable float, parallax and stagger
+
+## 12. COPY
+Uzbek first, Russian via i18n keys, never hardcode strings. Buttons are verbs: "Bron qilish", "Saqlash".
+Currency "40 000 UZS" with space thousands separator. Dates DD.MM.YYYY, time 24h. Titles sentence case.
+Errors say what happened and what to do next, in plain language.
+
+## 13. ACCESSIBILITY AND RESPONSIVE
+- Contrast 4.5:1 for text, visible focus ring on every interactive element
+- Semantic elements (button, nav, main), aria-label on icon-only buttons, aria-live on toasts
+- Breakpoints: base mobile, md 768, lg 1024, xl 1280. Admin collapses sidebar below lg, tables become cards below md
+- Test at 360px, 390px, 768px, 1440px. No horizontal scroll ever
+- Images next/image with explicit size, blur placeholder, WebP/AVIF
+
+## 14. PRE-OUTPUT CHECKLIST (run silently before answering)
+1. Only tokens used, no raw hex
+2. Components reused from /components/ui, none re-invented
+3. Iconsax only, correct variants
+4. Loading, empty and error states present
+5. One primary action per view
+6. Spacing from scale, nothing cramped, nothing floating in void
+7. Works in dark mode and at 360px
+8. Headline uses mixed-weight pattern where it is a hero or page intro
+If anything fails, fix it before responding.

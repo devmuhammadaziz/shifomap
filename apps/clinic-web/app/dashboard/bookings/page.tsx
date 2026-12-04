@@ -7,6 +7,7 @@ import { getApiUrl } from '@/lib/api'
 import { useAuthStore } from '@/store/auth-store'
 import { useLanguage } from '@/contexts/language-context'
 import { useShell } from '@/components/shell-context'
+import { AdminPageHeader } from '@/components/admin-page-header'
 import { ArrowRight, Calendar, Check, ChevronDown, Clock, RefreshCw, Search } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import {
@@ -246,42 +247,45 @@ export default function OwnerBookingsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Title row — refresh lives here, not in TopBar */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">{t.sidebar.bookings}</h1>
-          <p className="mt-0.5 text-sm text-zinc-500">
-            {bk.allBookings ?? 'Barcha shifokorlarning bronlari'}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => load()}
-          disabled={loading}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-60"
-        >
-          <RefreshCw
-            className={cn('h-4 w-4 text-zinc-500', loading && 'animate-spin')}
-            size={16}
-            variant="Linear"
-          />
-          {bk.refresh ?? 'Yangilash'}
-        </button>
-      </div>
+      <AdminPageHeader
+        title={t.sidebar.bookings}
+        caption={bk.allBookings ?? 'Barcha shifokorlarning bronlari'}
+        actions={
+          <button
+            type="button"
+            onClick={() => load()}
+            disabled={loading}
+            className="inline-flex h-11 items-center gap-2 rounded-[14px] border bg-[color:var(--surface)] px-4 text-sm font-semibold text-[color:var(--text-1)] transition hover:bg-[color:var(--surface-muted)] disabled:opacity-60"
+            style={{ borderColor: 'var(--sy-border)' }}
+          >
+            <RefreshCw
+              className={cn('h-4 w-4', loading && 'animate-spin')}
+              size={16}
+              color="var(--text-3)"
+              variant="Linear"
+            />
+            {bk.refresh ?? 'Yangilash'}
+          </button>
+        }
+      />
 
       {/* Shared KPI strip */}
-      <div className="rounded-xl border border-zinc-200 bg-white">
-        <div className="grid grid-cols-2 divide-y divide-zinc-200 sm:grid-cols-3 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+      <div
+        className="rounded-[20px] border bg-[color:var(--surface)] shadow-[var(--shadow-card)]"
+        style={{ borderColor: 'var(--sy-border)' }}
+      >
+        <div className="grid grid-cols-2 divide-y sm:grid-cols-3 sm:divide-y-0 lg:grid-cols-5 lg:divide-x" style={{ borderColor: 'var(--sy-border)' }}>
           {kpis.map((kpi, idx) => (
             <div
               key={kpi.label}
               className={cn(
                 'px-5 py-4',
-                idx >= 2 && 'sm:border-t sm:border-zinc-200 lg:border-t-0'
+                idx >= 2 && 'sm:border-t lg:border-t-0'
               )}
+              style={{ borderColor: 'var(--sy-border)' }}
             >
-              <p className="text-sm text-zinc-500">{kpi.label}</p>
-              <p className="mt-1 text-2xl font-semibold text-zinc-900">{kpi.value}</p>
+              <p className="text-sm text-[color:var(--text-2)]">{kpi.label}</p>
+              <p className="mt-1 text-2xl font-bold text-[color:var(--text-1)]">{kpi.value}</p>
             </div>
           ))}
         </div>

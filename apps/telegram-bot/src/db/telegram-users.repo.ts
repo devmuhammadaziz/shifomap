@@ -9,6 +9,9 @@ function todayStr(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
 
+export type TgLang = "uz" | "ru"
+export type RegStep = "name" | "age" | "gender" | null
+
 export interface TelegramUserDoc {
   _id?: ObjectId
   name: string
@@ -22,6 +25,11 @@ export interface TelegramUserDoc {
   aiUsedTodayDate?: string
   /** Total number of AI questions ever asked by this user */
   aiQuestionsTotal?: number
+  /** Persisted so /start and mid-signup survive bot restarts */
+  lang?: TgLang
+  regStep?: RegStep
+  regDraft?: { fullName?: string; age?: number; gender?: "male" | "female" }
+  pendingPhone?: string | null
 }
 
 export async function findUserByTgChatId(tgChatId: number): Promise<TelegramUserDoc | null> {
@@ -80,6 +88,48 @@ export async function updateUserName(tgChatId: number, name: string): Promise<vo
   await db.collection<TelegramUserDoc>(TELEGRAM_USERS_COLLECTION).updateOne(
     { tgChatId },
     { $set: { name, updatedAt: new Date() } }
+  )
+}
+
+export async function setUserLang(tgChatId: number, lang: TgLang): Promise<void> {
+  const db = getDb()
+  await db.collection<TelegramUserDoc>(TELEGRAM_USERS_COLLECTION).updateOne(
+    { tgChatId },
+    { $set: { lang, updatedAt: new Date() }, $setOnInsert: { name: "", phoneNumber: "", messages: [] } },
+    { upsert: true }
+  )
+}
+
+export async function setRegistrationState(
+  tgChatId: number,
+  state: {
+    regStep: RegStep
+    regDraft?: { fullName?: string; age?: number; gender?: "male" | "female" }
+    pendingPhone?: string | null
+  }
+): Promise<void> {
+  const db = getDb()
+  const $set: Record<string, unknown> = {
+    regStep: state.regStep,
+    updatedAt: new Date(),
+  }
+  if (state.regDraft !== undefined) $set.regDraft = state.regDraft
+  if (state.pendingPhone !== undefined) $set.pendingPhone = state.pendingPhone
+  await db.collection<TelegramUserDoc>(TELEGRAM_USERS_COLLECTION).updateOne(
+    { tgChatId },
+    { $set, $setOnInsert: { name: "", phoneNumber: "", messages: [] } },
+    { upsert: true }
+  )
+}
+
+export async function clearRegistrationState(tgChatId: number): Promise<void> {
+  const db = getDb()
+  await db.collection<TelegramUserDoc>(TELEGRAM_USERS_COLLECTION).updateOne(
+    { tgChatId },
+    {
+      $set: { updatedAt: new Date() },
+      $unset: { regStep: "", regDraft: "", pendingPhone: "" },
+    }
   )
 }
 

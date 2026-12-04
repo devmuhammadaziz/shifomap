@@ -1,0 +1,107 @@
+---
+alwaysApply: true
+---
+---
+description: ShifoYo'l Bold Editorial style (light). Onboarding plus every following page. Overrides fonts, background and headline rules in 00-universal-design.
+globs: ["**/*.tsx", "**/*.css"]
+alwaysApply: true
+---
+
+# BOLD EDITORIAL STYLE, LIGHT MODE
+
+Reference: poster-like screens. One giant chunky 3D-flat symbol, a short bold headline
+bottom-left, a tiny outlined circular arrow button, tiny dash pagination. Huge confidence, tiny UI.
+LIGHT MODE ONLY by default. Never output a dark screen unless the user toggles dark.
+If this file conflicts with 00-universal-design.mdc, THIS FILE WINS for fonts, backgrounds, headlines, onboarding.
+
+## FONT
+Primary: "Space Grotesk" (500, 600, 700). Load with next/font/google, subsets ["latin","latin-ext"].
+Body fallback: "Inter". Tabular numbers on prices and times.
+Check Uzbek characters render correctly: oʻ, gʻ, ʼ. Use the real characters ʻ (U+02BB) not a straight quote.
+Type scale:
+- display 34/1.08/600 tracking -0.035em (onboarding headline, max 3 lines)
+- h1 28/1.15/600 tracking -0.03em
+- h2 20/1.25/600
+- body 15/1.5/500 color ink-2
+- caption 13/1.4/500 color ink-3
+- overline 11/1/600 uppercase tracking .14em
+Headlines are LEFT ALIGNED, tight, medium weight (600), never centered, never extra-bold 800.
+
+## TOKENS
+--canvas: #F6F3EE        (warm cream page background)
+--card: #FFFFFF
+--ink: #0B0F1A           (text and outlines)
+--ink-2: #4B5565
+--ink-3: #98A2B3
+--line: rgba(11,15,26,.12)
+--blue: #1D4ED8          (hero shapes, primary)
+--blue-deep: #1E3A8A     (shadow side of 3D shapes)
+--blue-light: #60A5FA    (highlight side)
+--amber: #FF9F1C         (single accent, small use only)
+--ok: #10B981 --err: #EF4444
+Shadow: 0 1px 0 rgba(11,15,26,.04), 0 12px 32px -12px rgba(11,15,26,.14)
+Radius: card 28, button full, input 16, chip full.
+Rule: at most 3 colors visible per screen: canvas/white, ink, blue (+ amber dot or small accent).
+
+## SCREEN FORMAT (onboarding)
+Full-screen min-h-[100dvh], bg --canvas, padding 24px, safe-area aware.
+Inside, ONE big rounded card (radius 36, bg --card, shadow) fills the screen minus 16px margins,
+like the phone cards in the reference. Layout inside the card:
+1. Illustration zone: top 58%, symbol centered slightly off-grid
+2. Headline: bottom-left, max-w 260px, display style, color --ink
+3. Footer row (absolute bottom 24px, left/right 24px): dash pagination left, arrow button right
+
+## SIGNATURE DETAILS (these make it look like the reference)
+- Figma selection frame around the hero symbol: 1px --blue line rectangle, 6px blue squares at the 4 corners
+- Orbit: one thin outlined circle (1.5px ink) with a small filled dot on it, offset from the symbol
+- Tiny sparkle: 3-4px ink dots and one amber dot scattered near the symbol
+- Small round "sticker" badge overlapping the symbol edge: 28px white circle, 1.5px ink border, small icon inside
+- Secondary decorative cogs/rings in ink outline (opacity .9), rotating very slowly
+- Pagination: "▬ ▪ ▪" style. Active = 18x4 ink bar radius 2, inactive = 4x4 ink-3 squares. Not dots.
+- Arrow button: 40px circle, 1.5px ink outline, transparent, ArrowRight2 Linear 18 ink. Press: fills --blue, icon white, scale .94, 150ms
+- Last slide: button grows into pill "Boshlash" with blue fill, white text 600
+
+## HERO SYMBOL ILLUSTRATIONS (build with inline SVG, NO image files)
+Chunky 3D-flat look recipe, apply to every symbol:
+- Base shape filled --blue
+- Extrude: duplicate the shape offset by (+8px, +8px) filled --blue-deep behind it
+- Highlight: inner top-left stroke or sliver in --blue-light (3px)
+- Hard shadow only, no blur, no gradients except one subtle linear on the highlight
+- Shapes are fat: stroke-linejoin round, corner radius 12+, thickness 28-36px
+Slides (Uzbek copy):
+1. Giant medical cross (plus) with a pin badge. Headline: "Yaqin klinikalar va shifokorlar bir joyda"
+2. Giant calendar block with thick checkmark carved in amber. Headline: "Navbatsiz, bir necha daqiqada bron qiling"
+3. Giant four-point sparkle (AI star) with a small pill capsule orbiting. Headline: "AI Doktor va dori eslatmalari doim yoningizda"
+Compose each as <HeroSymbol variant="cross|calendar|sparkle" /> in /components/onboarding.
+Give each its own small decorations (orbit, cogs, dots) so no two slides look identical.
+
+## MOTION
+- Slide change: symbol enters scale .85 to 1 plus rotate -6deg to 0, spring stiffness 240 damping 20
+- Extrude layer lags 60ms behind the front layer for depth
+- Selection frame draws in (pathLength 0 to 1, 500ms)
+- Headline reveals line by line, y 16 to 0, stagger 80ms
+- Idle: symbol floats y [0,-6,0] 6s, cogs rotate 30s linear
+- Swipe left/right changes slide, haptic light on change
+- prefers-reduced-motion: disable idle and rotate
+
+## FOLLOWING PAGES (same style, apply everywhere)
+Canvas cream, content on white cards radius 28, ink text, blue only for primary actions and highlights.
+- Page header: giant h1 left ("Salom, aziz"), 40px outlined circle icon buttons on the right (same outline style as arrow button)
+- Search: white pill, 1.5px --line border, Linear icon, no gray fill
+- Hero banner on home: white card radius 36 with a small HeroSymbol (cross) on the right, headline left, outlined circle arrow bottom
+- Quick actions: 2-col white cards, one chunky mini symbol (64px, same extrude recipe) top-left, title 600 below. Rotate through blue, ink, amber accents but keep max 3 colors
+- Lists: white card rows, 1px --line dividers, outlined chevron circle on right for tappable rows
+- Primary button: blue fill, white text, pill, h-52, hard small shadow 0 6px 0 --blue-deep on press-up style (translateY 2 on press). Secondary: 1.5px ink outline pill
+- Chips and statuses: outlined pills with colored dot, no heavy fills
+- Bottom nav: white pill floating bar (margin 16, radius 999, shadow), active item = ink pill with white icon+label, inactive = ink-3 Linear icon. Center AI button = blue circle with sparkle, no glow
+- Admin dashboard: same cream canvas, white cards radius 28, KPI numbers 34/600, outlined arrow buttons, charts in blue plus one amber series, no gradients
+- Empty states: use HeroSymbol mini versions instead of generic icons
+- Icons: iconsax-react only. Variant Linear for UI, Bulk only inside HeroSymbol badges
+
+## DETAIL CHECKLIST
+- Margins 16 outer, 24 inner. Nothing touching card edges
+- Headline never wider than 70% of card
+- Exactly one amber element per screen
+- Every tappable thing 44px min
+- No emoji, no stock art, no raw hex outside tokens
+- Dark mode: only when user toggles. Map canvas to #0B0F1A, card to #141A2B, ink to #F4F6FA, keep blue

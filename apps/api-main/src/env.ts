@@ -22,6 +22,16 @@ const envSchema = z.object({
   TELEGRAM_GROUP_CHAT_ID: z.string().min(1, "TELEGRAM_GROUP_CHAT_ID is required (e.g. -1001234567890)"),
   /** Public @username of the doctor notification bot, without @ */
   NOTIFY_BOT_USERNAME: z.string().min(1).optional(),
+  /**
+   * Shared secret for telegram-bot → api patient upsert.
+   * Prefer setting explicitly; falls back to TELEGRAM_BOT_TOKEN hash usage in callers if omitted.
+   */
+  TELEGRAM_BOT_INTERNAL_SECRET: z.string().min(8).optional(),
+  /**
+   * Patient Mini App bot token (apps/telegram-bot). Used to verify WebApp initData.
+   * Falls back to TELEGRAM_BOT_TOKEN if unset (only correct when they are the same bot).
+   */
+  TELEGRAM_WEBAPP_BOT_TOKEN: z.string().min(1).optional(),
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -46,6 +56,8 @@ function loadEnv(): Env {
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
     TELEGRAM_GROUP_CHAT_ID: process.env.TELEGRAM_GROUP_CHAT_ID,
     NOTIFY_BOT_USERNAME: process.env.NOTIFY_BOT_USERNAME || undefined,
+    TELEGRAM_BOT_INTERNAL_SECRET: process.env.TELEGRAM_BOT_INTERNAL_SECRET || undefined,
+    TELEGRAM_WEBAPP_BOT_TOKEN: process.env.TELEGRAM_WEBAPP_BOT_TOKEN || undefined,
   })
 
   if (!parsed.success) {

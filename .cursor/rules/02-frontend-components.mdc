@@ -1,0 +1,256 @@
+---
+description: ShifoYo'l component patterns — sidebar, topbar, cards, tables, forms. Web adaptation of mobile app.
+globs: ["**/*.tsx", "**/*.jsx"]
+---
+
+# FRONTEND COMPONENT RULES
+
+## APP SHELL — EXACT STRUCTURE
+
+```tsx
+// layout/AppShell.tsx
+<div className="flex h-screen bg-white overflow-hidden">
+  <Sidebar />
+  <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+    <TopBar />
+    <main className="flex-1 overflow-y-auto bg-white">
+      <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+        {children}
+      </div>
+    </main>
+  </div>
+</div>
+```
+
+## SIDEBAR EXACT SPEC
+
+Width: 256px expanded, 72px collapsed
+Background: white
+Right border: 1px solid #E2E8F0
+Transition: width 200ms ease
+
+Logo zone (h-16, border-bottom):
+  Expanded: ShifoYo'l icon (h-8) + "ShifoYo'l" text-sm font-semibold text-slate-900
+  Collapsed: icon only centered
+
+Nav item — ACTIVE:
+  Container: flex items-center gap-3 mx-3 px-3 py-2.5 rounded-xl
+  Background: #EFF6FF (blue-50)
+  Icon container: p-1.5 rounded-lg bg-blue-600
+  Icon: Iconsax variant="Bulk" color="white" size={18}
+  Label: text-sm font-semibold text-blue-700
+  Left accent: 3px left border solid #2563EB on the outer container
+
+Nav item — INACTIVE:
+  Background: transparent, hover: #F8FAFC
+  Icon container: p-1.5 rounded-lg bg-slate-100
+  Icon: Iconsax variant="Linear" color="#64748B" size={18}
+  Label: text-sm font-medium text-slate-600
+
+Nav sections:
+  MAIN NAV:
+    - Hospital (Iconsax) → "Boshqaruv paneli"
+    - Calendar (Iconsax) → "Bronlar"  
+    - Buildings2 (Iconsax) → "Klinika"
+    - CallCalling (Iconsax) → "Uyga chaqirishlar"
+    - Profile2User (Iconsax) → "Hisoblar"
+    - Chart (Iconsax) → "Tahlillar"
+    - Star1 (Iconsax) → "Baho va sharhlar"
+    - DiscountShape (Iconsax) → "Chegirmalar"
+  
+  BOTTOM (mt-auto):
+    - Setting2 (Iconsax) → "Sozlamalar"
+    - User avatar chip + name + logout button
+
+Collapse toggle:
+  Position: absolute right-0 translate-x-1/2 top-20
+  Shape: h-6 w-6 rounded-full bg-white border border-slate-200 shadow-sm
+  Icon: ArrowLeft2 (Iconsax) size={12} — flips to ArrowRight2 when collapsed
+  z-index: 50
+
+## TOPBAR EXACT SPEC
+
+Height: 64px
+Background: white
+Border-bottom: 1px solid #E2E8F0
+Padding: 0 24px
+Layout: flex items-center justify-between
+
+LEFT SIDE:
+  Breadcrumb: text-sm
+    <span className="text-slate-400">ShifoYo'l</span>
+    <span className="text-slate-300 mx-2">/</span>
+    <span className="font-medium text-slate-900 flex items-center gap-1.5">
+      <Hospital size={16} color="#2563EB" variant="Bulk" />
+      Boshqaruv paneli
+    </span>
+
+RIGHT SIDE:
+  Language toggle: "O'ZB" | "RUS" — text-xs font-medium, active: text-blue-600 font-semibold
+  Notification bell: Notification (Iconsax) size={20} with red dot badge (h-2 w-2 bg-red-500 rounded-full absolute top-0.5 right-0.5)
+  Avatar chip: h-9 w-9 rounded-full bg-blue-100 text-blue-700 font-semibold text-sm
+
+## PAGE HEADER — EVERY INTERNAL PAGE
+
+```tsx
+<div className="flex items-start justify-between pb-6 border-b border-slate-100">
+  <div>
+    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{title}</h1>
+    <p className="text-sm text-slate-500 mt-1">{subtitle}</p>
+  </div>
+  <div className="flex items-center gap-2">
+    {/* date filter + primary action button */}
+  </div>
+</div>
+```
+
+## KPI STAT PANEL — NO INDIVIDUAL CARDS
+
+```tsx
+// One white panel, internal dividers — mobile app flat style
+<div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
+  <div className="grid grid-cols-3 divide-x divide-slate-100">
+    {stats.map(stat => (
+      <div key={stat.label} className="px-6 py-5">
+        <div className="flex items-center justify-between mb-3">
+          <div className="p-2 rounded-xl" style={{ background: stat.iconBg }}>
+            <stat.Icon size={18} color={stat.iconColor} variant="Bulk" />
+          </div>
+          <span className={`text-xs font-semibold flex items-center gap-0.5 ${
+            stat.trend > 0 ? 'text-emerald-600' : 'text-red-500'
+          }`}>
+            <TrendUp size={12} color="currentColor" />
+            {stat.trend > 0 ? '+' : ''}{stat.trend}%
+          </span>
+        </div>
+        <p className="text-2xl font-bold text-slate-900">{stat.value}</p>
+        <p className="text-xs text-slate-500 mt-0.5">{stat.label}</p>
+        <p className="text-xs text-slate-400 mt-0.5">o'tgan oyga nisbatan</p>
+      </div>
+    ))}
+  </div>
+</div>
+```
+
+## QUICK ACTION GRID — FROM MOBILE APP
+
+```tsx
+// 2-col grid of action cards (like mobile app Tezkor section)
+<div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+  {[
+    { label: 'AI Doktor', sub: 'Suhbat', bg: '#EFF6FF', iconBg: '#2563EB', Icon: Magicpen },
+    { label: 'Dori eslatma', sub: 'Vaqtida ichish', bg: '#FFFBEB', iconBg: '#F59E0B', Icon: Clock },
+    { label: 'Klinikalar', sub: 'Topish va bron', bg: '#EFF6FF', iconBg: '#2563EB', Icon: Hospital },
+    { label: '10 ta savol', sub: 'Holatingizni baholang', bg: '#FDF2F8', iconBg: '#EC4899', Icon: Chart21 },
+  ].map(action => (
+    <button key={action.label}
+      className="flex flex-col items-start p-4 rounded-2xl border border-slate-100 hover:border-slate-200 hover:shadow-md transition-all text-left"
+      style={{ background: action.bg }}>
+      <div className="p-2.5 rounded-xl mb-3" style={{ background: action.iconBg }}>
+        <action.Icon size={20} color="white" variant="Bulk" />
+      </div>
+      <p className="text-sm font-semibold text-slate-900">{action.label}</p>
+      <p className="text-xs text-slate-500 mt-0.5">{action.sub}</p>
+    </button>
+  ))}
+</div>
+```
+
+## HERO BANNER — EXACT MOBILE RECREATION FOR WEB
+
+```tsx
+// Blue gradient hero — from mobile app "Shifokor bilan bog'laning"
+<div className="relative rounded-2xl overflow-hidden p-6 md:p-8"
+  style={{ background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)' }}>
+  {/* Background decoration */}
+  <div className="absolute right-6 top-1/2 -translate-y-1/2 h-24 w-24 rounded-full bg-white/10 flex items-center justify-center">
+    <div className="h-16 w-16 rounded-full bg-white/20 flex items-center justify-center">
+      <Hospital size={32} color="white" variant="Bulk" />
+    </div>
+  </div>
+  {/* Content */}
+  <p className="text-blue-200 text-xs font-semibold uppercase tracking-widest mb-2">SIZ UCHUN</p>
+  <h2 className="text-white text-xl md:text-2xl font-bold leading-tight mb-1">
+    Shifokor bilan<br />bog'laning
+  </h2>
+  <p className="text-blue-200 text-sm mb-4">Bir necha daqiqada bron qiling</p>
+  <button className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-white text-sm font-semibold hover:bg-white/25 transition-all">
+    Bron qilish
+    <ArrowRight size={16} color="white" />
+  </button>
+</div>
+```
+
+## DATA TABLE — STANDARD PATTERN
+
+```tsx
+<div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+  {/* Table header with tabs + search + export */}
+  <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100">
+    <div className="flex items-center gap-1">
+      {tabs.map(tab => (
+        <button key={tab} className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
+          active === tab 
+            ? 'bg-blue-50 text-blue-700 font-semibold' 
+            : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+        }`}>{tab}</button>
+      ))}
+    </div>
+    <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 text-sm w-52">
+        <SearchNormal1 size={16} color="#94A3B8" variant="Linear" />
+        <input placeholder="Qidirish..." className="outline-none bg-transparent text-sm w-full text-slate-700 placeholder:text-slate-400" />
+      </div>
+      <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">
+        <ExportCurve size={16} color="#64748B" variant="Linear" />
+        Eksport
+      </button>
+    </div>
+  </div>
+  {/* Table */}
+  <table className="w-full">
+    <thead>
+      <tr className="border-b border-slate-100 bg-slate-50/50">
+        <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          {/* column header */}
+        </th>
+      </tr>
+    </thead>
+    <tbody className="divide-y divide-slate-50">
+      <tr className="hover:bg-slate-50/70 transition-colors">
+        {/* cells */}
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+## STATUS BADGE — ALL VARIANTS
+
+```tsx
+const statusConfig = {
+  'Kutilmoqda':     { bg: '#FFFBEB', text: '#D97706', dot: '#F59E0B' },
+  'Tasdiqlangan':   { bg: '#EFF6FF', text: '#1D4ED8', dot: '#3B82F6' },
+  'Bemor kelgan':   { bg: '#EEF2FF', text: '#4F46E5', dot: '#6366F1' },
+  'Davomida':       { bg: '#F5F3FF', text: '#7C3AED', dot: '#8B5CF6' },
+  'Tugatildi':      { bg: '#ECFDF5', text: '#059669', dot: '#10B981' },
+  'Bekor qilingan': { bg: '#FEF2F2', text: '#DC2626', dot: '#EF4444' },
+}
+// Render:
+<span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
+  style={{ background: config.bg, color: config.text }}>
+  <span className="h-1.5 w-1.5 rounded-full" style={{ background: config.dot }} />
+  {status}
+</span>
+```
+
+## BUTTON VARIANTS
+
+Primary:
+  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition-all"
+  style={{ boxShadow: '0 4px 14px rgba(37,99,235,0.3)' }}
+
+Secondary:
+  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-all"
+
+Da

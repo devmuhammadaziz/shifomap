@@ -1,0 +1,135 @@
+import axios, { type AxiosError } from 'axios'
+
+const API_BASE = (import.meta.env.VITE_API_URL || 'https://api.shifoyol.uz').replace(/\/$/, '')
+
+export const api = axios.create({
+  baseURL: `${API_BASE}/v1`,
+  headers: { 'Content-Type': 'application/json' },
+  timeout: 30000,
+})
+
+export function setAuthToken(token: string | null) {
+  if (token) api.defaults.headers.common.Authorization = `Bearer ${token}`
+  else delete api.defaults.headers.common.Authorization
+}
+
+export function getApiErrorMessage(err: unknown): string {
+  const ax = err as AxiosError<{ error?: string; message?: string }>
+  return ax.response?.data?.error || ax.response?.data?.message || (err instanceof Error ? err.message : 'Error')
+}
+
+export type Patient = {
+  _id: string
+  fullName: string
+  gender: 'male' | 'female'
+  age: number | null
+  avatarUrl: string
+  contacts: { phone: string; email: string | null; telegram: string | null }
+  preferences: { language: 'uz' | 'ru' | 'en'; notificationsEnabled: boolean }
+  location: { city: string }
+}
+
+export async function authTelegramWebapp(initData: string) {
+  const { data } = await api.post<{ success: boolean; data: { token: string; patient: Patient; expiresIn: string } }>(
+    '/patients/auth/telegram-webapp',
+    { initData }
+  )
+  return data.data
+}
+
+export async function authTelegramLoginCode(code: string) {
+  const { data } = await api.post<{ success: boolean; data: { token: string; patient: Patient; expiresIn: string } }>(
+    '/patients/auth/telegram-login-code',
+    { code }
+  )
+  return data.data
+}
+
+export async function refreshSession() {
+  const { data } = await api.post<{ success: boolean; data: { token: string; patient: Patient } }>(
+    '/patients/auth/refresh'
+  )
+  return data.data
+}
+
+export async function getMe() {
+  const { data } = await api.get<{ success: boolean; data: Patient }>('/patients/me')
+  return data.data
+}
+
+export async function updateMe(body: Record<string, unknown>) {
+  const { data } = await api.patch<{ success: boolean; data: Patient }>('/patients/me', body)
+  return data.data
+}
+
+export async function getPublicClinics(params?: { q?: string; skip?: number; limit?: number }) {
+  const { data } = await api.get('/clinics/public/clinics', { params: { limit: 40, ...params } })
+  return data.data ?? data
+}
+
+export async function getClinicDetail(id: string) {
+  const { data } = await api.get(`/clinics/public/clinics/${id}`)
+  return data.data ?? data
+}
+
+export async function getClinicServices(id: string) {
+  const { data } = await api.get(`/clinics/public/clinics/${id}/services`)
+  return data.data ?? data
+}
+
+export async function getServiceById(id: string) {
+  const { data } = await api.get(`/clinics/public/services/${id}`)
+  return data.data ?? data
+}
+
+export async function searchServices(params?: Record<string, unknown>) {
+  const { data } = await api.get('/clinics/public/services', { params })
+  return data.data ?? data
+}
+
+export async function getBookedSlots(clinicId: string, doctorId: string, date: string) {
+  const { data } = await api.get('/bookings/booked-slots', { params: { clinicId, doctorId, date } })
+  return data.data ?? data
+}
+
+export async function getDoctorSlots(clinicId: string, doctorId: string, date: string) {
+  const { data } = await api.get('/bookings/doctor-slots', { params: { clinicId, doctorId, date } })
+  return data.data ?? data
+}
+
+export async function createBooking(body: {
+  clinicId: string
+  branchId?: string | null
+  serviceId: string
+  doctorId?: string | null
+  scheduledDate: string
+  scheduledTime: string
+}) {
+  const { data } = await api.post('/bookings', body)
+  return data.data ?? data
+}
+
+export async function getMyBookings(status?: string) {
+  const { data } = await api.get('/bookings/me', { params: status ? { status } : undefined })
+  return data.data ?? data
+}
+
+export async function getBookingById(id: string) {
+  const { data } = await api.get(`/bookings/${id}`)
+  return data.data ?? data
+}
+
+export async function cancelBooking(id: string, reason?: string) {
+  const { data } = await api.patch(`/bookings/${id}/cancel`, { reason })
+  return data.data ?? data
+}
+
+export async function getNextUpcoming() {
+  const { data } = await api.get('/bookings/next-upcoming')
+  return data.data ?? data
+}
+
+export async function createHomeVisit(body: Record<string, unknown>) {
+  const { data } = await api.post('/patients/me/home-visits', body)
+  return data.data ?? data
+}

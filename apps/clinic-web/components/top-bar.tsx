@@ -33,7 +33,7 @@ function badgeLabel(count: number) {
 export function TopBar() {
   const router = useRouter()
   const { meta, toggleSidebar, mobileOpen } = useShell()
-  const { t } = useLanguage()
+  const { t, language, setLanguage } = useLanguage()
   const { user, logout } = useAuthStore()
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -147,26 +147,58 @@ export function TopBar() {
   }
 
   return (
-    <header className="sy-shell-in relative z-50 flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-6">
+    <header
+      className="sy-shell-in relative z-50 flex h-16 shrink-0 items-center justify-between border-b bg-[color:var(--surface)] px-8"
+      style={{ borderColor: 'var(--sy-border)' }}
+    >
       <div className="flex min-w-0 items-center gap-2 text-sm">
         <button
           type="button"
           onClick={toggleSidebar}
-          className="mr-1 flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 lg:hidden"
+          className="mr-1 flex h-10 w-10 items-center justify-center rounded-[14px] hover:bg-[color:var(--surface-muted)] lg:hidden"
+          style={{ color: 'var(--text-3)' }}
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
         >
           <Menu className="h-5 w-5" variant="Linear" />
         </button>
-        <span className="hidden text-zinc-400 sm:inline">ShifoYo&apos;l</span>
-        <span className="hidden text-zinc-300 sm:inline">/</span>
-        <div className="flex min-w-0 items-center gap-1.5 font-medium text-zinc-900">
-          <LayoutDashboard className="h-4 w-4 shrink-0" size={16} variant="Linear" />
+        <span className="hidden text-[color:var(--text-3)] sm:inline">ShifoYo&apos;l</span>
+        <span className="hidden text-[color:var(--text-3)] sm:inline">/</span>
+        <div className="flex min-w-0 items-center gap-1.5 font-semibold text-[color:var(--text-1)]">
+          <LayoutDashboard className="h-4 w-4 shrink-0" size={16} color="var(--brand-600)" variant="Bulk" />
           <span className="truncate">{meta.title || "Boshqaruv paneli"}</span>
         </div>
+        {meta.subtitle ? (
+          <span className="ml-2 hidden truncate text-[13px] text-[color:var(--text-3)] lg:inline">
+            {meta.subtitle}
+          </span>
+        ) : null}
       </div>
 
       <div className="flex items-center gap-2">
         <div id="topbar-actions" className="hidden items-center gap-2 md:flex" />
+
+        {/* Language switch O'ZB / RUS */}
+        <div
+          className="hidden items-center rounded-full bg-[color:var(--surface-muted)] p-1 sm:flex"
+          role="group"
+          aria-label="Language"
+        >
+          {(['uz', 'ru'] as const).map((lang) => (
+            <button
+              key={lang}
+              type="button"
+              onClick={() => setLanguage(lang)}
+              className={cn(
+                'h-8 rounded-full px-3 text-[11px] font-bold tracking-wide transition',
+                language === lang
+                  ? 'bg-[color:var(--surface)] text-[color:var(--brand-700)] shadow-[var(--shadow-card)]'
+                  : 'text-[color:var(--text-3)]'
+              )}
+            >
+              {lang === 'uz' ? "O'ZB" : 'RUS'}
+            </button>
+          ))}
+        </div>
 
         <div className="relative">
           <button
@@ -177,15 +209,13 @@ export function TopBar() {
               setProfileOpen(false)
               if (!notifOpen) fetchNotifications({ role, userId: user?._id || user?.userName })
             }}
-            className="relative flex h-8 w-8 items-center justify-center rounded-full hover:bg-zinc-100"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-[color:var(--surface-muted)]"
             aria-label="Notifications"
             aria-expanded={notifOpen}
           >
-            <Bell className="h-4 w-4 text-zinc-500" size={16} variant="Linear" />
+            <Bell className="h-5 w-5" size={20} color="var(--text-2)" variant="Linear" />
             {badge ? (
-              <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
-                {badge}
-              </span>
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />
             ) : null}
           </button>
 

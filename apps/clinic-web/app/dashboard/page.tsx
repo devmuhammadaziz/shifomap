@@ -429,10 +429,12 @@ function ClinicDashboard() {
       <Reveal variant="hero" delay={0}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Bronlar ko&apos;rinishi</h1>
-            <p className="mt-0.5 text-sm text-zinc-500">
+            <h1 className="text-[26px] font-extrabold tracking-tight text-[color:var(--text-1)]">
+              Bronlar ko&apos;rinishi
+            </h1>
+            <p className="mt-0.5 text-sm text-[color:var(--text-2)]">
               {[username, clinicName].filter(Boolean).join(' · ') || 'Bronlar'}
-              {loading ? <span className="ml-2 text-zinc-400">yangilanmoqda…</span> : null}
+              {loading ? <span className="ml-2 text-[color:var(--text-3)]">yangilanmoqda…</span> : null}
             </p>
           </div>
           <DateRangeDropdown value={range} onChange={setRange} />
@@ -444,20 +446,26 @@ function ClinicDashboard() {
       </Reveal>
 
       <Reveal delay={70}>
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-sm">
-          <div className="grid grid-cols-1 divide-y divide-zinc-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div
+          className="overflow-hidden rounded-[20px] border bg-[color:var(--surface)] shadow-[var(--shadow-card)]"
+          style={{ borderColor: 'var(--sy-border)' }}
+        >
+          <div
+            className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+            style={{ borderColor: 'var(--sy-border)' }}
+          >
             {kpis.map((stat) => (
-              <div key={stat.label} className="p-4">
-                <p className="text-sm text-zinc-500">{stat.label}</p>
-                <p className="mt-1 text-2xl font-semibold text-zinc-900">{stat.value}</p>
+              <div key={stat.label} className="p-4" style={{ borderColor: 'var(--sy-border)' }}>
+                <p className="text-sm text-[color:var(--text-2)]">{stat.label}</p>
+                <p className="mt-1 text-2xl font-bold text-[color:var(--text-1)]">{stat.value}</p>
                 <p
                   className={cn(
                     'mt-0.5 text-xs font-medium',
-                    stat.trendNum >= 0 ? 'text-green-600' : 'text-red-600'
+                    stat.trendNum >= 0 ? 'text-emerald-600' : 'text-red-600'
                   )}
                 >
                   {stat.trend}{' '}
-                  <span className="font-normal text-zinc-400">oldingi davrga nisbatan</span>
+                  <span className="font-normal text-[color:var(--text-3)]">oldingi davrga nisbatan</span>
                 </p>
               </div>
             ))}
@@ -466,10 +474,13 @@ function ClinicDashboard() {
       </Reveal>
 
       <Reveal delay={130} variant="hero">
-        <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+        <div
+          className="rounded-[20px] border bg-[color:var(--surface)] p-4 shadow-[var(--shadow-card)]"
+          style={{ borderColor: 'var(--sy-border)' }}
+        >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
             <div className="w-full shrink-0 lg:w-52">
-              <p className="text-sm font-medium text-zinc-900">Davr daromadi</p>
+              <p className="text-sm font-semibold text-[color:var(--text-1)]">Davr daromadi</p>
               <p className="mt-1 text-xs leading-relaxed text-zinc-500">
                 Tanlangan davr ({rangeLabel.toLowerCase()}) bo&apos;yicha tushgan to&apos;lovlar
               </p>
@@ -512,8 +523,11 @@ function ClinicDashboard() {
       </Reveal>
 
       <Reveal delay={190}>
-        <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-          <p className="mb-4 text-sm font-medium text-zinc-700">Holat bosqichi</p>
+        <div
+          className="rounded-[20px] border bg-[color:var(--surface)] p-4 shadow-[var(--shadow-card)]"
+          style={{ borderColor: 'var(--sy-border)' }}
+        >
+          <p className="mb-4 text-sm font-semibold text-[color:var(--text-1)]">Holat bosqichi</p>
           <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" step={45} baseDelay={0}>
             {stages.map((stage) => (
               <div key={stage.label}>

@@ -39,6 +39,9 @@ export interface PatientDoc {
     email: string | null
     telegram: string | null
   }
+  /** Telegram Mini App / patient bot identity (sparse unique). */
+  telegramChatId?: number | null
+  telegramUsername?: string | null
   status: PatientStatus
   auth: {
     passwordHash: string | null
@@ -75,6 +78,20 @@ export function normalizeUzPhone(phone: string): string {
   if (digits.length === 9) return `+998${digits}`
   return phone.startsWith("+") ? phone : `+${phone}`
 }
+
+/** E.164 for Telegram contact share (may be non-UZ while testing). */
+export function normalizeE164Phone(phone: string): string {
+  const digits = phone.replace(/\D/g, "")
+  if (!digits) return phone
+  if (digits.startsWith("998") && digits.length === 12) return `+${digits}`
+  if (digits.length === 9) return `+998${digits}`
+  return `+${digits}`
+}
+
+const e164PhoneSchema = z.preprocess(
+  (v) => (typeof v === "string" ? normalizeE164Phone(v.trim()) : v),
+  z.string().regex(/^\+[1-9]\d{7,14}$/, "Invalid phone number")
+)
 
 export function uzPhoneLookupValues(phone: string): string[] {
   const normalized = normalizeUzPhone(phone)
@@ -136,6 +153,37 @@ export type AuthPhoneBody = z.infer<typeof authPhoneBodySchema>
 export type AuthPhonePasswordBody = z.infer<typeof authPhonePasswordBodySchema>
 export type CompleteProfileBody = z.infer<typeof completeProfileBodySchema>
 export type UpdatePatientBody = z.infer<typeof updatePatientBodySchema>
+
+/** Bot → API: upsert patient after Telegram contact + optional profile. */
+export const authTelegramBotBodySchema = z.object({
+  // Telegram contacts can be non-UZ (+7 etc.) — keep mobile app UZ-only separately
+  phone: e164PhoneSchema,
+  tgChatId: z.number().int(),
+  telegramUsername: z.string().max(64).nullable().optional(),
+  fullName: z.string().min(1).max(128).optional(),
+  gender: z.enum(["male", "female"]).optional(),
+  age: z.number().int().min(1).max(150).nullable().optional(),
+  language: z.enum(["uz", "ru", "en"]).optional(),
+})
+export type AuthTelegramBotBody = z.infer<typeof authTelegramBotBodySchema>
+
+/** WebApp → API: login with Telegram WebApp initData. */
+export const authTelegramWebappBodySchema = z.object({
+  initData: z.string().min(1),
+})
+export type AuthTelegramWebappBody = z.infer<typeof authTelegramWebappBodySchema>
+
+/** Bot → API: mint one-time Mini App login code for a linked patient. */
+export const createTelegramLoginCodeBodySchema = z.object({
+  tgChatId: z.number().int(),
+})
+export type CreateTelegramLoginCodeBody = z.infer<typeof createTelegramLoginCodeBodySchema>
+
+/** WebApp → API: exchange one-time login code for JWT. */
+export const authTelegramLoginCodeBodySchema = z.object({
+  code: z.string().min(16).max(128),
+})
+export type AuthTelegramLoginCodeBody = z.infer<typeof authTelegramLoginCodeBodySchema>
 
 const DEFAULT_AVATAR = "https://media.istockphoto.com/id/1214284287/vector/anonymous-gender-neutral-face-avatar-incognito-head-silhouette.jpg?s=612x612&w=0&k=20&c=z33R0MN3yX_-qIcIe_oJqz4QFuH0NwvWGN8TZZW48sk="
 

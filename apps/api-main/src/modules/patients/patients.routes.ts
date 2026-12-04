@@ -3,6 +3,10 @@ import {
   authGoogleBodySchema,
   authPhoneBodySchema,
   authPhonePasswordBodySchema,
+  authTelegramBotBodySchema,
+  authTelegramWebappBodySchema,
+  createTelegramLoginCodeBodySchema,
+  authTelegramLoginCodeBodySchema,
   completeProfileBodySchema,
   updatePatientBodySchema,
   changePatientPasswordBodySchema,
@@ -12,6 +16,11 @@ import {
   authGoogle,
   authPhone,
   authPhonePassword,
+  authTelegramBot,
+  authTelegramWebapp,
+  createTelegramLoginCode,
+  authTelegramLoginCode,
+  assertTelegramBotSecret,
   getMe,
   completeProfile,
   updateMe,
@@ -109,6 +118,72 @@ export const patientsRoutes = new Elysia({ prefix: "/patients" })
       throw unauthorized("Missing or invalid Authorization header", AUTH_ERROR_CODES.missing)
     }
     const result = await refreshPatientSession(token)
+    set.status = 200
+    return { success: true, data: result }
+  })
+  // POST /v1/patients/auth/telegram-bot — telegram-bot upsert (X-Bot-Secret)
+  .post("/auth/telegram-bot", async ({ body, request, set }) => {
+    assertTelegramBotSecret(request.headers.get("x-bot-secret"))
+    const parsed = authTelegramBotBodySchema.safeParse(body ?? {})
+    if (!parsed.success) {
+      set.status = 400
+      return {
+        success: false,
+        error: "Validation failed",
+        code: "VALIDATION_ERROR",
+        details: parsed.error.flatten().fieldErrors,
+      }
+    }
+    const result = await authTelegramBot(parsed.data)
+    set.status = 200
+    return { success: true, data: result }
+  })
+  // POST /v1/patients/auth/telegram-webapp — Mini App initData → patient JWT
+  .post("/auth/telegram-webapp", async ({ body, set }) => {
+    const parsed = authTelegramWebappBodySchema.safeParse(body ?? {})
+    if (!parsed.success) {
+      set.status = 400
+      return {
+        success: false,
+        error: "Validation failed",
+        code: "VALIDATION_ERROR",
+        details: parsed.error.flatten().fieldErrors,
+      }
+    }
+    const result = await authTelegramWebapp(parsed.data)
+    set.status = 200
+    return { success: true, data: result }
+  })
+  // POST /v1/patients/auth/telegram-login-code/create — bot mints one-time Mini App code
+  .post("/auth/telegram-login-code/create", async ({ body, request, set }) => {
+    assertTelegramBotSecret(request.headers.get("x-bot-secret"))
+    const parsed = createTelegramLoginCodeBodySchema.safeParse(body ?? {})
+    if (!parsed.success) {
+      set.status = 400
+      return {
+        success: false,
+        error: "Validation failed",
+        code: "VALIDATION_ERROR",
+        details: parsed.error.flatten().fieldErrors,
+      }
+    }
+    const result = await createTelegramLoginCode(parsed.data)
+    set.status = 200
+    return { success: true, data: result }
+  })
+  // POST /v1/patients/auth/telegram-login-code — Mini App exchanges code → JWT
+  .post("/auth/telegram-login-code", async ({ body, set }) => {
+    const parsed = authTelegramLoginCodeBodySchema.safeParse(body ?? {})
+    if (!parsed.success) {
+      set.status = 400
+      return {
+        success: false,
+        error: "Validation failed",
+        code: "VALIDATION_ERROR",
+        details: parsed.error.flatten().fieldErrors,
+      }
+    }
+    const result = await authTelegramLoginCode(parsed.data)
     set.status = 200
     return { success: true, data: result }
   })

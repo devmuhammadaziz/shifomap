@@ -1,0 +1,126 @@
+---
+description: ShifoYo'l backend rules — API patterns, database, error handling. Apply to all backend files.
+globs: ["**/*.ts", "**/api/**", "**/server/**", "**/routes/**", "**/controllers/**"]
+---
+
+# BACKEND RULES
+
+## STACK
+Runtime: Node.js 20 LTS
+Framework: Express 5 or Fastify 4 (whichever is in package.json)
+Database: PostgreSQL 15 via Prisma ORM
+Cache: Redis 7 via ioredis
+Queue: BullMQ on Redis
+Validation: Zod (never joi, never yup)
+Language: TypeScript strict mode
+
+## API DESIGN
+
+Base URL: /api/v1/
+All responses follow this exact envelope:
+
+Success:
+{
+  "success": true,
+  "data": <payload>,
+  "meta": { "total": 0, "page": 1, "limit": 20, "totalPages": 0 }
+}
+
+Error:
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Human readable message in Uzbek or English",
+    "details": [{ "field": "phone", "message": "Noto'g'ri format" }]
+  }
+}
+
+Error codes (always use these exact strings):
+  VALIDATION_ERROR     — 400 — zod schema failed
+  UNAUTHORIZED         — 401 — no/invalid token
+  FORBIDDEN            — 403 — valid token, wrong role
+  NOT_FOUND            — 404 — resource missing
+  CONFLICT             — 409 — duplicate/constraint violation  
+  RATE_LIMITED         — 429 — too many requests
+  INTERNAL_ERROR       — 500 — unexpected server error
+
+## ROUTE STRUCTURE
+
+```typescript
+// Every route file: validate → authorize → handle → respond
+router.post('/bronlar',
+  authenticate,                    // JWT check
+  authorize(['clinic_owner', 'admin']), // role check
+  validate(createBronSchema),      // Zod validation
+  bronController.create            // handler
+)
+```
+
+## CONTROLLER PATTERN
+
+```typescript
+export const create = async (req: Request, res: Response) => {
+  try {
+    const data = req.body // already validated by Zod middleware
+    const result = await bronService.create(data, req.user.clinicId)
+    res.status(201).json({ success: true, data: result })
+  } catch (error) {
+    next(error) // global error handler catches it
+  }
+}
+```
+
+## PRISMA RULES
+
+- Never use Prisma.$queryRaw for simple CRUD — use typed Prisma methods
+- Always select only needed fields — never return full model with password/secrets
+- Use transactions for multi-table writes
+- Index foreign keys and status columns explicitly in schema
+- Soft delete pattern: deletedAt DateTime? — never hard delete patient records
+
+## CACHING STRATEGY (Redis)
+
+Cache keys format: {resource}:{id}:{variant}
+Examples:
+  clinic:123:profile → cache 1 hour
+  bronlar:clinic:123:pending → cache 2 minutes
+  doctor:456:schedule → cache 15 minutes
+
+Invalidation: on write, delete affected keys immediately
+Never cache: auth tokens (use token store), user passwords, payment data
+
+## PAGINATION — ALWAYS ON LIST ENDPOINTS
+
+```typescript
+const { page = 1, limit = 20 } = req.query
+const skip = (page - 1) * limit
+const [data, total] = await Promise.all([
+  prisma.bron.findMany({ skip, take: limit, where }),
+  prisma.bron.count({ where })
+])
+```
+
+## ERROR HANDLING — GLOBAL MIDDLEWARE
+
+```typescript
+app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+  if (err instanceof ZodError) {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Kiritilgan ma\'lumotlar noto\'g\'ri',
+        details: err.errors.map(e => ({ field: e.path.join('.'), message: e.message }))
+      }
+    })
+  }
+  if (err instanceof PrismaClientKnownRequestError) {
+    if (err.code === 'P2002') {
+      return res.status(409).json({ success: false, error: { code: 'CONFLICT', message: 'Bu ma\'lumot allaqachon mavjud' } })
+    }
+  }
+  console.error(err)
+  res.status(500).json({ success: false, error: { code: 'INTERNAL_ERROR', message: 'Server xatosi' } })
+})
+```

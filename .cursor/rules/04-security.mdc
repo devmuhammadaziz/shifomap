@@ -1,0 +1,93 @@
+---
+description: ShifoYo'l security rules — auth, input sanitization, rate limiting. Apply to all files.
+globs: ["**/*.ts", "**/*.tsx"]
+---
+
+# SECURITY RULES
+
+## AUTH
+
+JWT access token: 15 minutes expiry
+JWT refresh token: 30 days expiry, stored in httpOnly cookie
+Never store JWT in localStorage — always httpOnly cookie for refresh, memory for access
+Token rotation: on every refresh, invalidate old refresh token
+
+```typescript
+// Token payload shape
+interface JWTPayload {
+  sub: string        // userId
+  clinicId: string   // clinic scope
+  role: 'clinic_owner' | 'doctor' | 'admin' | 'patient'
+  iat: number
+  exp: number
+}
+```
+
+## RATE LIMITING — REQUIRED ON ALL ENDPOINTS
+
+```typescript
+import rateLimit from 'express-rate-limit'
+// Auth endpoints: 5 requests per 15 minutes
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 5 })
+// API endpoints: 100 per minute
+const apiLimiter = rateLimit({ windowMs: 60 * 1000, max: 100 })
+// Apply: router.use('/auth', authLimiter)
+```
+
+## INPUT SANITIZATION
+
+- All string inputs: trim whitespace
+- Phone numbers: strip non-digits, validate Uzbekistan format (+998XXXXXXXXX)
+- Never pass raw user input to Prisma query — always use Zod schema first
+- File uploads: validate MIME type server-side, not just extension
+- SQL: Prisma parameterizes automatically — never concatenate user input into queries
+
+## HTTP SECURITY HEADERS (Helmet.js)
+
+```typescript
+import helmet from 'helmet'
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      imgSrc: ["'self'", "data:", "https:"],
+    }
+  },
+  hsts: { maxAge: 31536000, includeSubDomains: true },
+}))
+```
+
+## CORS
+
+```typescript
+app.use(cors({
+  origin: process.env.FRONTEND_URL,
+  credentials: true,       // allow cookies
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}))
+```
+
+## ROLE AUTHORIZATION MIDDLEWARE
+
+```typescript
+export const authorize = (roles: Role[]) => (req: Request, res: Response, next: NextFunction) => {
+  if (!roles.includes(req.user.role)) {
+    return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Ruxsat yo\'q' } })
+  }
+  // Clinic scoping: doctor/owner can only see their own clinic's data
+  if (req.params.clinicId && req.params.clinicId !== req.user.clinicId && req.user.role !== 'admin') {
+    return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Bu klinikaga kirish taqiqlangan' } })
+  }
+  next()
+}
+```
+
+## SECRETS — NEVER IN CODE
+
+All secrets in .env:
+  DATABASE_URL, JWT_SECRET, REDIS_URL, SMTP_*, CLOUDFLARE_R2_*
+Never commit .env — always .env.example with placeholder values
+Minimum JWT_SECRET length: 64 characters

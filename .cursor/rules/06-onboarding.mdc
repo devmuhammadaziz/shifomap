@@ -1,0 +1,101 @@
+---
+alwaysApply: true
+---
+---
+description: ShifoYo'l onboarding/welcome screens. Premium composition-based design, no stock illustrations.
+globs: ["**/onboarding/**", "**/welcome/**", "**/Onboarding*.tsx"]
+alwaysApply: false
+---
+
+# ONBOARDING DESIGN RULES
+
+## HARD BANS
+- NO unDraw/storyset/flat stock illustrations, NO emoji as illustrations
+- NO plain white background, NO default system font
+- NO centered tiny text under a big empty area
+- Every slide's visual is built from CSS/SVG UI cards (see COMPOSITIONS), never an image file
+
+## STACK
+React + TypeScript + Tailwind + framer-motion + iconsax-react (variant="Bulk" for filled, "Linear" for small).
+Font: Manrope (400/500/700/800). Import via next/font or Google Fonts.
+Telegram mini app: call Telegram.WebApp.expand(), use HapticFeedback.impactOccurred('light') on every Next/Skip/swipe.
+
+## SCREEN LAYOUT (mobile, 390x844 reference)
+Container: min-h-[100dvh] relative overflow-hidden flex flex-col, padding-bottom: max(24px, env(safe-area-inset-bottom))
+Zones:
+1. Visual zone: flex-[0_0_56%], relative, centered composition
+2. Text zone: px-7, headline + subtitle
+3. Footer: px-7 pb-6, Skip left, circular CTA right, dots centered above footer
+
+## BACKGROUND (every slide)
+Base: #F5F8FF
+Three blurred blobs, absolutely positioned, pointer-events-none, slide-specific position shifts:
+  blob A: 320px circle, #2563EB at 18% opacity, blur-3xl, top -80px right -60px
+  blob B: 260px circle, #8B5CF6 at 14% opacity, blur-3xl, bottom 30% left -90px
+  blob C: 220px circle, #38BDF8 at 16% opacity, blur-3xl, center
+Over it, a faint grain: SVG feTurbulence overlay opacity 0.035
+Blobs animate slowly between slides (translate 40px, 800ms ease-out) for parallax feel.
+
+## HEADLINE (the signature move: mixed weights)
+Two lines. Line 1 font-light (300→use 400 with text-slate-500), line 2 font-extrabold text-slate-900.
+Size 34px, leading-[1.1], tracking-[-0.03em].
+One key word in the headline gets the brand gradient:
+  bg-gradient-to-r from-[#2563EB] to-[#38BDF8] bg-clip-text text-transparent
+Subtitle: 15px, text-slate-500, leading-relaxed, max-w-[300px], mt-3.
+
+Copy (Uzbek):
+ 1. "Klinikalar" (light) / "bir joyda" (extrabold, gradient on "joyda") — "Yaqin klinikalar, shifokorlar va xizmatlarni bir necha soniyada toping."
+ 2. "Bir necha daqiqada" (light) / "bron qiling" (extrabold, gradient on "bron") — "Qulay vaqtni tanlang, navbatda turmasdan shifokorga yoziling."
+ 3. "AI Doktor" (light) / "doim yoningizda" (extrabold, gradient on "AI Doktor") — "Savol bering, dori eslatmalarini sozlang va sog'liqni nazorat qiling."
+
+## GLASS CARD (base for all composition elements)
+className: bg-white/70 backdrop-blur-xl border border-white/80 rounded-3xl
+shadow: 0 20px 40px -12px rgba(37,99,235,0.18), 0 2px 6px rgba(15,23,42,0.04)
+Inner padding p-3.5. Never flat, never pure opaque white.
+
+## COMPOSITIONS (build each from 3-4 overlapping glass cards, slight rotation)
+
+### Slide 1: Clinics in one place
+- Back card (w-60, rotate -6deg, translateY 20px, opacity 0.7): map tile. CSS grid of faint #DBEAFE lines on #EFF6FF, one blue pin (Location, Bulk, #2563EB) with a pulsing ring (scale 1→2.2, opacity .4→0, 2s loop)
+- Main card (w-64, rotate 0): clinic card. Rounded-2xl blue gradient square (48px) with Hospital icon (white, Bulk), title "AKFA Medline", sub "Olmazor, Toshkent", right side chip "4.9" with Star1 icon amber
+- Front chip (absolute, bottom -12 right -10, rotate 5deg): pill "● Hozir ochiq" emerald-50 bg, emerald-600 text, text-xs font-semibold
+- Small floating chip (top -10 left -14): glass circle 44px with Stethoscope icon
+
+### Slide 2: Booking in minutes
+- Main card (w-64): mini calendar. Header "Dekabr" + ArrowLeft2/ArrowRight2. 7-col grid of days, selected day = 32px circle gradient #2563EB→#1D4ED8 white text with glow shadow; today has ring
+- Under it, row of 3 time chips (px-3 py-1.5 rounded-full text-xs): "09:30", "10:00" (selected, blue-600 white), "11:30"
+- Front card (absolute, bottom -18 left -16, rotate -4deg, w-52): doctor row. 36px avatar circle with gradient + initials "SA", name "Dr. Sardor A.", sub "Kardiolog", right: green check circle
+- Floating success chip (top -8 right -8): emerald circle 40px, TickCircle Bulk white
+
+### Slide 3: AI Doctor
+- Center: orb 120px circle, gradient conic blue→violet→cyan, inner white/20 ring, Magicpen icon white, slow rotate 12s linear infinite, outer glow shadow 0 0 60px rgba(37,99,235,0.45)
+- Chat bubble left (glass card, rounded-2xl rounded-bl-md): "Boshim og'riyapti" text-xs
+- Chat bubble right (blue-600 bg, white text, rounded-2xl rounded-br-md): "Dam oling va suv iching. Yana nima bezovta qilyapti?"
+- Pill reminder chip (absolute bottom 0 right 0, rotate 4deg): amber-50 bg, Clock icon amber, "Dori: 20:00"
+
+## MOTION (framer-motion)
+- Slide change: visual cards enter with stagger 0.08s, from {y:30, opacity:0, scale:.96} to {y:0, opacity:1, scale:1}, spring stiffness 220 damping 22
+- Idle float on each card: y [0,-8,0], duration 5-7s (different per card), repeat Infinity, ease easeInOut
+- Headline: words fade-up with 0.04s stagger
+- Swipe: drag="x" dragConstraints 0, threshold 60px changes slide; cards parallax at different depth multipliers (back 0.4, main 0.7, front 1.0)
+- Respect prefers-reduced-motion: disable float and parallax
+
+## PAGINATION DOTS
+Pill style: inactive 6px circle slate-300; active 22px wide pill, gradient #2563EB→#38BDF8, width transition 300ms spring.
+Position: centered, above the text zone, gap-1.5.
+
+## FOOTER CONTROLS
+Skip: text-xs font-bold tracking-[0.12em] uppercase text-slate-400, hidden on last slide.
+CTA slides 1-2: 60px circle, gradient #2563EB→#1D4ED8, ArrowRight iconsax Linear 24px white, shadow 0 10px 28px rgba(37,99,235,0.4), active:scale-95.
+CTA slide 3: morphs (layout animation) into pill, h-[60px] px-8, text "Boshlash" font-bold + ArrowRight, full gradient + shadow.
+Also a thin circular progress ring around the circle CTA showing slide progress (stroke #2563EB 3px, track #DBEAFE).
+
+## STATE
+Persist completion in localStorage ("shifoyol_onboarded") and Telegram CloudStorage if available. Skip and finish both route to home.
+
+## ACCESSIBILITY / DETAILS
+- Buttons min 44px hit area
+- Slide container role="region" aria-roledescription="carousel", dots are buttons with aria-label
+- Decorative cards aria-hidden
+- All text contrast >= 4.5:1 (subtitle slate-500 on #F5F8FF passes)
+- Preload nothing heavy: zero image requests on this screen

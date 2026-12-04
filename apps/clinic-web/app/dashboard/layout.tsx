@@ -68,11 +68,14 @@ export default function DashboardLayout({
   return (
     <ClinicOnboardingGate>
       <ShellProvider>
-        <div className="flex h-screen overflow-hidden bg-[#F4F4F5]">
+        <div className="relative flex h-screen overflow-hidden" style={{ background: 'var(--bg)' }}>
+          <div className="sy-admin-atmosphere" aria-hidden>
+            <div className="sy-admin-atmosphere__blob" />
+          </div>
           <Sidebar />
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
             <TopBar />
-            <main className="flex-1 space-y-6 overflow-y-auto p-6">
+            <main className="flex-1 space-y-6 overflow-y-auto px-8 py-6">{/* page padding 32px */}
               <PageMotion key={pathname}>{children}</PageMotion>
             </main>
           </div>

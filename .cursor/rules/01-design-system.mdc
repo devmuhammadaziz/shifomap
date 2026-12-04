@@ -1,0 +1,111 @@
+---
+description: ShifoYo'l design system — colors, typography, spacing, layout. Apply to ALL frontend files.
+globs: ["**/*.tsx", "**/*.jsx", "**/*.css"]
+---
+
+# SHIFOYOL DESIGN SYSTEM — WEB ADAPTATION OF MOBILE APP
+
+## BRAND IDENTITY
+App name: ShifoYo'l
+Domain: Healthcare SaaS — clinic booking platform, Uzbekistan
+Language: Uzbek primary, Russian secondary
+Mobile app reference: white background, blue-600 hero gradient, icon grid cards, bottom nav
+
+## COLOR TOKENS — EXACT VALUES ONLY
+
+### Primary Blue (ShifoYo'l brand — from mobile app)
+--color-primary-50:  #EFF6FF
+--color-primary-100: #DBEAFE
+--color-primary-200: #BFDBFE
+--color-primary-300: #93C5FD
+--color-primary-400: #60A5FA
+--color-primary-500: #3B82F6
+--color-primary-600: #2563EB   ← MAIN BRAND (hero gradient start)
+--color-primary-700: #1D4ED8   ← DARK BRAND (hero gradient end, buttons)
+--color-primary-800: #1E40AF
+--color-primary-900: #1E3A8A
+
+### Hero Gradient (from mobile app blue banner)
+gradient-hero: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)
+
+### Semantic Colors (from mobile app quick action cards)
+--color-ai:       #2563EB   ← AI Doktor card — blue
+--color-reminder: #F59E0B   ← Dori eslatma — amber/orange  
+--color-clinic:   #2563EB   ← Klinikalar — blue
+--color-quiz:     #EC4899   ← 10 ta savol — pink
+--color-green:    #10B981   ← Success, Tugatildi
+--color-red:      #EF4444   ← Danger, Bekor qilingan
+--color-purple:   #8B5CF6   ← Davomida
+
+### Neutrals
+--color-bg:         #FFFFFF   ← page background, white like mobile app
+--color-surface:    #F8FAFC   ← card/section background
+--color-border:     #E2E8F0   ← all borders
+--color-text-900:   #0F172A   ← headings
+--color-text-700:   #334155   ← body
+--color-text-500:   #64748B   ← secondary/muted
+--color-text-400:   #94A3B8   ← placeholder
+--color-text-300:   #CBD5E1   ← disabled
+
+## TYPOGRAPHY
+
+Font stack: 'Inter', 'DM Sans', system-ui, sans-serif
+Import: @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+Scale:
+  --text-xs:   12px / 1.4  font-weight: 500
+  --text-sm:   14px / 1.5  font-weight: 400
+  --text-base: 16px / 1.5  font-weight: 400
+  --text-lg:   18px / 1.4  font-weight: 600
+  --text-xl:   20px / 1.3  font-weight: 600
+  --text-2xl:  24px / 1.2  font-weight: 700
+  --text-3xl:  30px / 1.2  font-weight: 700
+
+## SPACING SYSTEM (8px base grid)
+  --space-1:  4px
+  --space-2:  8px
+  --space-3:  12px
+  --space-4:  16px
+  --space-5:  20px
+  --space-6:  24px
+  --space-8:  32px
+  --space-10: 40px
+  --space-12: 48px
+
+## BORDER RADIUS
+  --radius-sm:  8px   ← inputs, small badges
+  --radius-md:  12px  ← cards, panels
+  --radius-lg:  16px  ← hero sections, feature cards
+  --radius-xl:  20px  ← modal, large cards
+  --radius-full: 9999px ← pills, avatars, FAB button
+
+## SHADOWS
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.05)
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.04)
+  --shadow-lg: 0 10px 15px rgba(0,0,0,0.08), 0 4px 6px rgba(0,0,0,0.04)
+  --shadow-blue: 0 8px 25px rgba(37,99,235,0.25)  ← primary button glow
+
+## ICON SYSTEM — ICONSAX ONLY
+Install: npm install iconsax-react
+Import: import { Hospital, Calendar, User, ... } from 'iconsax-react'
+Size scale: 16px (xs), 20px (sm), 24px (md — default), 28px (lg), 32px (xl)
+Style: use variant="Bulk" for filled icons in colored backgrounds, variant="Linear" for outline icons in text
+Color: always pass color prop explicitly — never inherit from parent
+NEVER use: lucide-react, heroicons, react-icons for new components. Iconsax only.
+
+## PAGE BACKGROUND
+Every page: bg-white (not slate-50, not gray-50)
+Section alternation: white → #F8FAFC → white
+
+## WHAT THE MOBILE APP TELLS US TO DO ON WEB
+
+Mobile pattern → Web adaptation:
+1. White full-screen bg → white page bg, no gray shell
+2. "Salom, aziz" greeting + avatar top-left → topbar left: avatar + greeting
+3. Search bar full width below greeting → topbar search bar or inline page search
+4. Hero blue gradient card ("Shifokor bilan bog'laning") → page-level hero banner in hero sections only, NOT dashboard
+5. Quick action icon grid 2x3 → sidebar nav icons with colored backgrounds
+6. Bottom tab bar (Bosh sahifa, Postlar, FAB, Yozuvlar, Profil) → top navigation on web
+7. Card list items with chevron → table rows or expandable list cards
+8. Colored icon squares in quick actions → nav item icon containers: p-2 rounded-xl with brand bg color

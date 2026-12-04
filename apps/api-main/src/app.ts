@@ -110,21 +110,24 @@ export const app = new Elysia()
       })
     }
   })
-  // CORS plugin - allows requests from any origin in dev
+  // CORS — prod domains + local / Cloudflare tunnel Mini App origins
   .use(
     cors({
-      origin: [
-        "https://shifoyol.uz",
-        "https://www.shifoyol.uz",
-        "https://clinic.shifoyol.uz",
-        "https://console.shifoyol.uz",
-        "http://localhost:3000",
-        "http://localhost:3001",
-        "http://localhost:4000",
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:3001",
-        "http://127.0.0.1:4000",
-      ],
+      origin: (request) => {
+        const origin = request.headers.get("origin") || ""
+        if (!origin) return true
+        if (
+          origin.endsWith(".trycloudflare.com") ||
+          origin.endsWith(".ngrok-free.app") ||
+          origin.endsWith(".ngrok.io") ||
+          origin.includes("localhost") ||
+          origin.includes("127.0.0.1") ||
+          origin.endsWith("shifoyol.uz")
+        ) {
+          return true
+        }
+        return false
+      },
       credentials: true,
       allowedHeaders: ["Content-Type", "Authorization"],
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],

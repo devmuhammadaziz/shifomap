@@ -1,13 +1,18 @@
-import type { Metadata } from "next"
-import { Inter } from "next/font/google"
-import "./globals.css"
-import { Providers } from "@/components/providers"
+import type { Metadata } from 'next'
+import { Manrope } from 'next/font/google'
+import './globals.css'
+import { Providers } from '@/components/providers'
 
-const inter = Inter({ subsets: ["latin"] })
+const manrope = Manrope({
+  subsets: ['latin', 'cyrillic'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-manrope',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
-  title: "Clinic Admin Dashboard",
-  description: "Clinic management dashboard",
+  title: "ShifoYo'l Clinic Admin",
+  description: 'Clinic management dashboard',
 }
 
 export default function RootLayout({
@@ -16,11 +21,10 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
+    <html lang="uz">
+      <body className={`${manrope.variable} ${manrope.className} antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>
   )
 }
-

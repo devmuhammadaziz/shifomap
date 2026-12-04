@@ -6,17 +6,26 @@ import {
   findPatientByGoogleId,
   findPatientByPhone,
   findPatientById,
+  findPatientByTelegramChatId,
+  linkPatientTelegram,
   updatePatientLastLogin,
   updatePatientProfile,
   updatePatientPassword,
   deletePatient,
   upsertPatientExpoPushToken,
+  insertTgLoginCode,
+  consumeTgLoginCode,
 } from "./patients.repo"
+import { createHmac, timingSafeEqual, randomBytes } from "crypto"
 import { logger } from "@/common/logger"
 import type {
   AuthGoogleBody,
   AuthPhoneBody,
   AuthPhonePasswordBody,
+  AuthTelegramBotBody,
+  AuthTelegramWebappBody,
+  AuthTelegramLoginCodeBody,
+  CreateTelegramLoginCodeBody,
   CompleteProfileBody,
   UpdatePatientBody,
   ChangePatientPasswordBody,
@@ -175,8 +184,15 @@ export async function authPhone(body: AuthPhoneBody, preferredLanguage: PatientL
   }
 }
 
-function isIncompleteProfile(patient: { fullName?: string | null }): boolean {
-  return !patient.fullName || patient.fullName.trim() === ""
+function isIncompleteProfile(patient: {
+  fullName?: string | null
+  age?: number | null
+  gender?: string | null
+}): boolean {
+  const noName = !patient.fullName || patient.fullName.trim() === ""
+  const noAge = patient.age == null || !Number.isFinite(patient.age)
+  const noGender = patient.gender !== "male" && patient.gender !== "female"
+  return noName || noAge || noGender
 }
 
 async function issuePatientSession(patientId: ObjectId) {
@@ -352,4 +368,157 @@ export async function registerPatientExpoPushToken(patientId: string, expoPushTo
   if (!patient) throw unauthorized("Patient not found")
   await upsertPatientExpoPushToken(toObjectId(patientId), expoPushToken)
   logger.info("[patients] expo push token registered", { patientId })
+}
+
+function botInternalSecret(): string {
+  return env.TELEGRAM_BOT_INTERNAL_SECRET || env.TELEGRAM_BOT_TOKEN
+}
+
+export function assertTelegramBotSecret(header: string | null) {
+  const expected = botInternalSecret()
+  const got = (header ?? "").trim()
+  if (!got || got !== expected) throw unauthorized("Invalid bot secret")
+}
+
+/**
+ * Upsert patient from telegram-bot after phone share (+ optional name/age/gender).
+ * Does not return a JWT to the chat — WebApp logs in via initData later.
+ */
+export async function authTelegramBot(body: AuthTelegramBotBody) {
+  const phone = body.phone.startsWith("+") ? body.phone : `+${body.phone.replace(/\D/g, "")}`
+  const language = body.language ?? "uz"
+  let patient =
+    (await findPatientByTelegramChatId(body.tgChatId)) || (await findPatientByPhone(phone))
+
+  if (!patient) {
+    patient = await insertPatient({
+      fullName: body.fullName?.trim() || "",
+      gender: body.gender ?? "male",
+      age: body.age ?? null,
+      avatarUrl: DEFAULT_AVATAR,
+      contacts: {
+        phone,
+        email: null,
+        telegram: body.telegramUsername ?? null,
+      },
+      status: "active",
+      auth: {
+        passwordHash: null,
+        type: "phone",
+        lastLoginAt: new Date(),
+      },
+      location: { city: "Tashkent" },
+      preferences: { language, notificationsEnabled: true },
+    })
+  }
+
+  const linked = await linkPatientTelegram(patient._id, {
+    telegramChatId: body.tgChatId,
+    telegramUsername: body.telegramUsername ?? null,
+    fullName: body.fullName,
+    gender: body.gender,
+    age: body.age,
+    language,
+  })
+  if (!linked) throw badRequest("Failed to link Telegram account")
+  if (linked.status !== "active") throw unauthorized("Account is not active")
+
+  return {
+    patientId: linked._id.toHexString(),
+    needsProfile: isIncompleteProfile(linked),
+    patient: mapDocToPublicPatient(linked),
+  }
+}
+
+/** Validate Telegram WebApp initData per https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app */
+export function verifyTelegramWebAppInitData(initData: string): {
+  user: { id: number; username?: string; first_name?: string; language_code?: string }
+  authDate: number
+} {
+  const params = new URLSearchParams(initData)
+  const hash = params.get("hash")
+  if (!hash) throw unauthorized("Missing initData hash")
+
+  const pairs: string[] = []
+  for (const [key, value] of params.entries()) {
+    if (key === "hash") continue
+    pairs.push(`${key}=${value}`)
+  }
+  pairs.sort()
+  const dataCheckString = pairs.join("\n")
+
+  const botToken = env.TELEGRAM_WEBAPP_BOT_TOKEN || env.TELEGRAM_BOT_TOKEN
+  const secretKey = createHmac("sha256", "WebAppData").update(botToken).digest()
+  const computed = createHmac("sha256", secretKey).update(dataCheckString).digest("hex")
+
+  const a = Buffer.from(computed, "hex")
+  const b = Buffer.from(hash, "hex")
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    throw unauthorized("Invalid Telegram initData")
+  }
+
+  const authDate = Number(params.get("auth_date") || 0)
+  const maxAgeSec = 86400
+  if (!authDate || Date.now() / 1000 - authDate > maxAgeSec) {
+    throw unauthorized("Telegram initData expired")
+  }
+
+  const userRaw = params.get("user")
+  if (!userRaw) throw unauthorized("Missing Telegram user in initData")
+  let user: { id: number; username?: string; first_name?: string; language_code?: string }
+  try {
+    user = JSON.parse(userRaw)
+  } catch {
+    throw unauthorized("Invalid Telegram user payload")
+  }
+  if (!user?.id) throw unauthorized("Invalid Telegram user id")
+  return { user, authDate }
+}
+
+export async function authTelegramWebapp(body: AuthTelegramWebappBody) {
+  const { user } = verifyTelegramWebAppInitData(body.initData)
+  const patient = await findPatientByTelegramChatId(user.id)
+  if (!patient) {
+    throw unauthorized(
+      "Patient not linked. Open the bot, share your phone, and complete registration first."
+    )
+  }
+  if (patient.status !== "active") throw unauthorized("Account is not active")
+
+  if (user.username && patient.telegramUsername !== user.username) {
+    await linkPatientTelegram(patient._id, {
+      telegramChatId: user.id,
+      telegramUsername: user.username,
+    })
+  }
+
+  return issuePatientSession(patient._id)
+}
+
+/** Bot mints a short-lived code so Mini App can login even if initData is empty (local tunnels). */
+export async function createTelegramLoginCode(body: CreateTelegramLoginCodeBody) {
+  const patient = await findPatientByTelegramChatId(body.tgChatId)
+  if (!patient) {
+    throw badRequest(
+      "Patient not linked. Open the bot, share your phone, and complete registration first."
+    )
+  }
+  if (patient.status !== "active") throw unauthorized("Account is not active")
+  const code = randomBytes(24).toString("hex")
+  await insertTgLoginCode({
+    code,
+    tgChatId: body.tgChatId,
+    patientId: patient._id,
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    createdAt: new Date(),
+  })
+  return { code, expiresInSec: 600 }
+}
+
+export async function authTelegramLoginCode(body: AuthTelegramLoginCodeBody) {
+  const doc = await consumeTgLoginCode(body.code.trim())
+  if (!doc) throw unauthorized("Invalid or expired login code")
+  const patient = await findPatientById(doc.patientId)
+  if (!patient || patient.status !== "active") throw unauthorized("Account is not active")
+  return issuePatientSession(patient._id)
 }

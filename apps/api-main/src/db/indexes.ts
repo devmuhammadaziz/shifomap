@@ -79,6 +79,10 @@ export async function createIndexes(): Promise<void> {
     await patientsColl.createIndex({ "contacts.email": 1 }, { sparse: true })
     await patientsColl.createIndex({ "contacts.phone": 1 }, { unique: true })
     await patientsColl.createIndex({ "auth.googleId": 1 }, { sparse: true })
+    await patientsColl.createIndex(
+      { telegramChatId: 1 },
+      { unique: true, sparse: true }
+    )
     await patientsColl.createIndex({ status: 1 })
     await patientsColl.createIndex({ "auth.lastLoginAt": -1 })
     await patientsColl.createIndex({ deletedAt: 1 })
