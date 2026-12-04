@@ -56,44 +56,44 @@ export default function PillChecksPage() {
   }, [load])
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-col gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Pill check-ins</h1>
-          <p className="text-sm text-slate-500 mt-1">Custom reminder “Ichdim” events (taken / skipped)</p>
+          <h1 className="text-h1 text-[color:var(--ink)]">Pill check-ins</h1>
+          <p className="text-sm text-[color:var(--ink-3)] mt-1">Custom reminder “Ichdim” events (taken / skipped)</p>
         </div>
-        <div className="flex flex-wrap gap-3 items-end">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="text-xs text-slate-500 block mb-1">From</label>
+            <label className="mb-1 block text-xs text-[color:var(--ink-3)]">From</label>
             <input
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className="h-10 rounded-lg border border-slate-300 px-2 text-sm bg-white"
+              className="h-12 w-full rounded-2xl border-[1.5px] border-[color:var(--line)] bg-white px-3 text-[15px]"
             />
           </div>
           <div>
-            <label className="text-xs text-slate-500 block mb-1">To</label>
+            <label className="mb-1 block text-xs text-[color:var(--ink-3)]">To</label>
             <input
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className="h-10 rounded-lg border border-slate-300 px-2 text-sm bg-white"
+              className="h-12 w-full rounded-2xl border-[1.5px] border-[color:var(--line)] bg-white px-3 text-[15px]"
             />
           </div>
-          <div className="flex-1 min-w-[160px]">
-            <label className="text-xs text-slate-500 block mb-1">Search</label>
+          <div className="sm:col-span-2 lg:col-span-1">
+            <label className="mb-1 block text-xs text-[color:var(--ink-3)]">Search</label>
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Name, phone, pill…"
-              className="h-10 w-full max-w-xs rounded-lg border border-slate-300 px-3 text-sm bg-white"
+              className="h-12 w-full rounded-2xl border-[1.5px] border-[color:var(--line)] bg-white px-3 text-[15px]"
             />
           </div>
           <button
             type="button"
             onClick={() => load()}
-            className="h-10 px-4 rounded-lg bg-slate-900 text-white text-sm font-semibold"
+            className="h-12 w-full rounded-full bg-[color:var(--blue)] px-4 text-[15px] font-semibold text-white shadow-press sm:self-end"
           >
             Apply
           </button>
@@ -101,41 +101,62 @@ export default function PillChecksPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-400 py-16">Loading...</div>
+        <div className="py-16 text-center text-[color:var(--ink-3)]">Loading...</div>
       ) : rows.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-16 text-center">
-          <PillBottle className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-700 font-medium">No pill check-ins in this range</p>
+        <div className="rounded-[28px] border border-[color:var(--line)] bg-white p-10 text-center sm:p-16">
+          <PillBottle className="mx-auto mb-3 h-10 w-10 text-[color:var(--ink-3)]" />
+          <p className="font-medium text-[color:var(--ink-2)]">No pill check-ins in this range</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-600 text-left">
-              <tr>
-                <th className="p-3 font-semibold">Patient</th>
-                <th className="p-3 font-semibold">Phone</th>
-                <th className="p-3 font-semibold">Pill</th>
-                <th className="p-3 font-semibold text-right">Taken</th>
-                <th className="p-3 font-semibold text-right">Skipped</th>
-                <th className="p-3 font-semibold">Last taken</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={`${r.patientPhone}-${r.reminderId}`} className="border-t border-slate-100">
-                  <td className="p-3 text-slate-900 font-medium">{r.patientName}</td>
-                  <td className="p-3 text-slate-600">{r.patientPhone}</td>
-                  <td className="p-3 text-slate-800">{r.pillName}</td>
-                  <td className="p-3 text-right tabular-nums">{r.takenCount}</td>
-                  <td className="p-3 text-right tabular-nums">{r.skippedCount}</td>
-                  <td className="p-3 text-slate-600">
-                    {r.lastTakenAt ? new Date(r.lastTakenAt).toLocaleString() : "—"}
-                  </td>
+        <>
+          <div className="space-y-3 md:hidden">
+            {rows.map((r) => (
+              <div
+                key={`${r.patientPhone}-${r.reminderId}`}
+                className="rounded-[24px] border border-[color:var(--line)] bg-white p-4 shadow-editorial"
+              >
+                <p className="text-[16px] font-semibold text-[color:var(--ink)]">{r.patientName}</p>
+                <p className="mt-1 text-[13px] text-[color:var(--ink-2)]">{r.patientPhone}</p>
+                <p className="mt-2 text-[14px] font-semibold text-[color:var(--ink)]">{r.pillName}</p>
+                <div className="mt-3 flex gap-4 text-[13px]">
+                  <span className="font-semibold text-[color:var(--ok)]">Taken {r.takenCount}</span>
+                  <span className="font-semibold text-[color:var(--err)]">Skipped {r.skippedCount}</span>
+                </div>
+                <p className="mt-2 text-[12px] text-[color:var(--ink-3)]">
+                  Last: {r.lastTakenAt ? new Date(r.lastTakenAt).toLocaleString() : "—"}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto rounded-[28px] border border-[color:var(--line)] bg-white md:block">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="bg-[color:var(--canvas)] text-left text-[color:var(--ink-2)]">
+                <tr>
+                  <th className="p-3 font-semibold">Patient</th>
+                  <th className="p-3 font-semibold">Phone</th>
+                  <th className="p-3 font-semibold">Pill</th>
+                  <th className="p-3 text-right font-semibold">Taken</th>
+                  <th className="p-3 text-right font-semibold">Skipped</th>
+                  <th className="p-3 font-semibold">Last taken</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={`${r.patientPhone}-${r.reminderId}`} className="border-t border-[color:var(--line)]">
+                    <td className="p-3 font-medium text-[color:var(--ink)]">{r.patientName}</td>
+                    <td className="p-3 text-[color:var(--ink-2)]">{r.patientPhone}</td>
+                    <td className="p-3 text-[color:var(--ink)]">{r.pillName}</td>
+                    <td className="p-3 text-right tabular-nums">{r.takenCount}</td>
+                    <td className="p-3 text-right tabular-nums">{r.skippedCount}</td>
+                    <td className="p-3 text-[color:var(--ink-2)]">
+                      {r.lastTakenAt ? new Date(r.lastTakenAt).toLocaleString() : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   )

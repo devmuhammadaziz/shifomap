@@ -249,12 +249,12 @@ export default function ClinicsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Clinics</h1>
-          <p className="text-slate-600 mt-1">Manage all clinics ({clinics.length})</p>
+          <h1 className="text-h1 text-[color:var(--ink)]">Clinics</h1>
+          <p className="mt-1 font-body text-[15px] font-medium text-[color:var(--ink-2)]">Manage all clinics ({clinics.length})</p>
         </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search clinics..."
@@ -263,17 +263,17 @@ export default function ClinicsPage() {
               className="pl-9"
             />
             {searchLoading && (
-              <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+              <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
             )}
           </div>
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
             <DialogTrigger asChild>
               <Button className="w-full sm:w-auto">
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="mr-2 h-4 w-4" />
                 Create clinic
               </Button>
             </DialogTrigger>
-          <DialogContent className="max-w-lg">
+          <DialogContent className="w-[calc(100vw-2rem)] max-w-lg">
             <DialogHeader>
               <DialogTitle>Create new clinic</DialogTitle>
               <p className="text-sm text-muted-foreground">Add a new clinic to the platform</p>
@@ -371,13 +371,85 @@ export default function ClinicsPage() {
         </div>
       </div>
 
-      <Card className="overflow-hidden border-slate-200/80 shadow-sm">
-        <CardHeader className="border-b border-slate-100 bg-slate-50/60">
+      <Card className="overflow-hidden border-[color:var(--line)]/80 shadow-editorial">
+        <CardHeader className="border-b border-[color:var(--line)] bg-[color:var(--canvas)]/60 p-4 sm:p-6">
           <CardTitle className="text-base font-semibold">All clinics</CardTitle>
           <p className="text-sm text-muted-foreground">{clinics.length} total clinics</p>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          {/* Mobile cards */}
+          <div className="space-y-3 p-4 md:hidden">
+            {clinics.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                No clinics found. Create your first clinic!
+              </p>
+            ) : (
+              clinics.map((clinic) => {
+                const owner = clinic.owners?.[0]
+                const username = owner?.userName?.replace(/^@/, "") || ""
+                return (
+                  <div
+                    key={clinic._id}
+                    className="rounded-[24px] border border-[color:var(--line)] bg-white p-4 shadow-editorial"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[16px] font-semibold text-[color:var(--ink)]">
+                          {clinic.clinicDisplayName}
+                        </p>
+                        <p className="mt-1 text-[13px] font-medium text-[color:var(--ink-2)]">
+                          {owner?.displayName || "—"}
+                          {username ? ` · @${username}` : ""}
+                        </p>
+                      </div>
+                      <Badge
+                        className={
+                          clinic.status === "active"
+                            ? "border-transparent bg-emerald-100 text-emerald-700"
+                            : clinic.status === "suspended"
+                              ? "border-transparent bg-red-100 text-red-700"
+                              : "border-transparent bg-[color:var(--canvas)] text-[color:var(--ink-2)]"
+                        }
+                      >
+                        {clinic.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-2 text-[12px] font-medium text-[color:var(--ink-3)]">
+                      Plan: {clinic.plan?.type || "N/A"} · {formatDateTime(clinic.updatedAt)}
+                    </p>
+                    <div className="mt-3 flex flex-col gap-2">
+                      {clinic.status === "inactive" ? (
+                        <Button
+                          size="sm"
+                          className="w-full bg-emerald-600 hover:bg-emerald-700"
+                          onClick={() => handleActivateClinic(clinic._id, clinic.clinicDisplayName)}
+                          disabled={activatingClinicId === clinic._id}
+                        >
+                          {activatingClinicId === clinic._id ? (
+                            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Play className="mr-1 h-4 w-4" />
+                          )}
+                          Activate
+                        </Button>
+                      ) : null}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => router.push(`/dashboard/clinics/${clinic._id}`)}
+                      >
+                        <Eye className="mr-1 h-4 w-4" />
+                        Details
+                      </Button>
+                    </div>
+                  </div>
+                )
+              })
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto overscroll-x-contain md:block [-webkit-overflow-scrolling:touch]">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -404,11 +476,11 @@ export default function ClinicsPage() {
                     const isCopied = Boolean(username && copiedUsername === username)
 
                     return (
-                      <TableRow key={clinic._id} className="group hover:bg-slate-50/90">
+                      <TableRow key={clinic._id} className="group hover:bg-[color:var(--canvas)]/90">
                         <TableCell className="pl-6">
-                          <p className="font-semibold text-slate-900">{clinic.clinicDisplayName}</p>
+                          <p className="font-semibold text-[color:var(--ink)]">{clinic.clinicDisplayName}</p>
                         </TableCell>
-                        <TableCell className="font-medium text-slate-800">
+                        <TableCell className="font-medium text-[color:var(--ink)]">
                           {owner?.displayName || "—"}
                         </TableCell>
                         <TableCell>
@@ -416,14 +488,14 @@ export default function ClinicsPage() {
                             <button
                               type="button"
                               onClick={() => copyOwnerUsername(owner.userName)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line)] bg-white px-2.5 py-1.5 font-mono text-xs text-[color:var(--ink-2)] shadow-sm transition hover:border-[color:var(--line)] hover:bg-[color:var(--canvas)] active:scale-[0.98]"
                               title="Copy username without @"
                             >
                               <span>@{username}</span>
                               {isCopied ? (
                                 <Check className="h-3.5 w-3.5 text-emerald-600" />
                               ) : (
-                                <Copy className="h-3.5 w-3.5 text-slate-400" />
+                                <Copy className="h-3.5 w-3.5 text-[color:var(--ink-3)]" />
                               )}
                             </button>
                           ) : (
@@ -437,7 +509,7 @@ export default function ClinicsPage() {
                                 ? "border-transparent bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
                                 : clinic.status === "suspended"
                                   ? "border-transparent bg-red-100 text-red-700 hover:bg-red-100"
-                                  : "border-transparent bg-slate-100 text-slate-600 hover:bg-slate-100"
+                                  : "border-transparent bg-[color:var(--canvas)] text-[color:var(--ink-2)] hover:bg-[color:var(--canvas)]"
                             }
                           >
                             {clinic.status}
@@ -448,7 +520,7 @@ export default function ClinicsPage() {
                             {clinic.plan?.type || "N/A"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-sm text-slate-600">
+                        <TableCell className="whitespace-nowrap text-sm text-[color:var(--ink-2)]">
                           {formatDateTime(clinic.updatedAt)}
                         </TableCell>
                         <TableCell className="pr-6">
@@ -473,7 +545,7 @@ export default function ClinicsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => router.push(`/dashboard/clinics/${clinic._id}`)}
-                              className="border-slate-200"
+                              className="border-[color:var(--line)]"
                             >
                               <Eye className="mr-1 h-4 w-4" />
                               Details

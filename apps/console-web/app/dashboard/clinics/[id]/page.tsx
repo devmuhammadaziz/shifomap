@@ -42,9 +42,9 @@ type TabId = "overview" | "team" | "resources" | "manage"
 
 function Metric({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-      <p className="text-[11px] font-medium text-slate-500">{label}</p>
-      <p className="mt-0.5 text-lg font-semibold text-slate-900">{value}</p>
+    <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--canvas)]/70 px-3 py-2.5">
+      <p className="text-[11px] font-medium text-[color:var(--ink-3)]">{label}</p>
+      <p className="mt-0.5 text-lg font-semibold text-[color:var(--ink)]">{value}</p>
     </div>
   )
 }
@@ -78,8 +78,8 @@ function ReadField({
 
   return (
     <div className="space-y-1">
-      <label className="text-xs font-medium text-slate-500">{label}</label>
-      <div className="relative flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-sm text-slate-900">
+      <label className="text-xs font-medium text-[color:var(--ink-3)]">{label}</label>
+      <div className="relative flex h-9 items-center rounded-lg border border-[color:var(--line)] bg-[color:var(--canvas)] px-2.5 text-sm text-[color:var(--ink)]">
         <span className={`min-w-0 flex-1 truncate ${mono ? "font-mono text-xs" : ""}`}>
           {display}
         </span>
@@ -87,7 +87,7 @@ function ReadField({
           <button
             type="button"
             onClick={onCopy}
-            className="ml-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-primary"
+            className="ml-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[color:var(--ink-3)] transition hover:bg-white hover:text-primary"
             title="Copy without @"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
@@ -98,7 +98,7 @@ function ReadField({
   )
 }
 
-const fieldClass = "h-9 rounded-lg border-slate-200 bg-slate-50"
+const fieldClass = "h-9 rounded-lg border-[color:var(--line)] bg-[color:var(--canvas)]"
 
 export default function ClinicDetailPage() {
   const apiUrl = getApiUrl()
@@ -371,7 +371,7 @@ export default function ClinicDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex h-48 items-center justify-center text-slate-400">
+      <div className="flex h-48 items-center justify-center text-[color:var(--ink-3)]">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         Loading clinic…
       </div>
@@ -385,7 +385,7 @@ export default function ClinicDetailPage() {
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           Back
         </Button>
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-500">
+        <div className="rounded-xl border border-[color:var(--line)] bg-white p-10 text-center text-[color:var(--ink-3)]">
           Clinic not found
         </div>
       </div>
@@ -426,28 +426,28 @@ export default function ClinicDetailPage() {
         </div>
 
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Clinic details</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <h1 className="text-xl font-bold text-[color:var(--ink)]">Clinic details</h1>
+          <p className="mt-0.5 text-sm text-[color:var(--ink-3)]">
             Edit clinic info, owner credentials, plan, and status.
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-[color:var(--line)] bg-white p-4 shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--ink)] text-sm font-semibold text-white">
                 {initials}
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <h2 className="truncate text-base font-semibold text-slate-900">
+                  <h2 className="truncate text-base font-semibold text-[color:var(--ink)]">
                     {clinic.clinicDisplayName}
                   </h2>
                   <Badge
                     className={
                       clinic.status === "active"
                         ? "border-transparent bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
-                        : "border-transparent bg-slate-100 text-slate-600 hover:bg-slate-100"
+                        : "border-transparent bg-[color:var(--canvas)] text-[color:var(--ink-2)] hover:bg-[color:var(--canvas)]"
                     }
                   >
                     {clinic.status}
@@ -463,7 +463,7 @@ export default function ClinicDetailPage() {
                       toast.success("Copied", { description: uniqueName })
                     })
                   }}
-                  className="mt-0.5 inline-flex items-center gap-1 text-xs text-slate-500 transition hover:text-primary"
+                  className="mt-0.5 inline-flex items-center gap-1 text-xs text-[color:var(--ink-3)] transition hover:text-primary"
                 >
                   @{uniqueName}
                   <Copy className="h-3 w-3" />
@@ -475,34 +475,34 @@ export default function ClinicDetailPage() {
               <button
                 type="button"
                 onClick={() => copyOwnerUsername(ownerUsername)}
-                className="inline-flex max-w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left transition hover:border-slate-300 hover:bg-slate-100"
+                className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--canvas)] px-3 py-2 text-left transition hover:border-[color:var(--line)] hover:bg-[color:var(--canvas)]"
               >
                 <div className="min-w-0">
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--ink-3)]">
                     Primary owner
                   </p>
-                  <p className="truncate text-sm font-medium text-slate-900">
+                  <p className="truncate text-sm font-medium text-[color:var(--ink)]">
                     {primaryOwner.displayName}
                   </p>
-                  <p className="font-mono text-[11px] text-slate-500">@{ownerUsername}</p>
+                  <p className="font-mono text-[11px] text-[color:var(--ink-3)]">@{ownerUsername}</p>
                 </div>
                 {copiedOwner ? (
                   <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <Copy className="h-3.5 w-3.5 shrink-0 text-[color:var(--ink-3)]" />
                 )}
               </button>
             )}
           </div>
 
-          <div className="mt-3 flex gap-4 overflow-x-auto border-b border-slate-200">
+          <div className="mt-3 flex gap-4 overflow-x-auto border-b border-[color:var(--line)]">
             {tabs.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={`relative shrink-0 pb-2 text-sm font-medium transition ${
-                  tab === item.id ? "text-primary" : "text-slate-400 hover:text-slate-600"
+                  tab === item.id ? "text-primary" : "text-[color:var(--ink-3)] hover:text-[color:var(--ink-2)]"
                 }`}
               >
                 {item.label}
@@ -525,9 +525,9 @@ export default function ClinicDetailPage() {
 
                 <div className="grid gap-5 md:grid-cols-2">
                   <div className="space-y-2.5">
-                    <h3 className="text-sm font-semibold text-slate-900">Edit clinic information</h3>
+                    <h3 className="text-sm font-semibold text-[color:var(--ink)]">Edit clinic information</h3>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Clinic name</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Clinic name</Label>
                       <Input
                         value={clinicForm.clinicDisplayName}
                         onChange={(e) =>
@@ -537,7 +537,7 @@ export default function ClinicDetailPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Unique name</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Unique name</Label>
                       <Input
                         value={clinicForm.clinicUniqueName}
                         onChange={(e) =>
@@ -550,7 +550,7 @@ export default function ClinicDetailPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Ranking score</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Ranking score</Label>
                       <Input
                         type="number"
                         min={0}
@@ -562,7 +562,7 @@ export default function ClinicDetailPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Short description</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Short description</Label>
                       <Input
                         value={clinicForm.shortDescription}
                         onChange={(e) =>
@@ -574,9 +574,9 @@ export default function ClinicDetailPage() {
                   </div>
 
                   <div className="space-y-2.5">
-                    <h3 className="text-sm font-semibold text-slate-900">Contacts & meta</h3>
+                    <h3 className="text-sm font-semibold text-[color:var(--ink)]">Contacts & meta</h3>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Phone</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Phone</Label>
                       <Input
                         value={clinicForm.phone}
                         onChange={(e) => setClinicForm((p) => ({ ...p, phone: e.target.value }))}
@@ -584,7 +584,7 @@ export default function ClinicDetailPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Email</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Email</Label>
                       <Input
                         type="email"
                         value={clinicForm.email}
@@ -593,7 +593,7 @@ export default function ClinicDetailPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Telegram</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Telegram</Label>
                       <Input
                         value={clinicForm.telegram}
                         onChange={(e) => setClinicForm((p) => ({ ...p, telegram: e.target.value }))}
@@ -629,12 +629,12 @@ export default function ClinicDetailPage() {
                   )}
                 </Button>
 
-                <div className="border-t border-slate-200 pt-4">
+                <div className="border-t border-[color:var(--line)] pt-4">
                   <div className="mb-3">
-                    <h3 className="text-sm font-semibold text-slate-900">
+                    <h3 className="text-sm font-semibold text-[color:var(--ink)]">
                       Edit owner admin credentials
                     </h3>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="mt-0.5 text-xs text-[color:var(--ink-3)]">
                       Change display name, login username, or password. Leave password blank to keep
                       the current one.
                     </p>
@@ -642,7 +642,7 @@ export default function ClinicDetailPage() {
 
                   <div className="grid gap-2.5 md:grid-cols-2">
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Owner display name</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Owner display name</Label>
                       <Input
                         value={ownerForm.displayName}
                         onChange={(e) =>
@@ -652,7 +652,7 @@ export default function ClinicDetailPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Owner username</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Owner username</Label>
                       <Input
                         value={ownerForm.userName}
                         onChange={(e) =>
@@ -665,7 +665,7 @@ export default function ClinicDetailPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">New password</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">New password</Label>
                       <Input
                         type="password"
                         placeholder="Min 8 characters"
@@ -675,7 +675,7 @@ export default function ClinicDetailPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">Confirm password</Label>
+                      <Label className="text-xs text-[color:var(--ink-3)]">Confirm password</Label>
                       <Input
                         type="password"
                         placeholder="Repeat new password"
@@ -709,7 +709,7 @@ export default function ClinicDetailPage() {
 
             {tab === "team" && (
               <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-sm font-semibold text-[color:var(--ink)]">
                   Owners ({clinic.owners?.length || 0})
                 </h3>
                 {clinic.owners?.length ? (
@@ -719,27 +719,27 @@ export default function ClinicDetailPage() {
                       return (
                         <div
                           key={owner._id || index}
-                          className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--canvas)]/70 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="flex items-center gap-2.5">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--line)] text-xs font-semibold text-[color:var(--ink-2)]">
                               {(owner.displayName || "?").slice(0, 1).toUpperCase()}
                             </div>
                             <div>
-                              <p className="text-sm font-medium text-slate-900">{owner.displayName}</p>
-                              <p className="text-[11px] capitalize text-slate-500">{owner.role}</p>
+                              <p className="text-sm font-medium text-[color:var(--ink)]">{owner.displayName}</p>
+                              <p className="text-[11px] capitalize text-[color:var(--ink-3)]">{owner.role}</p>
                             </div>
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => copyOwnerUsername(username)}
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-[11px] text-slate-700"
+                              className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-white px-2 py-1 font-mono text-[11px] text-[color:var(--ink-2)]"
                             >
                               @{username}
-                              <Copy className="h-3 w-3 text-slate-400" />
+                              <Copy className="h-3 w-3 text-[color:var(--ink-3)]" />
                             </button>
-                            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-500">
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] text-[color:var(--ink-3)]">
                               {owner.lastLoginAt
                                 ? `Last: ${formatDateTime(owner.lastLoginAt)}`
                                 : "Never logged in"}
@@ -750,23 +750,23 @@ export default function ClinicDetailPage() {
                     })}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">No owners found.</p>
+                  <p className="text-sm text-[color:var(--ink-3)]">No owners found.</p>
                 )}
 
                 {clinic.doctors?.length > 0 && (
                   <div className="space-y-2 pt-2">
-                    <h3 className="text-sm font-semibold text-slate-900">
+                    <h3 className="text-sm font-semibold text-[color:var(--ink)]">
                       Doctors ({clinic.doctors.length})
                     </h3>
                     {clinic.doctors.map((doctor: any, index: number) => (
                       <div
                         key={doctor._id || index}
-                        className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2"
+                        className="flex items-center justify-between rounded-lg border border-[color:var(--line)] px-3 py-2"
                       >
                         <div>
-                          <p className="text-sm font-medium text-slate-900">{doctor.fullName}</p>
+                          <p className="text-sm font-medium text-[color:var(--ink)]">{doctor.fullName}</p>
                           {doctor.specialty && (
-                            <p className="text-xs text-slate-500">{doctor.specialty}</p>
+                            <p className="text-xs text-[color:var(--ink-3)]">{doctor.specialty}</p>
                           )}
                         </div>
                         <Badge variant="outline">
@@ -782,7 +782,7 @@ export default function ClinicDetailPage() {
             {tab === "resources" && (
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <h3 className="text-sm font-semibold text-[color:var(--ink)]">
                     Branches ({clinic.branches?.length || 0})
                   </h3>
                   {clinic.branches?.length ? (
@@ -790,18 +790,18 @@ export default function ClinicDetailPage() {
                       {clinic.branches.map((branch: any, index: number) => (
                         <div
                           key={branch._id || index}
-                          className="rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+                          className="rounded-lg border border-[color:var(--line)] bg-[color:var(--canvas)]/70 p-3"
                         >
-                          <p className="text-sm font-medium text-slate-900">{branch.name}</p>
+                          <p className="text-sm font-medium text-[color:var(--ink)]">{branch.name}</p>
                           {branch.address && (
-                            <p className="mt-0.5 text-xs text-slate-500">
+                            <p className="mt-0.5 text-xs text-[color:var(--ink-3)]">
                               {typeof branch.address === "string"
                                 ? branch.address
                                 : `${branch.address.street}, ${branch.address.city}`}
                             </p>
                           )}
                           {branch.phone && (
-                            <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-600">
+                            <p className="mt-1.5 flex items-center gap-1 text-xs text-[color:var(--ink-2)]">
                               <Phone className="h-3 w-3" />
                               {branch.phone}
                             </p>
@@ -810,12 +810,12 @@ export default function ClinicDetailPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-slate-500">No branches yet.</p>
+                    <p className="text-sm text-[color:var(--ink-3)]">No branches yet.</p>
                   )}
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <h3 className="text-sm font-semibold text-[color:var(--ink)]">
                     Services ({clinic.services?.length || 0})
                   </h3>
                   {clinic.services?.length ? (
@@ -823,17 +823,17 @@ export default function ClinicDetailPage() {
                       {clinic.services.map((service: any, index: number) => (
                         <div
                           key={service._id || index}
-                          className="rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+                          className="rounded-lg border border-[color:var(--line)] bg-[color:var(--canvas)]/70 p-3"
                         >
-                          <p className="text-sm font-medium text-slate-900">{service.title}</p>
+                          <p className="text-sm font-medium text-[color:var(--ink)]">{service.title}</p>
                           {service.category && (
-                            <p className="mt-0.5 text-xs text-slate-500">{service.category}</p>
+                            <p className="mt-0.5 text-xs text-[color:var(--ink-3)]">{service.category}</p>
                           )}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-slate-500">No services yet.</p>
+                    <p className="text-sm text-[color:var(--ink-3)]">No services yet.</p>
                   )}
                 </div>
               </div>
@@ -842,8 +842,8 @@ export default function ClinicDetailPage() {
             {tab === "manage" && (
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <h3 className="text-sm font-semibold text-slate-900">Clinic status</h3>
-                  <p className="text-xs text-slate-500">
+                  <h3 className="text-sm font-semibold text-[color:var(--ink)]">Clinic status</h3>
+                  <p className="text-xs text-[color:var(--ink-3)]">
                     Stop the clinic to block owner logins, or delete it permanently.
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -881,11 +881,11 @@ export default function ClinicDetailPage() {
                   </div>
                 </div>
 
-                <div className="max-w-sm space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                  <h3 className="text-sm font-semibold text-slate-900">Change plan</h3>
-                  <p className="text-xs text-slate-500">
+                <div className="max-w-sm space-y-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--canvas)]/70 p-3">
+                  <h3 className="text-sm font-semibold text-[color:var(--ink)]">Change plan</h3>
+                  <p className="text-xs text-[color:var(--ink-3)]">
                     Current plan:{" "}
-                    <span className="font-medium capitalize text-slate-900">
+                    <span className="font-medium capitalize text-[color:var(--ink)]">
                       {clinic.plan?.type || "N/A"}
                     </span>
                   </p>
@@ -897,7 +897,7 @@ export default function ClinicDetailPage() {
                     }}
                     disabled={actionLoading}
                   >
-                    <SelectTrigger className="h-9 rounded-lg border-slate-200 bg-white">
+                    <SelectTrigger className="h-9 rounded-lg border-[color:var(--line)] bg-white">
                       <SelectValue placeholder="Select plan" />
                     </SelectTrigger>
                     <SelectContent>

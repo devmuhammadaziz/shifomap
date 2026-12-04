@@ -21,7 +21,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           error: "group-[.toast]:bg-destructive group-[.toast]:text-destructive-foreground",
           success: "group-[.toast]:bg-green-600 group-[.toast]:text-white",
           warning: "group-[.toast]:bg-yellow-600 group-[.toast]:text-white",
-          info: "group-[.toast]:bg-blue-600 group-[.toast]:text-white",
+          info: "group-[.toast]:bg-[color:var(--blue)] group-[.toast]:text-white",
         },
       }}
       {...props}

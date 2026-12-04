@@ -67,11 +67,11 @@ export default function ServiceCategoriesPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <div className="flex items-center justify-between mb-5">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Service categories</h1>
-          <p className="text-slate-500 mt-2 text-sm">
+          <h1 className="text-h1 text-[color:var(--ink)]">Service categories</h1>
+          <p className="text-[color:var(--ink-3)] mt-2 text-sm">
             Platform-wide categories. Clinics pick from this list when creating services.
           </p>
         </div>
@@ -81,37 +81,37 @@ export default function ServiceCategoriesPage() {
         </Button>
       </div>
 
-      <div className="mb-4 text-sm text-slate-500">
-        Total: <span className="font-semibold text-slate-800">{items.length}</span>
+      <div className="mb-4 text-sm text-[color:var(--ink-3)]">
+        Total: <span className="font-semibold text-[color:var(--ink)]">{items.length}</span>
       </div>
 
       {loading ? (
-        <div className="text-slate-400 py-16 text-center">Loading...</div>
+        <div className="text-[color:var(--ink-3)] py-16 text-center">Loading...</div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
-          <FolderOpen className="mx-auto h-10 w-10 text-slate-300" />
-          <p className="mt-3 text-sm font-medium text-slate-900">No categories yet</p>
-          <p className="mt-1 text-sm text-slate-500">Create the first platform category.</p>
+        <div className="rounded-2xl border border-dashed border-[color:var(--line)] bg-white px-6 py-16 text-center">
+          <FolderOpen className="mx-auto h-10 w-10 text-[color:var(--ink-3)]" />
+          <p className="mt-3 text-sm font-medium text-[color:var(--ink)]">No categories yet</p>
+          <p className="mt-1 text-sm text-[color:var(--ink-3)]">Create the first platform category.</p>
           <Button className="mt-4" onClick={() => setCreating(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Add category
           </Button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-2xl border border-[color:var(--line)] bg-white">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/80">
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr className="border-b border-[color:var(--line)] bg-[color:var(--canvas)]/80">
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[color:var(--ink-3)]">
                   Category
                 </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[color:var(--ink-3)]">
                   Status
                 </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[color:var(--ink-3)]">
                   Updated
                 </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 w-24" />
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[color:var(--ink-3)] w-24" />
               </tr>
             </thead>
             <tbody>
@@ -122,7 +122,7 @@ export default function ServiceCategoriesPage() {
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
                         <FolderOpen className="h-4 w-4" />
                       </div>
-                      <span className="text-sm font-medium text-slate-900">{cat.name}</span>
+                      <span className="text-sm font-medium text-[color:var(--ink)]">{cat.name}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3">
@@ -130,13 +130,13 @@ export default function ServiceCategoriesPage() {
                       className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${
                         cat.isActive
                           ? "border-green-200 bg-green-50 text-green-700"
-                          : "border-slate-200 bg-slate-50 text-slate-600"
+                          : "border-[color:var(--line)] bg-[color:var(--canvas)] text-[color:var(--ink-2)]"
                       }`}
                     >
                       {cat.isActive ? "Active" : "Inactive"}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-slate-500">
+                  <td className="px-4 py-3 text-sm text-[color:var(--ink-3)]">
                     {new Date(cat.updatedAt).toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
@@ -233,37 +233,37 @@ function CategoryEditor({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">
+      <div className="w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-[color:var(--line)] bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-[color:var(--line)] px-5 py-4">
+          <h2 className="text-lg font-semibold text-[color:var(--ink)]">
             {existing ? "Edit category" : "New category"}
           </h2>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-50">
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-[color:var(--ink-3)] hover:bg-[color:var(--canvas)]">
             <X className="h-5 w-5" />
           </button>
         </div>
         <div className="space-y-4 px-5 py-4">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">Name</label>
+            <label className="mb-1.5 block text-sm font-medium text-[color:var(--ink-2)]">Name</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Diagnostika"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400"
+              className="w-full rounded-lg border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--ink-3)]"
               autoFocus
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex items-center gap-2 text-sm text-[color:var(--ink-2)]">
             <input
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300"
+              className="h-4 w-4 rounded border-[color:var(--line)]"
             />
             Active (visible to clinics)
           </label>
         </div>
-        <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+        <div className="flex justify-end gap-2 border-t border-[color:var(--line)] px-5 py-4">
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Cancel
           </Button>

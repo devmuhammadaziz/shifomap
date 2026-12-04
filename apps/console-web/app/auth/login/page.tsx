@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useAuthStore } from "@/store/auth-store"
-import { Shield, Eye, EyeOff } from "lucide-react"
+import { ShieldTick, Eye, EyeSlash } from "iconsax-react"
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -26,7 +26,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- zod v4 schema type not compatible with @hookform/resolvers zod v3 types
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- zod resolver typing
     resolver: zodResolver(loginSchema as any),
     defaultValues: { username: "", password: "" },
   })
@@ -50,72 +50,82 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
-          <div className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-slate-900 text-white mb-4">
-            <Shield className="h-7 w-7" />
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="overflow-hidden rounded-[36px] border border-[color:var(--line)] bg-white shadow-editorial">
+          <div className="border-b border-[color:var(--line)] px-8 pb-6 pt-8">
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--blue)]">
+              <ShieldTick size={24} color="#fff" variant="Bold" />
+            </div>
+            <p className="text-overline mb-2">ShifoYoʻl</p>
+            <h1 className="text-h1 text-[color:var(--ink)]">Developer Console</h1>
+            <p className="mt-2 font-body text-[15px] font-medium text-[color:var(--ink-2)]">
+              Sign in to manage the platform
+            </p>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Developer Console</h1>
-          <p className="text-slate-600 mt-1">Sign in to manage the platform</p>
-        </div>
 
-        <div className="rounded-xl border bg-white p-6 shadow-sm">
-          {error && (
-            <div className="mb-4 rounded-md bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">
-              {error}
-            </div>
-          )}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
-              <Input
-                id="username"
-                type="text"
-                placeholder="..."
-                autoComplete="username"
-                {...register("username")}
-                className={errors.username ? "border-red-500" : ""}
-              />
-              {errors.username && (
-                <p className="text-sm text-red-500">{errors.username.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="..."
-                  autoComplete="current-password"
-                  {...register("password")}
-                  className={errors.password ? "border-red-500 pr-10" : "pr-10"}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-0 top-0 h-full px-3 text-slate-400 hover:text-slate-600 focus:outline-none focus:text-slate-600"
-                  tabIndex={-1}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
+          <div className="px-8 py-6">
+            {error ? (
+              <div className="mb-4 rounded-2xl border border-[color:color-mix(in_srgb,var(--err)_30%,white)] bg-[#FEF2F2] px-4 py-3 text-[13px] font-semibold text-[color:var(--err)]">
+                {error}
               </div>
-              {errors.password && (
-                <p className="text-sm text-red-500">{errors.password.message}</p>
-              )}
-            </div>
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? "Signing in…" : "Sign in"}
-            </Button>
-          </form>
+            ) : null}
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="username" className="text-[13px] font-semibold text-[color:var(--ink-2)]">
+                  Username
+                </Label>
+                <Input
+                  id="username"
+                  type="text"
+                  placeholder="admin"
+                  autoComplete="username"
+                  {...register("username")}
+                  className={errors.username ? "border-[color:var(--err)]" : ""}
+                />
+                {errors.username ? (
+                  <p className="text-[13px] font-medium text-[color:var(--err)]">{errors.username.message}</p>
+                ) : null}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-[13px] font-semibold text-[color:var(--ink-2)]">
+                  Password
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    {...register("password")}
+                    className={errors.password ? "border-[color:var(--err)] pr-12" : "pr-12"}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-full text-[color:var(--ink-3)] hover:text-[color:var(--ink)]"
+                    tabIndex={-1}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? (
+                      <EyeSlash size={18} color="currentColor" variant="Linear" />
+                    ) : (
+                      <Eye size={18} color="currentColor" variant="Linear" />
+                    )}
+                  </button>
+                </div>
+                {errors.password ? (
+                  <p className="text-[13px] font-medium text-[color:var(--err)]">{errors.password.message}</p>
+                ) : null}
+              </div>
+              <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+                {isLoading ? "Signing in…" : "Sign in"}
+              </Button>
+            </form>
+          </div>
         </div>
-        <p className="text-center text-xs text-slate-500">
-          Sign in with your platform admin account (api-main createAdmin / loginAdmin). Token expires in 7 days.
+        <p className="mt-5 text-center text-[12px] font-medium text-[color:var(--ink-3)]">
+          Token expires in 7 days. Platform admin only.
         </p>
       </div>
     </div>

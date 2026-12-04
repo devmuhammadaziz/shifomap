@@ -4,6 +4,8 @@ import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/store/auth-store"
 import Sidebar from "@/components/sidebar"
+import { MobileNavProvider } from "@/components/mobile-nav"
+import { MobileTopbar } from "@/components/mobile-topbar"
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -19,7 +21,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [isAuthenticated, router])
 
-  // After 7 days (token expiry): re-check token every minute so we auto sign out and redirect to login
   useEffect(() => {
     const interval = setInterval(() => {
       checkAuth()
@@ -29,18 +30,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-pulse text-slate-500">Loading…</div>
+      <div className="flex min-h-[100dvh] items-center justify-center bg-canvas px-4">
+        <div className="w-full max-w-sm rounded-[28px] border border-[color:var(--line)] bg-white px-8 py-6 shadow-editorial">
+          <p className="text-[15px] font-semibold text-[color:var(--ink-2)]">Yuklanmoqda…</p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <Sidebar />
-      <div className="lg:pl-64">
-        <main className="py-8 px-4 sm:px-6 lg:px-8">{children}</main>
+    <MobileNavProvider>
+      <div className="min-h-[100dvh] bg-canvas">
+        <MobileTopbar />
+        <Sidebar />
+        <div className="lg:pl-[248px]">
+          <main
+            className="mx-auto w-full max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8"
+            style={{ paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}
+          >
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </MobileNavProvider>
   )
 }

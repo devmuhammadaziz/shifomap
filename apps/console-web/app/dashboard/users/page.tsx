@@ -21,7 +21,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Search } from "lucide-react"
+import { SearchNormal1 } from "iconsax-react"
+import { PageHeader } from "@/components/page-header"
+import {
+  DesktopTableShell,
+  FilterToolbar,
+  MobileCard,
+  MobileList,
+  MobileRow,
+} from "@/components/mobile-list"
 
 type PatientItem = {
   _id: string
@@ -82,36 +90,40 @@ export default function UsersPage() {
   }, [load])
 
   const statusPretty = (status: string | null) => {
-    if (status === "active") return "bg-green-100 text-green-800"
-    if (status === "blocked") return "bg-rose-100 text-rose-700"
-    return "bg-slate-100 text-slate-700"
+    if (status === "active")
+      return "border border-[color:color-mix(in_srgb,var(--ok)_30%,white)] bg-[#ECFDF5] text-[color:var(--ok)]"
+    if (status === "blocked")
+      return "border border-[color:color-mix(in_srgb,var(--err)_30%,white)] bg-[#FEF2F2] text-[color:var(--err)]"
+    return "border border-[color:var(--line)] bg-white text-[color:var(--ink-2)]"
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Users</h1>
-        <p className="text-slate-600 mt-1">All patients from database</p>
-      </div>
+    <div className="space-y-5 sm:space-y-6">
+      <PageHeader title="Users" description="All patients from database" />
 
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle>Filters</CardTitle>
           <p className="text-sm text-muted-foreground">Narrow down the user list</p>
         </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+          <FilterToolbar>
+            <div className="relative w-full xl:w-64">
+              <SearchNormal1
+                size={18}
+                color="var(--ink-3)"
+                variant="Linear"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+              />
               <Input
                 placeholder="Search name, email, phone, city..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
+                className="pl-10"
               />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-full xl:w-[140px]">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -122,7 +134,7 @@ export default function UsersPage() {
               </SelectContent>
             </Select>
             <Select value={genderFilter} onValueChange={setGenderFilter}>
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-full xl:w-[140px]">
                 <SelectValue placeholder="Gender" />
               </SelectTrigger>
               <SelectContent>
@@ -132,7 +144,7 @@ export default function UsersPage() {
               </SelectContent>
             </Select>
             <Select value={cityFilter} onValueChange={setCityFilter}>
-              <SelectTrigger className="w-[160px]">
+              <SelectTrigger className="w-full xl:w-[160px]">
                 <SelectValue placeholder="City" />
               </SelectTrigger>
               <SelectContent>
@@ -146,6 +158,7 @@ export default function UsersPage() {
             </Select>
             <Button
               variant="outline"
+              className="w-full sm:w-auto"
               onClick={() => {
                 setSearch("")
                 setStatusFilter("all")
@@ -155,20 +168,47 @@ export default function UsersPage() {
             >
               Clear filters
             </Button>
-            <Button variant="outline" onClick={load}>
+            <Button variant="outline" className="w-full sm:w-auto" onClick={load}>
               Refresh
             </Button>
-          </div>
+          </FilterToolbar>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle>Patients</CardTitle>
-          <p className="text-sm text-muted-foreground">{loading ? "Loading..." : `${items.length} users`}</p>
+          <p className="text-sm text-muted-foreground">
+            {loading ? "Loading..." : `${items.length} users`}
+          </p>
         </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+          <MobileList empty={!loading ? "No users found" : "Loading…"}>
+            {items.map((p) => (
+              <MobileCard key={p._id}>
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <p className="text-[16px] font-semibold text-[color:var(--ink)]">
+                    {p.fullName || "—"}
+                  </p>
+                  <span
+                    className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${statusPretty(p.status)}`}
+                  >
+                    {p.status || "unknown"}
+                  </span>
+                </div>
+                <MobileRow label="Phone" value={p.phone || "—"} />
+                <MobileRow label="Email" value={p.email || "—"} />
+                <MobileRow label="City" value={p.city || "—"} />
+                <MobileRow label="Telegram" value={p.telegram || "—"} />
+                <MobileRow
+                  label="Registered"
+                  value={p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "—"}
+                />
+              </MobileCard>
+            ))}
+          </MobileList>
+
+          <DesktopTableShell>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -195,24 +235,30 @@ export default function UsersPage() {
                     <TableCell>{p.gender || "-"}</TableCell>
                     <TableCell>{p.city || "-"}</TableCell>
                     <TableCell>
-                      <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusPretty(p.status)}`}>
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusPretty(p.status)}`}
+                      >
                         {p.status || "unknown"}
                       </span>
                     </TableCell>
-                    <TableCell>{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "-"}</TableCell>
-                    <TableCell>{p.updatedAt ? new Date(p.updatedAt).toLocaleDateString() : "-"}</TableCell>
+                    <TableCell>
+                      {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "-"}
+                    </TableCell>
+                    <TableCell>
+                      {p.updatedAt ? new Date(p.updatedAt).toLocaleDateString() : "-"}
+                    </TableCell>
                   </TableRow>
                 ))}
                 {!loading && items.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-center py-10 text-slate-500">
+                    <TableCell colSpan={10} className="py-10 text-center text-[color:var(--ink-3)]">
                       No users found
                     </TableCell>
                   </TableRow>
                 ) : null}
               </TableBody>
             </Table>
-          </div>
+          </DesktopTableShell>
         </CardContent>
       </Card>
     </div>

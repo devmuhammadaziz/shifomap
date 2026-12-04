@@ -53,16 +53,16 @@ export default function AiFeedbacksPage() {
   }, [load])
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <div className="flex items-center justify-between mb-5">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">AI Feedbacks</h1>
-          <p className="text-sm text-slate-500 mt-1">All AI conversations + user ratings or dismisses</p>
+          <h1 className="text-h1 text-[color:var(--ink)]">AI Feedbacks</h1>
+          <p className="text-sm text-[color:var(--ink-3)] mt-1">All AI conversations + user ratings or dismisses</p>
         </div>
         <select
           value={feedbackFilter}
           onChange={(e) => setFeedbackFilter(e.target.value as "all" | "rated" | "dismissed" | "none")}
-          className="h-10 rounded-lg border border-slate-300 px-3 text-sm bg-white"
+          className="h-12 w-full sm:w-auto rounded-2xl border-[1.5px] border-[color:var(--line)] px-4 text-[15px] bg-white"
         >
           <option value="all">All</option>
           <option value="rated">Rated only</option>
@@ -72,11 +72,11 @@ export default function AiFeedbacksPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-400 py-16">Loading...</div>
+        <div className="text-center text-[color:var(--ink-3)] py-16">Loading...</div>
       ) : items.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-16 text-center">
-          <MessageSquare className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-700 font-medium">No AI conversations yet</p>
+        <div className="bg-white border border-[color:var(--line)] rounded-2xl p-16 text-center">
+          <MessageSquare className="h-10 w-10 text-[color:var(--ink-3)] mx-auto mb-3" />
+          <p className="text-[color:var(--ink-2)] font-medium">No AI conversations yet</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -84,39 +84,47 @@ export default function AiFeedbacksPage() {
             <Link
               key={item._id}
               href={`/dashboard/ai-feedbacks/${item._id}`}
-              className="block rounded-2xl border border-slate-200 bg-white p-4 hover:shadow-sm transition-shadow"
+              className="block rounded-2xl border border-[color:var(--line)] bg-white p-4 hover:shadow-sm transition-shadow"
             >
-              <div className="flex items-start gap-3">
-                <div className="h-11 w-11 rounded-full bg-slate-100 text-slate-700 font-semibold flex items-center justify-center shrink-0">
-                  {(item.patientName?.[0] ?? "U").toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-slate-900 truncate">{item.patientName || "Unknown user"}</p>
-                    <span className="text-xs text-slate-400">{item.patientPhone || "-"}</span>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--canvas)] font-semibold text-[color:var(--ink-2)]">
+                    {(item.patientName?.[0] ?? "U").toUpperCase()}
                   </div>
-                  <p className="text-sm text-slate-600 truncate mt-0.5">{item.title}</p>
-                  <p className="text-xs text-slate-500 mt-1 truncate">{item.lastMessage || "No messages yet"}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-[color:var(--ink)]">
+                        {item.patientName || "Unknown user"}
+                      </p>
+                      <span className="text-xs text-[color:var(--ink-3)]">{item.patientPhone || "-"}</span>
+                    </div>
+                    <p className="mt-0.5 truncate text-sm text-[color:var(--ink-2)]">{item.title}</p>
+                    <p className="mt-1 truncate text-xs text-[color:var(--ink-3)]">
+                      {item.lastMessage || "No messages yet"}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <span className="text-xs text-slate-500">{new Date(item.updatedAt).toLocaleString()}</span>
-                  <div className="mt-2 flex justify-end">
+                <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:text-right">
+                  <span className="text-xs text-[color:var(--ink-3)]">
+                    {new Date(item.updatedAt).toLocaleString()}
+                  </span>
+                  <div>
                     {item.feedbackStatus === "rated" ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">
                         <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
                         {item.feedbackRating ?? 0}/5
                       </span>
                     ) : item.feedbackStatus === "dismissed" ? (
-                      <span className="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+                      <span className="rounded-full bg-[color:var(--canvas)] px-2 py-1 text-xs font-medium text-[color:var(--ink-2)]">
                         Closed by user
                       </span>
                     ) : (
-                      <span className="px-2 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">
+                      <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
                         Awaiting feedback
                       </span>
                     )}
+                    <p className="mt-1 text-xs text-[color:var(--ink-3)]">{item.messagesCount} messages</p>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">{item.messagesCount} messages</p>
                 </div>
               </div>
             </Link>

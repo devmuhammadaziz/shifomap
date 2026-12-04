@@ -165,8 +165,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-        <p className="text-slate-600 mt-1">Manage your account</p>
+        <h1 className="text-h1 text-[color:var(--ink)]">Settings</h1>
+        <p className="mt-1 font-body text-[15px] font-medium text-[color:var(--ink-2)]">Manage your account</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -217,7 +217,7 @@ export default function SettingsPage() {
                   title="Only letters, numbers, underscores and hyphens"
                   required
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[color:var(--ink-3)]">
                   Only letters, numbers, underscores (_) and hyphens (-) allowed
                 </p>
               </div>
@@ -267,7 +267,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setShowCurrent(!showCurrent)}
-                  className="absolute right-0 top-0 h-full px-3 text-slate-400 hover:text-slate-600 focus:outline-none focus:text-slate-600"
+                  className="absolute right-0 top-0 h-full px-3 text-[color:var(--ink-3)] hover:text-[color:var(--ink-2)] focus:outline-none focus:text-[color:var(--ink-2)]"
                   tabIndex={-1}
                 >
                   {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -290,7 +290,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setShowNew(!showNew)}
-                  className="absolute right-0 top-0 h-full px-3 text-slate-400 hover:text-slate-600 focus:outline-none focus:text-slate-600"
+                  className="absolute right-0 top-0 h-full px-3 text-[color:var(--ink-3)] hover:text-[color:var(--ink-2)] focus:outline-none focus:text-[color:var(--ink-2)]"
                   tabIndex={-1}
                 >
                   {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -313,7 +313,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-0 top-0 h-full px-3 text-slate-400 hover:text-slate-600 focus:outline-none focus:text-slate-600"
+                  className="absolute right-0 top-0 h-full px-3 text-[color:var(--ink-3)] hover:text-[color:var(--ink-2)] focus:outline-none focus:text-[color:var(--ink-2)]"
                   tabIndex={-1}
                 >
                   {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

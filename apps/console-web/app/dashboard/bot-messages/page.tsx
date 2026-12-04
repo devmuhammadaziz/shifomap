@@ -119,20 +119,20 @@ export default function BotMessagesPage() {
   const activeCount = users.filter((u) => u.active).length
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Bot messages</h1>
-        <p className="mt-1 text-slate-600">
+        <h1 className="text-h1 text-[color:var(--ink)]">Bot messages</h1>
+        <p className="mt-1 text-[14px] text-[color:var(--ink-2)] sm:text-[15px]">
           One message goes to everyone connected to the clinic notification bot. Doctors and clinic owners are included.
         </p>
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle>Write a message</CardTitle>
           <p className="text-sm text-muted-foreground">{activeCount} connected users will receive it</p>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
           <div className="flex gap-1">
             <Button type="button" variant="outline" size="icon" onClick={() => format("bold")} aria-label="Bold">
               <Bold className="h-4 w-4" />
@@ -153,7 +153,7 @@ export default function BotMessagesPage() {
             role="textbox"
             aria-label="Message"
             data-placeholder="Write the announcement..."
-            className="min-h-40 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 empty:before:text-slate-400 empty:before:content-[attr(data-placeholder)]"
+            className="min-h-40 rounded-lg border border-[color:var(--line)] bg-white px-3 py-2 text-sm text-[color:var(--ink)] focus:outline-none focus:ring-2 focus:ring-[color:var(--blue)] empty:before:text-[color:var(--ink-3)] empty:before:content-[attr(data-placeholder)]"
           />
           <Button onClick={() => void send()} disabled={sending || activeCount === 0}>
             <Send className="mr-2 h-4 w-4" />
@@ -184,8 +184,8 @@ export default function BotMessagesPage() {
                 {users.map((user) => (
                   <TableRow key={`${user.chatId}-${user.role}`}>
                     <TableCell>
-                      <div className="font-medium text-slate-900">{user.fullName || "—"}</div>
-                      <div className="text-xs text-slate-500">{user.username ? `@${user.username}` : user.chatId}</div>
+                      <div className="font-medium text-[color:var(--ink)]">{user.fullName || "—"}</div>
+                      <div className="text-xs text-[color:var(--ink-3)]">{user.username ? `@${user.username}` : user.chatId}</div>
                     </TableCell>
                     <TableCell className="capitalize">{user.role || "—"}</TableCell>
                     <TableCell>{user.clinicName || "—"}</TableCell>
@@ -196,7 +196,7 @@ export default function BotMessagesPage() {
                 ))}
                 {!loading && users.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-slate-500">
+                    <TableCell colSpan={6} className="text-[color:var(--ink-3)]">
                       Nobody has connected the notification bot yet.
                     </TableCell>
                   </TableRow>
@@ -212,16 +212,16 @@ export default function BotMessagesPage() {
           <CardTitle>Recent sends</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {broadcasts.length === 0 ? <p className="text-sm text-slate-500">No messages sent yet.</p> : null}
+          {broadcasts.length === 0 ? <p className="text-sm text-[color:var(--ink-3)]">No messages sent yet.</p> : null}
           {broadcasts.map((item) => (
-            <div key={item._id} className="rounded-lg border border-slate-200 p-3">
-              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium uppercase text-slate-700">{item.status}</span>
+            <div key={item._id} className="rounded-lg border border-[color:var(--line)] p-3">
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[color:var(--ink-3)]">
+                <span className="rounded-full bg-[color:var(--canvas)] px-2 py-0.5 font-medium uppercase text-[color:var(--ink-2)]">{item.status}</span>
                 <span>{item.sentCount} sent</span>
                 <span>{item.failedCount} failed</span>
                 <span>{item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}</span>
               </div>
-              <div className="text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: item.html }} />
+              <div className="text-sm text-[color:var(--ink)]" dangerouslySetInnerHTML={{ __html: item.html }} />
             </div>
           ))}
         </CardContent>

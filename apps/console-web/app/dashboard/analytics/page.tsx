@@ -67,8 +67,8 @@ export default function AnalyticsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Analytics</h1>
-          <p className="text-slate-600 mt-1">Live platform charts from your database</p>
+          <h1 className="text-h1 text-[color:var(--ink)]">Analytics</h1>
+          <p className="mt-1 font-body text-[15px] font-medium text-[color:var(--ink-2)]">Live platform charts from your database</p>
         </div>
         <Button variant="outline" onClick={load}>
           <RefreshCw className="h-4 w-4 mr-2" />
@@ -107,11 +107,11 @@ function AnswerCard({ question, answer, hint }: { question: string; answer: stri
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-xs font-medium text-slate-500">{question}</CardTitle>
+        <CardTitle className="text-xs font-medium text-[color:var(--ink-3)]">{question}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-2xl font-bold text-slate-900 capitalize">{answer}</p>
-        <p className="text-xs text-slate-500 mt-1">{hint}</p>
+        <p className="text-h1 text-[color:var(--ink)] capitalize">{answer}</p>
+        <p className="text-xs text-[color:var(--ink-3)] mt-1">{hint}</p>
       </CardContent>
     </Card>
   )
@@ -140,14 +140,14 @@ function MiniBarChartCard({
       </CardHeader>
       <CardContent>
         {loading ? (
-          <p className="text-sm text-slate-500">Loading...</p>
+          <p className="text-sm text-[color:var(--ink-3)]">Loading...</p>
         ) : (
           <div className="space-y-2">
-            <div className="relative h-44 rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-end gap-1.5">
+            <div className="relative h-44 rounded-xl border border-[color:var(--line)] bg-[color:var(--canvas)] p-3 flex items-end gap-1.5">
               {hovered ? (
-                <div className="absolute left-3 top-3 rounded-lg border border-slate-200 bg-white px-2 py-1 shadow-sm text-xs">
-                  <span className="font-semibold text-slate-900">{hovered.day}</span>
-                  <span className="text-slate-600 ml-1">- {hovered.value}</span>
+                <div className="absolute left-3 top-3 rounded-lg border border-[color:var(--line)] bg-white px-2 py-1 shadow-sm text-xs">
+                  <span className="font-semibold text-[color:var(--ink)]">{hovered.day}</span>
+                  <span className="text-[color:var(--ink-2)] ml-1">- {hovered.value}</span>
                 </div>
               ) : null}
               {data.map((d) => (
@@ -159,7 +159,7 @@ function MiniBarChartCard({
                 >
                   <div
                     className={`w-full rounded-sm min-h-[4px] transition-all ${
-                      hovered?.day === d.day ? "bg-blue-600" : "bg-slate-900/80"
+                      hovered?.day === d.day ? "bg-[color:var(--blue)]" : "bg-[color:var(--ink)]/80"
                     }`}
                     style={{ height: `${Math.max(4, (d.value / max) * 120)}px` }}
                     title={`${d.day}: ${d.value}`}
@@ -167,7 +167,7 @@ function MiniBarChartCard({
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-7 gap-1 text-[10px] text-slate-500">
+            <div className="grid grid-cols-7 gap-1 text-[10px] text-[color:var(--ink-3)]">
               {data.slice(-7).map((d) => (
                 <span key={`l-${d.day}`} className="text-center">
                   {d.day}
@@ -191,9 +191,9 @@ function HorizontalBarsCard({ title, data, loading }: { title: string; data: Ser
       </CardHeader>
       <CardContent className="space-y-3">
         {loading ? (
-          <p className="text-sm text-slate-500">Loading...</p>
+          <p className="text-sm text-[color:var(--ink-3)]">Loading...</p>
         ) : data.length === 0 ? (
-          <p className="text-sm text-slate-500">No data</p>
+          <p className="text-sm text-[color:var(--ink-3)]">No data</p>
         ) : (
           data.map((item) => (
             <div
@@ -203,15 +203,15 @@ function HorizontalBarsCard({ title, data, loading }: { title: string; data: Ser
               onMouseLeave={() => setHovered(null)}
             >
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-700 capitalize">{item.label.replaceAll("_", " ")}</span>
-                <span className="font-semibold text-slate-900">
+                <span className="text-[color:var(--ink-2)] capitalize">{item.label.replaceAll("_", " ")}</span>
+                <span className="font-semibold text-[color:var(--ink)]">
                   {item.value} ({Math.round((item.value / max) * 100)}%)
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-2 rounded-full bg-[color:var(--canvas)] overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all ${
-                    hovered === item.label ? "bg-blue-600" : "bg-slate-800"
+                    hovered === item.label ? "bg-[color:var(--blue)]" : "bg-[color:var(--ink)]"
                   }`}
                   style={{ width: `${(item.value / max) * 100}%` }}
                   title={`${item.label}: ${item.value}`}

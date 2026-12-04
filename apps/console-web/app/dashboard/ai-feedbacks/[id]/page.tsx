@@ -63,8 +63,8 @@ export default function AiFeedbackDetailPage() {
   }, [load])
 
   return (
-    <div className="max-w-5xl mx-auto p-6">
-      <div className="flex items-center justify-between mb-5">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Button variant="outline" onClick={() => router.push("/dashboard/ai-feedbacks")}>
           <ArrowLeft className="h-4 w-4 mr-1.5" />
           Back
@@ -75,19 +75,19 @@ export default function AiFeedbackDetailPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-400 py-16">Loading...</div>
+        <div className="text-center text-[color:var(--ink-3)] py-16">Loading...</div>
       ) : !conversation ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-500">Conversation not found</div>
+        <div className="bg-white rounded-2xl border border-[color:var(--line)] p-16 text-center text-[color:var(--ink-3)]">Conversation not found</div>
       ) : (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
+          <div className="bg-white border border-[color:var(--line)] rounded-2xl p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h1 className="text-xl font-bold text-slate-900">{conversation.title}</h1>
-                <p className="text-sm text-slate-600 mt-1">
+                <h1 className="text-xl font-bold text-[color:var(--ink)]">{conversation.title}</h1>
+                <p className="text-sm text-[color:var(--ink-2)] mt-1">
                   {conversation.patientName || "Unknown"} · {conversation.patientPhone || "-"}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-[color:var(--ink-3)] mt-1">
                   Last activity: {new Date(conversation.updatedAt).toLocaleString()}
                 </p>
               </div>
@@ -98,7 +98,7 @@ export default function AiFeedbackDetailPage() {
                     {conversation.feedbackRating ?? 0}/5
                   </div>
                 ) : conversation.feedbackStatus === "dismissed" ? (
-                  <div className="inline-flex items-center px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+                  <div className="inline-flex items-center px-2 py-1 rounded-full bg-[color:var(--canvas)] text-[color:var(--ink-2)] text-xs font-medium">
                     Closed by user
                   </div>
                 ) : (
@@ -107,30 +107,30 @@ export default function AiFeedbackDetailPage() {
                   </div>
                 )}
                 {conversation.feedbackText ? (
-                  <p className="text-sm text-slate-600 mt-2 max-w-xs">{conversation.feedbackText}</p>
+                  <p className="text-sm text-[color:var(--ink-2)] mt-2 max-w-xs">{conversation.feedbackText}</p>
                 ) : null}
               </div>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 space-y-3">
+          <div className="bg-white border border-[color:var(--line)] rounded-2xl p-4 md:p-5 space-y-3">
             {messages.map((msg) => (
               <div key={msg._id} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 ${
                     msg.role === "user"
-                      ? "bg-slate-900 text-white rounded-br-md"
-                      : "bg-slate-100 text-slate-900 border border-slate-200 rounded-bl-md"
+                      ? "bg-[color:var(--ink)] text-white rounded-br-md"
+                      : "bg-[color:var(--canvas)] text-[color:var(--ink)] border border-[color:var(--line)] rounded-bl-md"
                   }`}
                 >
                   <p>{msg.text}</p>
-                  <p className={`mt-1 text-[11px] ${msg.role === "user" ? "text-slate-300" : "text-slate-400"}`}>
+                  <p className={`mt-1 text-[11px] ${msg.role === "user" ? "text-[color:var(--ink-3)]" : "text-[color:var(--ink-3)]"}`}>
                     {new Date(msg.createdAt).toLocaleString()}
                   </p>
                 </div>
               </div>
             ))}
-            {messages.length === 0 ? <p className="text-slate-400 text-center py-8">No messages</p> : null}
+            {messages.length === 0 ? <p className="text-[color:var(--ink-3)] text-center py-8">No messages</p> : null}
           </div>
         </div>
       )}

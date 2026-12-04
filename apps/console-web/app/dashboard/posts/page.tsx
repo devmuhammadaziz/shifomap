@@ -100,30 +100,30 @@ export default function PostsAdminPage() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="mb-2 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Posts</h1>
-          <p className="text-sm text-slate-500 mt-1">Feed posts shown in mobile app</p>
+          <h1 className="text-h1 text-[color:var(--ink)]">Posts</h1>
+          <p className="mt-1 text-sm text-[color:var(--ink-3)]">Feed posts shown in mobile app</p>
         </div>
-        <Button onClick={() => setCreating(true)}>
-          <Plus className="h-4 w-4 mr-2" />
+        <Button className="w-full sm:w-auto" onClick={() => setCreating(true)}>
+          <Plus className="mr-2 h-4 w-4" />
           New post
         </Button>
       </div>
 
       {loading ? (
-        <div className="text-slate-400 text-center py-16">Loading...</div>
+        <div className="text-[color:var(--ink-3)] text-center py-16">Loading...</div>
       ) : items.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
-          <ImagePlus className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-600 font-medium">No posts yet</p>
-          <p className="text-sm text-slate-400 mt-1">Create your first post for the mobile feed</p>
+        <div className="bg-white rounded-2xl border border-[color:var(--line)] p-16 text-center">
+          <ImagePlus className="h-10 w-10 text-[color:var(--ink-3)] mx-auto mb-3" />
+          <p className="text-[color:var(--ink-2)] font-medium">No posts yet</p>
+          <p className="text-sm text-[color:var(--ink-3)] mt-1">Create your first post for the mobile feed</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((p) => (
-            <div key={p._id} className="relative bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-md transition-shadow">
+            <div key={p._id} className="relative bg-white rounded-2xl border border-[color:var(--line)] overflow-hidden hover:shadow-md transition-shadow">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={resolveUrl(apiUrl, p.imageUrls?.[0] || p.imageUrl)} alt="" className="w-full aspect-square object-cover" />
               {(p.imageUrls?.length ?? 0) > 1 ? (
@@ -135,18 +135,18 @@ export default function PostsAdminPage() {
                 {p.tags?.length ? (
                   <div className="flex flex-wrap gap-1.5 mb-2">
                     {p.tags.slice(0, 4).map((t) => (
-                      <span key={t} className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium">
+                      <span key={t} className="px-2 py-0.5 rounded-full bg-[color:var(--canvas)] text-[color:var(--ink-2)] text-[11px] font-medium">
                         #{t}
                       </span>
                     ))}
                   </div>
                 ) : null}
                 {p.caption ? (
-                  <p className="text-sm text-slate-700 line-clamp-2">{p.caption}</p>
+                  <p className="text-sm text-[color:var(--ink-2)] line-clamp-2">{p.caption}</p>
                 ) : (
-                  <p className="text-sm text-slate-400 italic">No caption</p>
+                  <p className="text-sm text-[color:var(--ink-3)] italic">No caption</p>
                 )}
-                <div className="flex items-center gap-4 mt-3 text-xs text-slate-500">
+                <div className="flex items-center gap-4 mt-3 text-xs text-[color:var(--ink-3)]">
                   <span className="inline-flex items-center gap-1">
                     <Heart className="h-3.5 w-3.5" />
                     {p.likesCount}
@@ -154,7 +154,7 @@ export default function PostsAdminPage() {
                   <button
                     type="button"
                     onClick={() => setViewingComments(p)}
-                    className="inline-flex items-center gap-1 text-slate-500 hover:text-blue-600 transition-colors"
+                    className="inline-flex items-center gap-1 text-[color:var(--ink-3)] hover:text-blue-600 transition-colors"
                     title="View comments"
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
@@ -297,52 +297,52 @@ function CommentsViewer({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-white rounded-2xl w-[calc(100vw-2rem)] max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-start justify-between p-5 border-b border-slate-200 gap-4">
+        <div className="flex items-start justify-between p-5 border-b border-[color:var(--line)] gap-4">
           <div className="flex items-start gap-3 flex-1 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={resolveUrl(apiUrl, post.imageUrls?.[0] || post.imageUrl)}
               alt=""
-              className="w-12 h-12 rounded-lg object-cover bg-slate-100 flex-shrink-0"
+              className="w-12 h-12 rounded-lg object-cover bg-[color:var(--canvas)] flex-shrink-0"
             />
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold text-slate-900 truncate">
+              <h2 className="text-lg font-semibold text-[color:var(--ink)] truncate">
                 Comments · {comments.length}
               </h2>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-xs text-[color:var(--ink-3)] truncate">
                 {post.caption?.trim() ? post.caption : "No caption"}
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 flex-shrink-0">
-            <X className="h-5 w-5 text-slate-500" />
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[color:var(--canvas)] flex-shrink-0">
+            <X className="h-5 w-5 text-[color:var(--ink-3)]" />
           </button>
         </div>
 
         {/* Search */}
-        <div className="p-4 border-b border-slate-200 bg-slate-50">
+        <div className="p-4 border-b border-[color:var(--line)] bg-[color:var(--canvas)]">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--ink-3)] pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by user name, phone or comment text..."
-              className="w-full h-10 pl-9 pr-9 rounded-lg border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full h-10 pl-9 pr-9 rounded-lg border border-[color:var(--line)] bg-white text-sm outline-none focus:ring-2 focus:ring-[color:var(--blue)]"
             />
             {search ? (
               <button
                 onClick={() => setSearch("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-slate-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-[color:var(--canvas)]"
               >
-                <X className="h-4 w-4 text-slate-400" />
+                <X className="h-4 w-4 text-[color:var(--ink-3)]" />
               </button>
             ) : null}
           </div>
           {search ? (
-            <p className="text-xs text-slate-500 mt-2">
+            <p className="text-xs text-[color:var(--ink-3)] mt-2">
               Showing {filtered.length} of {comments.length}
             </p>
           ) : null}
@@ -351,7 +351,7 @@ function CommentsViewer({
         {/* List */}
         <div className="flex-1 overflow-y-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-16 text-slate-400">
+            <div className="flex items-center justify-center py-16 text-[color:var(--ink-3)]">
               <Loader2 className="h-5 w-5 animate-spin mr-2" />
               Loading comments...
             </div>
@@ -367,57 +367,57 @@ function CommentsViewer({
             </div>
           ) : filtered.length === 0 ? (
             <div className="text-center py-16 px-6">
-              <MessagesSquare className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-              <p className="text-slate-600 font-medium">
+              <MessagesSquare className="h-10 w-10 text-[color:var(--ink-3)] mx-auto mb-3" />
+              <p className="text-[color:var(--ink-2)] font-medium">
                 {comments.length === 0 ? "No comments yet" : "No matching comments"}
               </p>
               {comments.length === 0 ? (
-                <p className="text-sm text-slate-400 mt-1">
+                <p className="text-sm text-[color:var(--ink-3)] mt-1">
                   Comments from users will appear here
                 </p>
               ) : (
-                <p className="text-sm text-slate-400 mt-1">Try a different search term</p>
+                <p className="text-sm text-[color:var(--ink-3)] mt-1">Try a different search term</p>
               )}
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-[color:var(--line)]">
               {filtered.map((c) => {
                 const name = commentDisplayName(c)
                 const initial = (name[0] ?? "?").toUpperCase()
                 const avatar = c.patientAvatar ? resolveUrl(apiUrl, c.patientAvatar) : null
                 const isDeleting = deletingId === c._id
                 return (
-                  <li key={c._id} className="flex items-start gap-3 p-4 hover:bg-slate-50 transition-colors">
+                  <li key={c._id} className="flex items-start gap-3 p-4 hover:bg-[color:var(--canvas)] transition-colors">
                     {avatar ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={avatar}
                         alt=""
-                        className="w-9 h-9 rounded-full object-cover bg-slate-100 flex-shrink-0"
+                        className="w-9 h-9 rounded-full object-cover bg-[color:var(--canvas)] flex-shrink-0"
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
+                      <div className="w-9 h-9 rounded-full bg-[color:var(--blue)] flex items-center justify-center flex-shrink-0">
                         <span className="text-white text-sm font-bold">{initial}</span>
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline gap-2 flex-wrap">
-                        <span className="text-sm font-semibold text-slate-900 truncate">
+                        <span className="text-sm font-semibold text-[color:var(--ink)] truncate">
                           {name}
                         </span>
                         {c.patientPhone && c.patientName ? (
-                          <span className="text-xs text-slate-400">{c.patientPhone}</span>
+                          <span className="text-xs text-[color:var(--ink-3)]">{c.patientPhone}</span>
                         ) : null}
-                        <span className="text-xs text-slate-400">{timeAgoShort(c.createdAt)}</span>
+                        <span className="text-xs text-[color:var(--ink-3)]">{timeAgoShort(c.createdAt)}</span>
                       </div>
-                      <p className="text-sm text-slate-700 mt-1 break-words whitespace-pre-wrap">
+                      <p className="text-sm text-[color:var(--ink-2)] mt-1 break-words whitespace-pre-wrap">
                         {c.text}
                       </p>
                     </div>
                     <button
                       onClick={() => onDelete(c._id)}
                       disabled={isDeleting}
-                      className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-50 transition-colors flex-shrink-0"
+                      className="p-2 rounded-lg text-[color:var(--ink-3)] hover:text-rose-600 hover:bg-rose-50 disabled:opacity-50 transition-colors flex-shrink-0"
                       title="Delete comment"
                     >
                       {isDeleting ? (
@@ -537,21 +537,21 @@ function PostEditor({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-5 border-b border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-900">{existing ? "Edit post" : "New post"}</h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100">
-            <X className="h-5 w-5 text-slate-500" />
+      <div className="bg-white rounded-2xl w-[calc(100vw-2rem)] max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-5 border-b border-[color:var(--line)]">
+          <h2 className="text-lg font-semibold text-[color:var(--ink)]">{existing ? "Edit post" : "New post"}</h2>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[color:var(--canvas)]">
+            <X className="h-5 w-5 text-[color:var(--ink-3)]" />
           </button>
         </div>
 
         <div className="p-5 space-y-4">
           <div>
-            <label className="text-sm font-medium text-slate-700 block mb-2">Images (up to 10)</label>
+            <label className="text-sm font-medium text-[color:var(--ink-2)] block mb-2">Images (up to 10)</label>
             {imageUrls.length ? (
               <div className="grid grid-cols-3 gap-2 mb-2">
                 {imageUrls.map((u, i) => (
-                  <div key={`${u}-${i}`} className="relative rounded-xl overflow-hidden border border-slate-200 aspect-square">
+                  <div key={`${u}-${i}`} className="relative rounded-xl overflow-hidden border border-[color:var(--line)] aspect-square">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={resolveUrl(apiUrl, u)} alt="" className="w-full h-full object-cover" />
                     <button
@@ -566,7 +566,7 @@ function PostEditor({
                   <button
                     onClick={() => fileRef.current?.click()}
                     disabled={uploading}
-                    className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-500 hover:border-slate-400 hover:bg-slate-50 disabled:opacity-50"
+                    className="aspect-square rounded-xl border-2 border-dashed border-[color:var(--line)] flex items-center justify-center text-[color:var(--ink-3)] hover:border-[color:var(--ink-3)] hover:bg-[color:var(--canvas)] disabled:opacity-50"
                   >
                     <ImagePlus className="h-6 w-6" />
                   </button>
@@ -576,7 +576,7 @@ function PostEditor({
               <button
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
-                className="w-full aspect-square rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 text-slate-500 hover:border-slate-400 hover:bg-slate-50 disabled:opacity-50"
+                className="w-full aspect-square rounded-xl border-2 border-dashed border-[color:var(--line)] flex flex-col items-center justify-center gap-2 text-[color:var(--ink-3)] hover:border-[color:var(--ink-3)] hover:bg-[color:var(--canvas)] disabled:opacity-50"
               >
                 <ImagePlus className="h-8 w-8" />
                 <span className="text-sm font-medium">
@@ -595,35 +595,35 @@ function PostEditor({
                 e.target.value = ""
               }}
             />
-            <p className="text-xs text-slate-500 mt-1">{imageUrls.length}/10 images selected</p>
+            <p className="text-xs text-[color:var(--ink-3)] mt-1">{imageUrls.length}/10 images selected</p>
           </div>
 
           <div>
-            <label className="text-sm font-medium text-slate-700 block mb-2">Caption</label>
+            <label className="text-sm font-medium text-[color:var(--ink-2)] block mb-2">Caption</label>
             <textarea
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Write something..."
               rows={4}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="w-full rounded-lg border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[color:var(--blue)] resize-none"
               maxLength={2000}
             />
           </div>
 
           <div>
-            <label className="text-sm font-medium text-slate-700 block mb-2">Tags (comma-separated)</label>
+            <label className="text-sm font-medium text-[color:var(--ink-2)] block mb-2">Tags (comma-separated)</label>
             <input
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
               placeholder="health, wellness, tips"
-              className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full h-10 rounded-lg border border-[color:var(--line)] px-3 text-sm outline-none focus:ring-2 focus:ring-[color:var(--blue)]"
             />
           </div>
 
           {error ? <p className="text-sm text-rose-600">{error}</p> : null}
         </div>
 
-        <div className="flex gap-2 p-5 border-t border-slate-200">
+        <div className="flex gap-2 p-5 border-t border-[color:var(--line)]">
           <Button variant="outline" onClick={onClose} className="flex-1" disabled={saving}>
             Cancel
           </Button>

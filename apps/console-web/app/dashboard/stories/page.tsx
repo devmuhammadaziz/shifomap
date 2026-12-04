@@ -66,11 +66,11 @@ export default function StoriesAdminPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-6">
-      <div className="flex items-center justify-between mb-5">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Stories</h1>
-          <p className="text-slate-500 mt-2 text-sm">Mobile story ribbon content</p>
+          <h1 className="text-h1 text-[color:var(--ink)]">Stories</h1>
+          <p className="text-[color:var(--ink-3)] mt-2 text-sm">Mobile story ribbon content</p>
         </div>
         <Button onClick={() => setCreating(true)}>
           <Plus className="h-4 w-4 mr-2" />
@@ -79,16 +79,16 @@ export default function StoriesAdminPage() {
       </div>
 
       {loading ? (
-        <div className="text-slate-400 py-16 text-center">Loading...</div>
+        <div className="text-[color:var(--ink-3)] py-16 text-center">Loading...</div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((s) => (
-            <div key={s._id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div key={s._id} className="bg-white rounded-2xl border border-[color:var(--line)] overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={resolveUrl(apiUrl, s.imageUrl)} alt="" className="w-full aspect-[9/16] object-contain bg-slate-100" />
+              <img src={resolveUrl(apiUrl, s.imageUrl)} alt="" className="w-full aspect-[9/16] object-contain bg-[color:var(--canvas)]" />
               <div className="p-3">
-                <p className="font-semibold text-slate-900">{s.title}</p>
-                <p className="text-xs text-slate-500 mt-1">order: {s.order} · {s.isActive ? "active" : "inactive"}</p>
+                <p className="font-semibold text-[color:var(--ink)]">{s.title}</p>
+                <p className="text-xs text-[color:var(--ink-3)] mt-1">order: {s.order} · {s.isActive ? "active" : "inactive"}</p>
                 <div className="flex gap-2 mt-3">
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditing(s)}>
                     <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit
@@ -217,21 +217,21 @@ function StoryEditor({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-5 border-b border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-900">{existing ? "Edit story" : "New story"}</h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100">
-            <X className="h-5 w-5 text-slate-500" />
+      <div className="bg-white rounded-2xl w-[calc(100vw-2rem)] max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-5 border-b border-[color:var(--line)]">
+          <h2 className="text-lg font-semibold text-[color:var(--ink)]">{existing ? "Edit story" : "New story"}</h2>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[color:var(--canvas)]">
+            <X className="h-5 w-5 text-[color:var(--ink-3)]" />
           </button>
         </div>
 
         <div className="p-5 space-y-4">
           <div>
-            <label className="text-sm font-medium text-slate-700 block mb-2">Image</label>
+            <label className="text-sm font-medium text-[color:var(--ink-2)] block mb-2">Image</label>
             {imageUrl ? (
-              <div className="relative rounded-xl overflow-hidden border border-slate-200 mb-2 aspect-[9/16]">
+              <div className="relative rounded-xl overflow-hidden border border-[color:var(--line)] mb-2 aspect-[9/16]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={resolveUrl(apiUrl, imageUrl)} alt="" className="w-full h-full object-contain bg-slate-100" />
+                <img src={resolveUrl(apiUrl, imageUrl)} alt="" className="w-full h-full object-contain bg-[color:var(--canvas)]" />
                 <button onClick={() => setImageUrl("")} className="absolute top-2 right-2 bg-black/60 text-white rounded-full p-1.5">
                   <X className="h-4 w-4" />
                 </button>
@@ -240,7 +240,7 @@ function StoryEditor({
               <button
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
-                className="w-full aspect-[9/16] rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 text-slate-500"
+                className="w-full aspect-[9/16] rounded-xl border-2 border-dashed border-[color:var(--line)] flex flex-col items-center justify-center gap-2 text-[color:var(--ink-3)]"
               >
                 <ImagePlus className="h-8 w-8" />
                 <span className="text-sm font-medium">{uploading ? "Uploading..." : "Upload story image"}</span>
@@ -260,18 +260,18 @@ function StoryEditor({
           </div>
 
           <div>
-            <label className="text-sm font-medium text-slate-700 block mb-2">Title</label>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm" />
+            <label className="text-sm font-medium text-[color:var(--ink-2)] block mb-2">Title</label>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full h-10 rounded-lg border border-[color:var(--line)] px-3 text-sm" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-2">Order</label>
-              <input value={order} onChange={(e) => setOrder(e.target.value)} className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm" />
+              <label className="text-sm font-medium text-[color:var(--ink-2)] block mb-2">Order</label>
+              <input value={order} onChange={(e) => setOrder(e.target.value)} className="w-full h-10 rounded-lg border border-[color:var(--line)] px-3 text-sm" />
             </div>
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-2">Expires at</label>
-              <input type="datetime-local" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm" />
+              <label className="text-sm font-medium text-[color:var(--ink-2)] block mb-2">Expires at</label>
+              <input type="datetime-local" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} className="w-full h-10 rounded-lg border border-[color:var(--line)] px-3 text-sm" />
             </div>
           </div>
 
@@ -283,7 +283,7 @@ function StoryEditor({
           {error ? <p className="text-sm text-rose-600">{error}</p> : null}
         </div>
 
-        <div className="flex gap-2 p-5 border-t border-slate-200">
+        <div className="flex gap-2 p-5 border-t border-[color:var(--line)]">
           <Button variant="outline" onClick={onClose} className="flex-1" disabled={saving}>
             Cancel
           </Button>
