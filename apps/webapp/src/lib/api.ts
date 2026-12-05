@@ -229,3 +229,32 @@ export async function submitCustomReminderEvent(input: {
     time: input.time,
   })
 }
+
+export type AssessmentSeverity = 'low' | 'medium' | 'high'
+
+export type AssessmentEntry = {
+  _id: string
+  patientId: string
+  answers: Array<{ question: string; answer: string }>
+  condition: string | null
+  advice: string | null
+  severity: AssessmentSeverity | null
+  aiSummary: string | null
+  createdAt: string
+}
+
+export async function saveAssessment(body: {
+  answers: Array<{ question: string; answer: string }>
+  condition?: string | null
+  advice?: string | null
+  severity?: AssessmentSeverity | null
+  aiSummary?: string | null
+}): Promise<AssessmentEntry> {
+  const { data } = await api.post<{ success: boolean; data: AssessmentEntry }>('/assessments', body)
+  return data.data
+}
+
+export async function listMyAssessments(): Promise<AssessmentEntry[]> {
+  const { data } = await api.get<{ success: boolean; data: AssessmentEntry[] }>('/assessments/me')
+  return data.data ?? []
+}

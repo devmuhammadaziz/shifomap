@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { PageHeader, Card, Button } from '@/components/ui'
+import { PageHeader, Card } from '@/components/ui'
 import { getPublicClinics } from '@/lib/api'
-import { useAuthStore } from '@/store/auth-store'
-import { t } from '@/lib/i18n'
 
 export function ClinicsMapPage() {
-  const lang = useAuthStore((s) => s.language) || 'uz'
   const navigate = useNavigate()
   const [clinics, setClinics] = useState<any[]>([])
   useEffect(() => {
@@ -77,42 +74,6 @@ export function FirstAidDetailPage() {
       <Card>
         <p>{article?.body || '—'}</p>
       </Card>
-    </div>
-  )
-}
-
-export function HealthTestPage() {
-  const lang = useAuthStore((s) => s.language) || 'uz'
-  const navigate = useNavigate()
-  const [step, setStep] = useState(0)
-  const questions = [
-    lang === 'ru' ? 'Как вы себя чувствуете?' : 'O‘zingizni qanday his qilyapsiz?',
-    lang === 'ru' ? 'Есть ли температура?' : 'Isitma bormi?',
-    lang === 'ru' ? 'Боль есть?' : 'Og‘riq bormi?',
-  ]
-  return (
-    <div className="sy-screen sy-reveal">
-      <PageHeader title="Health test" onBack={() => navigate(-1)} />
-      {step >= questions.length ? (
-        <Card>
-          <p>{lang === 'ru' ? 'Оценка сохранена (локально).' : 'Baholash saqlandi (lokal).'}</p>
-          <Button type="button" onClick={() => navigate('/app/home')}>
-            {t(lang, 'home')}
-          </Button>
-        </Card>
-      ) : (
-        <Card>
-          <p style={{ fontWeight: 700 }}>{questions[step]}</p>
-          <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
-            <Button type="button" onClick={() => setStep((s) => s + 1)}>
-              Ha / Да
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => setStep((s) => s + 1)}>
-              Yo‘q / Нет
-            </Button>
-          </div>
-        </Card>
-      )}
     </div>
   )
 }

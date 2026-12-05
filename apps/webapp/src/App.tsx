@@ -35,9 +35,9 @@ import {
   ClinicsMapPage,
   FirstAidIndexPage,
   FirstAidDetailPage,
-  HealthTestPage,
   PrescriptionPage,
 } from '@/pages/MiscPages'
+import { HealthTestPage } from '@/pages/HealthTestPage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
 
 function Authed() {
