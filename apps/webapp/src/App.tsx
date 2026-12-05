@@ -36,9 +36,9 @@ import {
   FirstAidIndexPage,
   FirstAidDetailPage,
   HealthTestPage,
-  NotificationsPage,
   PrescriptionPage,
 } from '@/pages/MiscPages'
+import { NotificationsPage } from '@/pages/NotificationsPage'
 
 function Authed() {
   return (

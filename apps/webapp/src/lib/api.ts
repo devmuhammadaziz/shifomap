@@ -133,3 +133,42 @@ export async function createHomeVisit(body: Record<string, unknown>) {
   const { data } = await api.post('/patients/me/home-visits', body)
   return data.data ?? data
 }
+
+export type MedicalHistoryEntry = {
+  _id: string
+  patientId: string
+  name: string
+  description: string
+  durationDays: number
+  createdAt: string
+  updatedAt: string
+}
+
+export async function listMedicalHistory(): Promise<MedicalHistoryEntry[]> {
+  const { data } = await api.get<{ success: boolean; data: MedicalHistoryEntry[] }>('/patients/me/history')
+  return data.data ?? []
+}
+
+export async function addMedicalHistory(body: {
+  name: string
+  description: string
+  durationDays: number
+}): Promise<MedicalHistoryEntry> {
+  const { data } = await api.post<{ success: boolean; data: MedicalHistoryEntry }>('/patients/me/history', body)
+  return data.data
+}
+
+export async function updateMedicalHistory(
+  id: string,
+  body: Partial<{ name: string; description: string; durationDays: number }>
+): Promise<MedicalHistoryEntry> {
+  const { data } = await api.patch<{ success: boolean; data: MedicalHistoryEntry }>(
+    `/patients/me/history/${id}`,
+    body
+  )
+  return data.data
+}
+
+export async function deleteMedicalHistory(id: string): Promise<void> {
+  await api.delete(`/patients/me/history/${id}`)
+}

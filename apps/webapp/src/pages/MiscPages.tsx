@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { PageHeader, Card, Button, Empty } from '@/components/ui'
+import { PageHeader, Card, Button } from '@/components/ui'
 import { getPublicClinics } from '@/lib/api'
 import { useAuthStore } from '@/store/auth-store'
 import { t } from '@/lib/i18n'
@@ -113,29 +113,6 @@ export function HealthTestPage() {
           </div>
         </Card>
       )}
-    </div>
-  )
-}
-
-export function NotificationsPage() {
-  const lang = useAuthStore((s) => s.language) || 'uz'
-  const navigate = useNavigate()
-  const [items] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('sy_wa_notifs') || '[]')
-    } catch {
-      return []
-    }
-  })
-  return (
-    <div className="sy-screen sy-reveal">
-      <PageHeader title="Notifications" onBack={() => navigate(-1)} />
-      {items.length === 0 ? <Empty text={t(lang, 'empty')} /> : items.map((n: any) => (
-        <Card key={n.id} style={{ marginBottom: 8 } as React.CSSProperties}>
-          <div style={{ fontWeight: 700 }}>{n.title}</div>
-          <div className="sy-muted">{n.body}</div>
-        </Card>
-      ))}
     </div>
   )
 }

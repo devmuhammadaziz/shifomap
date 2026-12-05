@@ -15,6 +15,7 @@ export function Input({
   leftIcon,
   className,
   id,
+  onFocus,
   ...rest
 }: InputHTMLAttributes<HTMLInputElement> & FieldProps) {
   const inputId = id || rest.name
@@ -30,10 +31,17 @@ export function Input({
         <input
           id={inputId}
           className={cn(
-            'h-12 w-full rounded-[14px] border border-border bg-surface px-4 text-[15px] font-medium text-text-1 placeholder:text-text-3 sy-ring',
+            'h-12 w-full rounded-[16px] border border-border bg-surface px-4 text-[16px] font-medium text-[#0b0f1a] caret-[#1d4ed8] placeholder:text-[#98a2b3] sy-ring',
             leftIcon ? 'pl-11' : undefined,
             error ? 'border-err' : undefined
           )}
+          onFocus={(e) => {
+            onFocus?.(e)
+            // Keep caret visible above Telegram keyboard
+            requestAnimationFrame(() => {
+              e.target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+            })
+          }}
           {...rest}
         />
       </div>
@@ -64,7 +72,7 @@ export function Select({
         <select
           id={inputId}
           className={cn(
-            'h-12 w-full appearance-none rounded-[14px] border border-border bg-surface px-4 text-[15px] font-medium text-text-1 sy-ring',
+            'h-12 w-full appearance-none rounded-[16px] border border-border bg-surface px-4 text-[16px] font-medium text-[#0b0f1a] sy-ring',
             leftIcon ? 'pl-11' : undefined,
             error ? 'border-err' : undefined
           )}
@@ -86,7 +94,7 @@ export function SearchInput({
     <div className={cn('relative', className)}>
       <input
         type="search"
-        className="h-12 w-full rounded-full border-0 bg-surface-muted px-5 pr-12 text-[15px] font-medium text-text-1 placeholder:text-text-3 sy-ring"
+        className="h-12 w-full rounded-full border-0 bg-surface-muted px-5 pr-12 text-[16px] font-medium text-[#0b0f1a] caret-[#1d4ed8] placeholder:text-[#98a2b3] sy-ring"
         {...rest}
       />
       <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2">

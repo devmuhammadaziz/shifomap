@@ -166,6 +166,29 @@ select {
   font: inherit;
 }
 
+/* Telegram / iOS WebView: nested CSS vars often hide the caret */
+input,
+textarea {
+  color: #0b0f1a;
+  -webkit-text-fill-color: #0b0f1a;
+  caret-color: #1d4ed8;
+  font-family: var(--font-body);
+}
+
+input::placeholder,
+textarea::placeholder {
+  -webkit-text-fill-color: #98a2b3;
+  color: #98a2b3;
+  opacity: 1;
+}
+
+.dark input,
+.dark textarea {
+  color: #f4f6fa;
+  -webkit-text-fill-color: #f4f6fa;
+  caret-color: #60a5fa;
+}
+
 /* Bold Editorial type scale */
 .text-display {
   font-size: 34px;
