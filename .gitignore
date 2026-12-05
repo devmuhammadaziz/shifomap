@@ -32,3 +32,6 @@ yarn-error.log*
 
 # Turbo
 .turbo/
+
+# Local MongoDB / runtime data (never push)
+.data/
