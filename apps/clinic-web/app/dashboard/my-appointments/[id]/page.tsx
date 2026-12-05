@@ -10,6 +10,7 @@ import { useLanguage } from '@/contexts/language-context'
 import { useShell } from '@/components/shell-context'
 import { useToast } from '@/contexts/toast-context'
 import { ArrowLeft, Building2, Calendar, Clock, MapPin, RefreshCw, Stethoscope, User } from '@/components/icons'
+import { formatBookingPrice } from '@/lib/booking-price'
 import { cn } from '@/lib/utils'
 
 type PriceObj = { amount?: number; minAmount?: number; maxAmount?: number; currency?: string } | number | null
@@ -49,24 +50,6 @@ const STATUS_UI: Record<string, { label: string; badge: string; dot: string }> =
   in_progress: { label: 'Davomida', badge: 'bg-cyan-50 text-cyan-700 border-cyan-200', dot: 'bg-cyan-500' },
   completed: { label: 'Yakunlangan', badge: 'bg-green-50 text-green-700 border-green-200', dot: 'bg-green-500' },
   cancelled: { label: 'Bekor qilingan', badge: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' },
-}
-
-function extractPrice(p?: PriceObj, fallback?: number | null): number | null {
-  if (typeof fallback === 'number' && !Number.isNaN(fallback) && fallback > 0) return fallback
-  if (p == null) return null
-  if (typeof p === 'number') return Number.isNaN(p) || p <= 0 ? null : p
-  if (typeof p.amount === 'number' && p.amount > 0) return p.amount
-  if (typeof p.minAmount === 'number' && typeof p.maxAmount === 'number') {
-    return Math.round((p.minAmount + p.maxAmount) / 2)
-  }
-  if (typeof p.minAmount === 'number' && p.minAmount > 0) return p.minAmount
-  if (typeof p.maxAmount === 'number' && p.maxAmount > 0) return p.maxAmount
-  return null
-}
-
-function formatUzs(n: number | null) {
-  if (n == null) return '—'
-  return `${Math.round(n).toLocaleString('uz-UZ').replace(/,/g, ' ')} UZS`
 }
 
 function initials(name?: string | null) {
@@ -196,7 +179,7 @@ export default function DoctorBookingDetailPage() {
     badge: 'bg-zinc-50 text-zinc-700 border-zinc-200',
     dot: 'bg-zinc-400',
   }
-  const price = extractPrice(booking.consultationPrice, booking.price)
+  const priceLabel = formatBookingPrice(booking.consultationPrice, booking.price)
   const doctor = booking.doctorName || '—'
   const service = booking.serviceTitle || '—'
   const canWriteRx = booking.status === 'in_progress' || booking.status === 'completed'
@@ -343,7 +326,7 @@ export default function DoctorBookingDetailPage() {
                   </span>
                 }
               />
-              <InfoRow label="Narx" value={formatUzs(price)} />
+              <InfoRow label="Narx" value={priceLabel} />
               <InfoRow label={bk.status ?? 'Holat'} value={st.label} />
               {booking.patientPhone ? <InfoRow label="Telefon" value={booking.patientPhone} /> : null}
               {booking.cancel?.reason ? <InfoRow label="Bekor sababi" value={booking.cancel.reason} /> : null}
@@ -420,7 +403,7 @@ export default function DoctorBookingDetailPage() {
             </div>
             <div className="mt-4 border-t border-zinc-100 pt-4">
               <p className="text-xs text-zinc-500">To&apos;lov</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900">{formatUzs(price)}</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight text-zinc-900 tabular-nums">{priceLabel}</p>
             </div>
           </div>
 

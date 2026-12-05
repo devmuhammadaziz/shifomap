@@ -12,6 +12,7 @@ import { Reveal, Stagger } from '@/components/motion/page-motion'
 import { DoctorHome } from './doctor-home'
 import { GettingStarted } from '@/components/onboarding/getting-started'
 import { cn } from '@/lib/utils'
+import { formatBookingPrice } from '@/lib/booking-price'
 import {
   Table,
   TableBody,
@@ -123,20 +124,6 @@ function formatUzs(n: number) {
 function formatTrend(n: number) {
   const sign = n > 0 ? '+' : ''
   return `${sign}${n}%`
-}
-
-function priceFrom(
-  p?: { amount?: number; minAmount?: number; maxAmount?: number } | number | null
-): number {
-  if (p == null) return 0
-  if (typeof p === 'number') return p
-  if (typeof p.amount === 'number') return p.amount
-  if (typeof p.minAmount === 'number' && typeof p.maxAmount === 'number') {
-    return Math.round((p.minAmount + p.maxAmount) / 2)
-  }
-  if (typeof p.minAmount === 'number') return p.minAmount
-  if (typeof p.maxAmount === 'number') return p.maxAmount
-  return 0
 }
 
 function initialsOf(name: string) {
@@ -375,7 +362,7 @@ function ClinicDashboard() {
       name,
       initials: initialsOf(name),
       status: STATUS_LABEL[b.status] ?? 'Yangi',
-      price: formatUzs(priceFrom(b.consultationPrice)).replace(' UZS', ''),
+      price: formatBookingPrice(b.consultationPrice).replace(' UZS', ''),
       doctor: b.doctorName || '—',
       branch: b.branchName || '—',
       updated: relativeTime(b.createdAt || b.scheduledAt),

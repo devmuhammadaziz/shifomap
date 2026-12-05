@@ -254,9 +254,9 @@ export function HomePage() {
                 <p className="text-caption">
                   {nextDateLabel} · {next.scheduledTime}
                 </p>
-                {next.priceUzs > 0 ? (
-                  <p className="text-[15px] font-semibold tabular-nums text-[color:var(--ink)]">
-                    {formatUzs(next.priceUzs)}
+                {next.priceLabel || next.priceUzs > 0 ? (
+                  <p className="max-w-[55%] text-right text-[14px] font-semibold tabular-nums text-[color:var(--ink)]">
+                    {next.priceLabel || formatUzs(next.priceUzs)}
                   </p>
                 ) : null}
               </div>

@@ -5,6 +5,7 @@ import {
   listCustomReminders,
   searchServices,
 } from '@/lib/api'
+import { formatBookingPrice } from '@/lib/booking-price'
 import {
   MOCK_SERVICES,
   type MockBooking,
@@ -262,6 +263,11 @@ async function fetchHomeData(): Promise<HomeData> {
           scheduledTime: scheduledTime.slice(0, 5),
           status: 'Tasdiqlangan',
           priceUzs: Number((next as { price?: number }).price || 0),
+          priceLabel: formatBookingPrice(
+            (next as { consultationPrice?: { amount?: number; minAmount?: number; maxAmount?: number } | null })
+              .consultationPrice,
+            (next as { price?: number | null }).price ?? null
+          ),
         }
       : null
 

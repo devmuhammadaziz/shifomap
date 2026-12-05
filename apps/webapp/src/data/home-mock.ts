@@ -44,6 +44,8 @@ export type MockBooking = {
   scheduledTime: string
   status: 'Tasdiqlangan' | 'Kutilmoqda'
   priceUzs: number
+  /** Prefer this when set — supports range labels like "700 000 – 1 000 000 UZS" */
+  priceLabel?: string
 }
 
 export type MockPill = {
