@@ -325,3 +325,68 @@ export async function sendChatMessage(
   )
   return data.data
 }
+
+export type FeedPost = {
+  _id: string
+  imageUrl: string
+  imageUrls: string[]
+  caption: string
+  tags: string[]
+  likesCount: number
+  commentsCount: number
+  likedByMe: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type FeedResponse = {
+  items: FeedPost[]
+  nextCursor: string | null
+}
+
+export async function listPosts(cursor?: string, limit = 20): Promise<FeedResponse> {
+  const { data } = await api.get<{ success: boolean; data: FeedResponse }>('/posts', {
+    params: { cursor, limit },
+  })
+  const payload = data.data ?? (data as unknown as FeedResponse)
+  return {
+    items: Array.isArray(payload?.items) ? payload.items : [],
+    nextCursor: payload?.nextCursor ?? null,
+  }
+}
+
+export async function getPostById(id: string): Promise<FeedPost> {
+  const { data } = await api.get<{ success: boolean; data: FeedPost }>(`/posts/${id}`)
+  return data.data
+}
+
+export async function togglePostLike(id: string, like: boolean): Promise<void> {
+  if (like) await api.post(`/posts/${id}/like`)
+  else await api.delete(`/posts/${id}/like`)
+}
+
+export type PostComment = {
+  _id: string
+  postId: string
+  patientId: string
+  patientName: string
+  patientAvatar: string
+  text: string
+  createdAt: string
+}
+
+export async function listPostComments(id: string, limit = 40): Promise<PostComment[]> {
+  const { data } = await api.get<{ success: boolean; data: PostComment[] }>(
+    `/posts/${id}/comments`,
+    { params: { limit } }
+  )
+  return Array.isArray(data.data) ? data.data : []
+}
+
+export async function addPostComment(id: string, text: string): Promise<PostComment> {
+  const { data } = await api.post<{ success: boolean; data: PostComment }>(
+    `/posts/${id}/comments`,
+    { text }
+  )
+  return data.data
+}

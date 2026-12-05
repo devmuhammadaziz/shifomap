@@ -1,133 +1,453 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Heart, MessageText1 } from 'iconsax-react'
-import { Card, EmptyState, ErrorState, PageSkeleton } from '@/components/ui'
-import { api } from '@/lib/api'
-import { useAuthStore } from '@/store/auth-store'
-import { t } from '@/lib/i18n'
+import {
+  DocumentText1,
+  ExportSquare,
+  Heart,
+  MessageText1,
+  Refresh2,
+  Repeat,
+} from 'iconsax-react'
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui'
+import { listPosts, togglePostLike, type FeedPost } from '@/lib/api'
+import { cn } from '@/lib/cn'
 
-type Post = {
-  id: string
-  caption: string
-  imageUrl: string
-  likes: number
-  comments: number
-  clinicName: string
+function relativeTime(iso: string) {
+  if (!iso) return ''
+  const t = new Date(iso).getTime()
+  if (Number.isNaN(t)) return ''
+  const diff = Math.max(0, Date.now() - t)
+  const sec = Math.floor(diff / 1000)
+  if (sec < 45) return 'hozir'
+  const min = Math.floor(sec / 60)
+  if (min < 60) return `${min}d`
+  const hr = Math.floor(min / 60)
+  if (hr < 24) return `${hr}s`
+  const day = Math.floor(hr / 24)
+  if (day < 7) return `${day}k`
+  const d = new Date(t)
+  const dd = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  return `${dd}.${mm}`
 }
 
-const MOCK_POSTS: Post[] = [
-  {
-    id: 'p1',
-    caption: 'Yurak salomatligi bo‘yicha bepul skrinings kunlari — 10–12 dekabr.',
-    imageUrl: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&q=80',
-    likes: 128,
-    comments: 14,
-    clinicName: 'Akfa Medline',
-  },
-  {
-    id: 'p2',
-    caption: 'Bolalar uchun pediatr qabuli endi online bron qilinadi.',
-    imageUrl: 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=800&q=80',
-    likes: 86,
-    comments: 9,
-    clinicName: "Shifo Yo'li Markazi",
-  },
-  {
-    id: 'p3',
-    caption: 'Stomatologiya: ultratovushli tozalash aksiyasi — 320 000 UZS.',
-    imageUrl: 'https://images.unsplash.com/photo-1606811841689-23dfddce3e95?w=800&q=80',
-    likes: 54,
-    comments: 6,
-    clinicName: 'Samarkand Premium',
-  },
-]
+function formatCount(n: number) {
+  if (n < 1000) return String(n)
+  if (n < 10_000) return `${(n / 1000).toFixed(1).replace('.0', '')} ming`
+  return `${Math.round(n / 1000)} ming`
+}
 
-export function FeedPage() {
-  const lang = useAuthStore((s) => s.language) || 'uz'
-  const navigate = useNavigate()
-  const [posts, setPosts] = useState<Post[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+function FeedSkeleton() {
+  return (
+    <div className="divide-y divide-[color:var(--line)]">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="flex gap-3 px-4 py-4">
+          <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-3.5 w-40" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="mt-2 h-44 w-full rounded-2xl" />
+            <div className="flex gap-8 pt-2">
+              <Skeleton className="h-4 w-10" />
+              <Skeleton className="h-4 w-10" />
+              <Skeleton className="h-4 w-10" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
 
-  useEffect(() => {
-    api
-      .get('/posts')
-      .then((r) => {
-        const d = r.data?.data ?? r.data
-        const list = Array.isArray(d) ? d : d?.posts || d?.items || []
-        const mapped = (list as Record<string, unknown>[]).map((p) => ({
-          id: String(p._id || p.id || ''),
-          caption: String(p.caption || p.text || 'Post'),
-          imageUrl: String(p.mediaUrl || p.imageUrl || ''),
-          likes: Number(p.likesCount || 0),
-          comments: Number(p.commentsCount || 0),
-          clinicName: String(p.clinicDisplayName || p.authorName || ''),
-        }))
-        setPosts(mapped.filter((p) => p.id).length ? mapped.filter((p) => p.id) : MOCK_POSTS)
-      })
-      .catch(() => {
-        setPosts(MOCK_POSTS)
-        setError(true)
-      })
-      .finally(() => setLoading(false))
-  }, [])
+function BrandAvatar() {
+  return (
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)] shadow-[0_0_0_1px_rgba(11,15,26,0.06)]">
+      <DocumentText1 size={20} color="#fff" variant="Bulk" />
+    </div>
+  )
+}
+
+function ActionBtn({
+  label,
+  count,
+  active,
+  activeColor,
+  hoverBg,
+  onClick,
+  children,
+}: {
+  label: string
+  count?: number
+  active?: boolean
+  activeColor?: string
+  hoverBg: string
+  onClick?: (e: MouseEvent) => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        'group flex min-h-11 min-w-0 items-center gap-1.5 rounded-full py-1 pr-2 text-[13px] font-medium tabular-nums transition active:scale-95 sy-ring',
+        active ? activeColor : 'text-[color:var(--ink-3)]'
+      )}
+    >
+      <span
+        className={cn(
+          'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+          hoverBg
+        )}
+      >
+        {children}
+      </span>
+      {typeof count === 'number' && count > 0 ? (
+        <span className={cn(active && activeColor)}>{formatCount(count)}</span>
+      ) : null}
+    </button>
+  )
+}
+
+function PostRow({
+  post,
+  onOpen,
+  onLike,
+  onShare,
+}: {
+  post: FeedPost
+  onOpen: () => void
+  onLike: () => void
+  onShare: () => void
+}) {
+  const images = (post.imageUrls?.length ? post.imageUrls : post.imageUrl ? [post.imageUrl] : []).filter(
+    Boolean
+  )
+  const tags = Array.isArray(post.tags) ? post.tags.filter(Boolean) : []
 
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-overline">Yangiliklar</p>
-        <h1 className="mt-1 text-h1 text-text-1">{t(lang, 'feed')}</h1>
-      </div>
+    <article className="border-b border-[color:var(--line)] transition-colors hover:bg-black/[0.02]">
+      <div className="flex gap-3 px-4 py-3.5">
+        <button type="button" className="shrink-0 self-start sy-ring" onClick={onOpen} aria-label="Profil">
+          <BrandAvatar />
+        </button>
 
-      {loading ? (
-        <PageSkeleton />
-      ) : error && posts.length === 0 ? (
-        <ErrorState onRetry={() => window.location.reload()} />
-      ) : posts.length === 0 ? (
-        <EmptyState title="Lenta bo‘sh" caption="Tez orada klinikalar yangiliklari chiqadi." />
-      ) : (
-        <div className="space-y-4">
-          {posts.map((p) => (
-            <Card key={p.id} pressable className="overflow-hidden p-0">
-              <button
-                type="button"
-                className="block w-full text-left sy-ring"
-                onClick={() => navigate(`/post/${p.id}`)}
+        <div className="min-w-0 flex-1">
+          <button type="button" className="w-full text-left sy-ring" onClick={onOpen}>
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <span className="text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--ink)]">
+                ShifoYoʻl
+              </span>
+              <span className="text-[13px] font-medium text-[color:var(--ink-3)]">@shifoyol</span>
+              <span className="text-[13px] text-[color:var(--ink-3)]">·</span>
+              <time
+                dateTime={post.createdAt}
+                className="text-[13px] font-medium text-[color:var(--ink-3)]"
               >
-                {p.imageUrl ? (
-                  <div className="aspect-[16/10] w-full bg-surface-muted">
+                {relativeTime(post.createdAt)}
+              </time>
+            </div>
+
+            {post.caption ? (
+              <p className="mt-1 whitespace-pre-wrap text-[15px] font-medium leading-[1.45] text-[color:var(--ink)]">
+                {post.caption}
+              </p>
+            ) : null}
+          </button>
+
+          {images.length > 0 ? (
+            <button
+              type="button"
+              onClick={onOpen}
+              className="mt-3 block w-full overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--canvas)] sy-ring"
+            >
+              {images.length === 1 ? (
+                <img
+                  src={images[0]}
+                  alt=""
+                  className="aspect-[16/10] w-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <div
+                  className={cn(
+                    'grid gap-0.5',
+                    images.length === 2 ? 'grid-cols-2' : 'grid-cols-2'
+                  )}
+                >
+                  {images.slice(0, 4).map((src, i) => (
                     <img
-                      src={p.imageUrl}
+                      key={`${src}-${i}`}
+                      src={src}
                       alt=""
-                      className="h-full w-full object-cover"
+                      className={cn(
+                        'w-full object-cover',
+                        images.length === 3 && i === 0 ? 'row-span-2 aspect-[3/4]' : 'aspect-square',
+                        images.length === 2 && 'aspect-[4/5]'
+                      )}
                       loading="lazy"
                     />
-                  </div>
-                ) : null}
-                <div className="p-4">
-                  {p.clinicName ? (
-                    <p className="text-[12px] font-bold uppercase tracking-wide text-brand-700">
-                      {p.clinicName}
-                    </p>
-                  ) : null}
-                  <p className="mt-2 text-[15px] font-semibold leading-relaxed text-text-1">
-                    {p.caption}
-                  </p>
-                  <div className="mt-3 flex items-center gap-4 text-[13px] font-semibold text-text-3">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Heart size={16} color="var(--err)" variant="Bulk" />
-                      {p.likes}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <MessageText1 size={16} color="var(--text-3)" variant="Linear" />
-                      {p.comments}
-                    </span>
-                  </div>
+                  ))}
                 </div>
-              </button>
-            </Card>
-          ))}
+              )}
+            </button>
+          ) : null}
+
+          {tags.length > 0 ? (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {tags.slice(0, 4).map((tag) => (
+                <span
+                  key={tag}
+                  className="text-[13px] font-semibold text-[color:var(--blue)]"
+                >
+                  #{tag.replace(/^#/, '')}
+                </span>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="-ml-2 mt-1 flex max-w-md items-center justify-between">
+            <ActionBtn
+              label="Izohlar"
+              count={post.commentsCount}
+              hoverBg="group-hover:bg-[color:var(--blue)]/10"
+              onClick={(e) => {
+                e.stopPropagation()
+                onOpen()
+              }}
+            >
+              <MessageText1
+                size={18}
+                color="currentColor"
+                variant="Linear"
+                className="group-hover:text-[color:var(--blue)]"
+              />
+            </ActionBtn>
+
+            <ActionBtn label="Qayta ulashish" hoverBg="group-hover:bg-emerald-500/10">
+              <Repeat
+                size={18}
+                color="currentColor"
+                variant="Linear"
+                className="group-hover:text-emerald-600"
+              />
+            </ActionBtn>
+
+            <ActionBtn
+              label={post.likedByMe ? 'Unlike' : 'Like'}
+              count={post.likesCount}
+              active={post.likedByMe}
+              activeColor="text-[#F91880]"
+              hoverBg="group-hover:bg-[#F91880]/10"
+              onClick={(e) => {
+                e.stopPropagation()
+                onLike()
+              }}
+            >
+              <Heart
+                size={18}
+                color={post.likedByMe ? '#F91880' : 'currentColor'}
+                variant={post.likedByMe ? 'Bulk' : 'Linear'}
+                className="group-hover:text-[#F91880]"
+              />
+            </ActionBtn>
+
+            <ActionBtn
+              label="Ulashish"
+              hoverBg="group-hover:bg-[color:var(--blue)]/10"
+              onClick={(e) => {
+                e.stopPropagation()
+                onShare()
+              }}
+            >
+              <ExportSquare
+                size={18}
+                color="currentColor"
+                variant="Linear"
+                className="group-hover:text-[color:var(--blue)]"
+              />
+            </ActionBtn>
+          </div>
         </div>
+      </div>
+    </article>
+  )
+}
+
+export function FeedPage() {
+  const navigate = useNavigate()
+  const [posts, setPosts] = useState<FeedPost[]>([])
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [error, setError] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const load = useCallback(async (opts?: { soft?: boolean }) => {
+    if (opts?.soft) setRefreshing(true)
+    else setLoading(true)
+    setError(false)
+    try {
+      const res = await listPosts(undefined, 20)
+      setPosts(res.items)
+      setNextCursor(res.nextCursor)
+    } catch {
+      setPosts([])
+      setNextCursor(null)
+      setError(true)
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const res = await listPosts(nextCursor, 20)
+      setPosts((prev) => {
+        const seen = new Set(prev.map((p) => p._id))
+        return [...prev, ...res.items.filter((p) => !seen.has(p._id))]
+      })
+      setNextCursor(res.nextCursor)
+    } catch {
+      /* keep current list */
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  const onLike = async (post: FeedPost) => {
+    const nextLiked = !post.likedByMe
+    setPosts((ps) =>
+      ps.map((p) =>
+        p._id === post._id
+          ? {
+              ...p,
+              likedByMe: nextLiked,
+              likesCount: nextLiked ? p.likesCount + 1 : Math.max(0, p.likesCount - 1),
+            }
+          : p
+      )
+    )
+    try {
+      await togglePostLike(post._id, nextLiked)
+    } catch {
+      setPosts((ps) =>
+        ps.map((p) =>
+          p._id === post._id
+            ? { ...p, likedByMe: post.likedByMe, likesCount: post.likesCount }
+            : p
+        )
+      )
+    }
+  }
+
+  const onShare = async (post: FeedPost) => {
+    const url = `${window.location.origin}/post/${post._id}`
+    const text = post.caption || 'ShifoYoʻl yangiligi'
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'ShifoYoʻl', text, url })
+        return
+      }
+    } catch {
+      /* fall through */
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`)
+    } catch {
+      /* noop */
+    }
+  }
+
+  return (
+    <div className="-mx-4">
+      {/* Sticky X-style header */}
+      <header className="sticky top-0 z-20 border-b border-[color:var(--line)] bg-[color:var(--canvas)]/90 px-4 backdrop-blur-xl">
+        <div className="flex h-14 items-center justify-between">
+          <div className="min-w-0">
+            <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[color:var(--ink)]">
+              Yangiliklar
+            </h1>
+          </div>
+          <button
+            type="button"
+            aria-label="Yangilash"
+            disabled={loading || refreshing}
+            onClick={() => void load({ soft: true })}
+            className="flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)] transition active:scale-94 active:bg-[color:var(--blue)] active:border-[color:var(--blue)] sy-ring disabled:opacity-50"
+          >
+            <Refresh2
+              size={18}
+              color="var(--ink)"
+              variant="Linear"
+              className={cn(refreshing && 'animate-spin')}
+            />
+          </button>
+        </div>
+        {/* For you tab strip — Twitter-like */}
+        <div className="flex">
+          <div className="relative flex-1 pb-3 text-center">
+            <span className="text-[15px] font-semibold text-[color:var(--ink)]">Siz uchun</span>
+            <span className="absolute bottom-0 left-1/2 h-1 w-14 -translate-x-1/2 rounded-full bg-[color:var(--blue)]" />
+          </div>
+          <div className="flex-1 pb-3 text-center">
+            <span className="text-[15px] font-medium text-[color:var(--ink-3)]">Klinika</span>
+          </div>
+        </div>
+      </header>
+
+      {loading ? (
+        <FeedSkeleton />
+      ) : error ? (
+        <div className="px-4 py-8">
+          <ErrorState onRetry={() => void load()} />
+        </div>
+      ) : posts.length === 0 ? (
+        <div className="px-4 py-8">
+          <EmptyState
+            title="Lenta boʻsh"
+            caption="Tez orada klinikalar yangiliklari shu yerda chiqadi."
+          />
+        </div>
+      ) : (
+        <>
+          <div>
+            {posts.map((p) => (
+              <PostRow
+                key={p._id}
+                post={p}
+                onOpen={() => navigate(`/post/${p._id}`)}
+                onLike={() => void onLike(p)}
+                onShare={() => void onShare(p)}
+              />
+            ))}
+          </div>
+
+          {nextCursor ? (
+            <div className="flex justify-center border-b border-[color:var(--line)] px-4 py-4">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void loadMore()}
+                className="h-11 rounded-full border-[1.5px] border-[color:var(--line)] bg-[color:var(--card)] px-5 text-[14px] font-semibold text-[color:var(--blue)] transition active:scale-95 sy-ring disabled:opacity-50"
+              >
+                {loadingMore ? 'Yuklanmoqda…' : 'Yana yuklash'}
+              </button>
+            </div>
+          ) : (
+            <p className="px-4 py-6 text-center text-[13px] font-medium text-[color:var(--ink-3)]">
+              Oxirigacha koʻrdingiz
+            </p>
+          )}
+        </>
       )}
     </div>
   )
