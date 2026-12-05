@@ -172,3 +172,60 @@ export async function updateMedicalHistory(
 export async function deleteMedicalHistory(id: string): Promise<void> {
   await api.delete(`/patients/me/history/${id}`)
 }
+
+export type MealTiming = 'before' | 'during' | 'after' | 'any'
+
+export type CustomReminder = {
+  id: string
+  pillName: string
+  time: string
+  notes: string | null
+  timesPerDay: number
+  /** ISO weekdays 1=Mon … 7=Sun */
+  daysOfWeek: number[]
+  mealTiming: MealTiming
+  isActive: boolean
+}
+
+export async function listCustomReminders(): Promise<CustomReminder[]> {
+  const { data } = await api.get<{ success: boolean; data: CustomReminder[] }>(
+    '/prescriptions/me/custom-reminders'
+  )
+  return (data.data ?? []).map((r) => ({
+    ...r,
+    daysOfWeek: r.daysOfWeek?.length ? r.daysOfWeek : [1, 2, 3, 4, 5, 6, 7],
+    mealTiming: r.mealTiming || 'any',
+  }))
+}
+
+export async function addCustomReminder(body: {
+  pillName: string
+  time: string
+  notes?: string | null
+  timesPerDay: number
+  daysOfWeek: number[]
+  mealTiming?: MealTiming
+}): Promise<CustomReminder> {
+  const { data } = await api.post<{ success: boolean; data: CustomReminder }>(
+    '/prescriptions/me/custom-reminders',
+    body
+  )
+  return data.data
+}
+
+export async function deleteCustomReminder(id: string): Promise<void> {
+  await api.delete(`/prescriptions/me/custom-reminders/${id}`)
+}
+
+export async function submitCustomReminderEvent(input: {
+  reminderId: string
+  action: 'taken' | 'skipped'
+  date: string
+  time: string
+}): Promise<void> {
+  await api.post(`/prescriptions/me/custom-reminders/${input.reminderId}/event`, {
+    action: input.action,
+    date: input.date,
+    time: input.time,
+  })
+}

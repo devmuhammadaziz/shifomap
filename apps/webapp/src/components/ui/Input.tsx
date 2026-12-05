@@ -20,9 +20,9 @@ export function Input({
 }: InputHTMLAttributes<HTMLInputElement> & FieldProps) {
   const inputId = id || rest.name
   return (
-    <label className={cn('flex flex-col gap-2', className)}>
+    <label className={cn('flex min-w-0 flex-col gap-2', className)}>
       {label ? <span className="text-[13px] font-semibold text-text-2">{label}</span> : null}
-      <div className="relative">
+      <div className="relative min-w-0">
         {leftIcon ? (
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-3">
             {leftIcon}
@@ -31,7 +31,7 @@ export function Input({
         <input
           id={inputId}
           className={cn(
-            'h-12 w-full rounded-[16px] border border-border bg-surface px-4 text-[16px] font-medium text-[#0b0f1a] caret-[#1d4ed8] placeholder:text-[#98a2b3] sy-ring',
+            'box-border h-12 w-full min-w-0 max-w-full rounded-[16px] border border-border bg-surface px-4 text-[16px] font-medium text-[#0b0f1a] caret-[#1d4ed8] placeholder:text-[#98a2b3] sy-ring',
             leftIcon ? 'pl-11' : undefined,
             error ? 'border-err' : undefined
           )}

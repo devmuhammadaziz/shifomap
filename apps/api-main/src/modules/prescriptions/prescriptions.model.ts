@@ -68,6 +68,9 @@ export const prescriptionEventBodySchema = z.object({
 })
 export type PrescriptionEventBody = z.infer<typeof prescriptionEventBodySchema>
 
+/** ISO weekday: 1=Mon … 7=Sun */
+export type MealTiming = "before" | "during" | "after" | "any"
+
 export interface CustomReminderDoc {
   _id: ObjectId
   userId: ObjectId
@@ -75,17 +78,32 @@ export interface CustomReminderDoc {
   time: string // HH:mm
   notes: string | null
   timesPerDay: number
+  /** ISO weekdays to remind on. Missing/empty = every day (legacy docs). */
+  daysOfWeek: number[]
+  mealTiming: MealTiming
   isActive: boolean
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
 }
 
+const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7] as const
+
 export const createCustomReminderSchema = z.object({
   pillName: z.string().min(1).max(128),
   time: z.string().regex(/^\d{2}:\d{2}$/),
   notes: z.string().max(500).nullable().optional(),
   timesPerDay: z.number().int().min(1).max(10),
+  daysOfWeek: z
+    .array(z.number().int().min(1).max(7))
+    .min(1)
+    .max(7)
+    .optional()
+    .transform((days) => {
+      const src = days?.length ? days : [...ALL_DAYS]
+      return [...new Set(src)].sort((a, b) => a - b)
+    }),
+  mealTiming: z.enum(["before", "during", "after", "any"]).optional().default("any"),
 })
 
 export type CreateCustomReminderBody = z.infer<typeof createCustomReminderSchema>

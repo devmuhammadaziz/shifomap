@@ -101,15 +101,31 @@ export async function listPrescriptionEventsForDate(prescriptionId: ObjectId, da
     .toArray()
 }
 
-export async function upsertCustomReminder(userId: ObjectId, input: { pillName: string; time: string; notes?: string | null; timesPerDay: number }): Promise<CustomReminderDoc> {
+export async function upsertCustomReminder(
+  userId: ObjectId,
+  input: {
+    pillName: string
+    time: string
+    notes?: string | null
+    timesPerDay: number
+    daysOfWeek?: number[]
+    mealTiming?: "before" | "during" | "after" | "any"
+  }
+): Promise<CustomReminderDoc> {
   const db = getDb()
   const now = new Date()
+  const days =
+    input.daysOfWeek && input.daysOfWeek.length > 0
+      ? [...new Set(input.daysOfWeek)].sort((a, b) => a - b)
+      : [1, 2, 3, 4, 5, 6, 7]
   const doc: Omit<CustomReminderDoc, "_id"> = {
     userId,
     pillName: input.pillName,
     time: input.time,
     notes: input.notes ?? null,
     timesPerDay: input.timesPerDay,
+    daysOfWeek: days,
+    mealTiming: input.mealTiming ?? "any",
     isActive: true,
     createdAt: now,
     updatedAt: now,

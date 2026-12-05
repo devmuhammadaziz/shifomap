@@ -22,6 +22,7 @@ import {
   updatePatientProfileFromBot,
   createWebappLoginCode,
 } from "./patient-api.js"
+import { recordPillAction, startPillReminderScheduler } from "./pill-reminders.js"
 
 const bot = new Telegraf(env.TELEGRAM_BOT_TOKEN)
 const GROUP_CHAT_ID = env.TELEGRAM_GROUP_CHAT_ID
@@ -770,6 +771,71 @@ function getCommandsForLang(l: Lang) {
   ]
 }
 
+bot.on("callback_query", async (ctx) => {
+  const data = ctx.callbackQuery && "data" in ctx.callbackQuery ? ctx.callbackQuery.data : ""
+  const chatId = ctx.chat?.id
+  if (!data || !chatId) {
+    await ctx.answerCbQuery().catch(() => null)
+    return
+  }
+
+  if (data.startsWith("pt:") || data.startsWith("ps:")) {
+    const parts = data.split(":")
+    // pt|ps : reminderId : YYYY-MM-DD : HH : MM
+    if (parts.length !== 5) {
+      await ctx.answerCbQuery().catch(() => null)
+      return
+    }
+    const action = parts[0] === "pt" ? "taken" : "skipped"
+    const reminderId = parts[1]!
+    const date = parts[2]!
+    const time = `${parts[3]}:${parts[4]}`
+    const l = (await restoreLang(chatId)) || "uz"
+    const result = await recordPillAction({ reminderId, date, time, action, chatId })
+
+    const okMsg =
+      action === "taken"
+        ? l === "ru"
+          ? "Приём отмечен ✅"
+          : "Qabul belgilandi ✅"
+        : l === "ru"
+          ? "Пропуск отмечен"
+          : "Oʻtkazib yuborildi"
+    const failMsg =
+      l === "ru" ? "Не удалось сохранить" : "Saqlab boʻlmadi"
+
+    if (result !== "ok") {
+      await ctx.answerCbQuery(failMsg).catch(() => null)
+      return
+    }
+
+    await ctx.answerCbQuery(okMsg).catch(() => null)
+    const doneLine =
+      action === "taken"
+        ? l === "ru"
+          ? "\n\n✅ <b>Принято</b> — спасибо!"
+          : "\n\n✅ <b>Ichdingiz</b> — rahmat!"
+        : l === "ru"
+          ? "\n\n⏭ <b>Пропущено</b>"
+          : "\n\n⏭ <b>Oʻtkazib yuborildi</b>"
+
+    if (ctx.callbackQuery.message && "text" in ctx.callbackQuery.message) {
+      const prev = ctx.callbackQuery.message.text || ""
+      try {
+        await ctx.editMessageText(`${prev}${doneLine}`, {
+          parse_mode: "HTML",
+          reply_markup: { inline_keyboard: [] },
+        })
+      } catch {
+        /* already edited */
+      }
+    }
+    return
+  }
+
+  await ctx.answerCbQuery().catch(() => null)
+})
+
 export async function runBot(): Promise<void> {
   await connectMongo()
   const db = getDb()
@@ -800,6 +866,7 @@ export async function runBot(): Promise<void> {
   }
   // Ensure no stale webhook fights polling
   await bot.telegram.deleteWebhook({ drop_pending_updates: true }).catch(() => null)
+  startPillReminderScheduler(bot)
   await bot.launch({ dropPendingUpdates: true })
   console.log("Telegram bot is running")
 }

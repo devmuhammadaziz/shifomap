@@ -29,7 +29,7 @@ export function Sheet({ open, onClose, title, children, className }: SheetProps)
             aria-modal
             aria-label={title}
             className={cn(
-              'relative z-10 w-full max-w-lg rounded-t-[28px] border border-border bg-surface p-5 shadow-[var(--shadow-float)] md:rounded-[24px]',
+              'relative z-10 w-full max-w-lg overflow-x-hidden rounded-t-[28px] border border-border bg-surface p-5 shadow-[var(--shadow-float)] md:rounded-[24px]',
               className
             )}
             initial={{ y: 40, opacity: 0 }}
@@ -38,8 +38,8 @@ export function Sheet({ open, onClose, title, children, className }: SheetProps)
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
           >
             <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-border md:hidden" />
-            {title ? <h3 className="text-h3 mb-4 text-text-1">{title}</h3> : null}
-            {children}
+            {title ? <h3 className="text-h3 mb-4 truncate text-text-1">{title}</h3> : null}
+            <div className="min-w-0 overflow-x-hidden">{children}</div>
           </motion.div>
         </div>
       ) : null}

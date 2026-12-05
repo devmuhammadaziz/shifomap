@@ -228,9 +228,14 @@ export async function getMyNextPill(auth: { role?: string; sub: string }): Promi
     }
   }
 
+  // ISO weekday Mon=1 … Sun=7 in local/server time (approx; bot uses Tashkent)
+  const isoWeekday = ((new Date().getDay() + 6) % 7) + 1
+
   // 2. Check Custom Reminders
   for (const c of customDocs) {
     if (!c.isActive) continue
+    const days = c.daysOfWeek?.length ? c.daysOfWeek : [1, 2, 3, 4, 5, 6, 7]
+    if (!days.includes(isoWeekday)) continue
     const doseTimes = [c.time]
 
     for (const t of doseTimes) {
@@ -349,33 +354,56 @@ export async function getAdminPillCheckStats(fromStr: string, toStr: string, q: 
   return rows
 }
 
-export async function publicCreateCustomReminder(auth: { role?: string; sub: string }, body: { pillName: string; time: string; notes?: string | null; timesPerDay: number }) {
-  if (auth.role !== "patient") throw unauthorized("Patient access only")
-  if (!ObjectId.isValid(auth.sub)) throw badRequest("Invalid patient id")
-  const userId = toObjectId(auth.sub)
-  const doc = await upsertCustomReminder(userId, body)
+function normalizeDaysOfWeek(days: number[] | undefined | null): number[] {
+  if (!days || days.length === 0) return [1, 2, 3, 4, 5, 6, 7]
+  return [...new Set(days.filter((d) => d >= 1 && d <= 7))].sort((a, b) => a - b)
+}
+
+function mapCustomReminderPublic(doc: {
+  _id: { toHexString(): string }
+  pillName: string
+  time: string
+  notes: string | null
+  timesPerDay: number
+  daysOfWeek?: number[] | null
+  mealTiming?: string | null
+  isActive: boolean
+}) {
   return {
     id: doc._id.toHexString(),
     pillName: doc.pillName,
     time: doc.time,
     notes: doc.notes,
     timesPerDay: doc.timesPerDay,
+    daysOfWeek: normalizeDaysOfWeek(doc.daysOfWeek),
+    mealTiming: (doc.mealTiming as "before" | "during" | "after" | "any") || "any",
     isActive: doc.isActive,
   }
+}
+
+export async function publicCreateCustomReminder(
+  auth: { role?: string; sub: string },
+  body: {
+    pillName: string
+    time: string
+    notes?: string | null
+    timesPerDay: number
+    daysOfWeek?: number[]
+    mealTiming?: "before" | "during" | "after" | "any"
+  }
+) {
+  if (auth.role !== "patient") throw unauthorized("Patient access only")
+  if (!ObjectId.isValid(auth.sub)) throw badRequest("Invalid patient id")
+  const userId = toObjectId(auth.sub)
+  const doc = await upsertCustomReminder(userId, body)
+  return mapCustomReminderPublic(doc)
 }
 
 export async function publicListCustomReminders(auth: { role?: string; sub: string }) {
   if (auth.role !== "patient") throw unauthorized("Patient access only")
   const userId = toObjectId(auth.sub)
   const list = await listCustomRemindersByUserId(userId)
-  return list.map(c => ({
-    id: c._id.toHexString(),
-    pillName: c.pillName,
-    time: c.time,
-    notes: c.notes,
-    timesPerDay: c.timesPerDay,
-    isActive: c.isActive
-  }))
+  return list.map(mapCustomReminderPublic)
 }
 
 export async function publicDeleteCustomReminder(auth: { role?: string; sub: string }, id: string) {
