@@ -8,7 +8,12 @@ import {
 import { HeroSymbol, type HeroVariant } from '@/components/onboarding'
 import { ErrorState, Skeleton, SkeletonCard } from '@/components/ui'
 import { useHomeData } from '@/hooks/use-home-data'
-import { formatDistance, formatDateUz, formatUzs } from '@/data/home-mock'
+import {
+  clinicMetaParts,
+  clinicShowsRating,
+  formatDateUz,
+  formatUzs,
+} from '@/data/home-mock'
 import { cn } from '@/lib/cn'
 
 const QUICK: {
@@ -17,11 +22,19 @@ const QUICK: {
   path: string
   variant: HeroVariant
   accent?: 'blue' | 'ink' | 'amber'
+  badgeKey?: 'pills'
 }[] = [
   { key: 'ai', title: 'AI Doktor', path: '/ai-chat', variant: 'sparkle', accent: 'blue' },
   { key: 'book', title: 'Bron qilish', path: '/doctor-search', variant: 'calendar', accent: 'amber' },
   { key: 'clinic', title: 'Klinikalar', path: '/clinics', variant: 'cross', accent: 'blue' },
-  { key: 'safe', title: 'Maxfiylik', path: '/settings', variant: 'shield', accent: 'ink' },
+  {
+    key: 'pills',
+    title: 'Dori eslatma',
+    path: '/pill-reminder',
+    variant: 'shield',
+    accent: 'amber',
+    badgeKey: 'pills',
+  },
 ]
 
 function HomeLoading() {
@@ -70,6 +83,9 @@ export function HomePage() {
   const [q, setQ] = useState('')
 
   const next = data?.nextBooking
+  const nextDateLabel = next ? formatDateUz(next.scheduledDate) : ''
+  const hasNext = Boolean(next && nextDateLabel && next.scheduledTime)
+  const todaysPillCount = data?.todaysPillCount ?? 0
 
   const submitSearch = () => {
     const value = q.trim()
@@ -110,17 +126,19 @@ export function HomePage() {
             <div className="relative z-[1] max-w-[70%]">
               <p className="text-overline mb-2">Siz uchun</p>
               <h2 className="text-h2 text-[color:var(--ink)]">
-                {next ? 'Keyingi tashrif tayyor' : 'Yaqin klinikalar va shifokorlar'}
+                {hasNext ? 'Keyingi tashrif tayyor' : 'Xizmatlarni toping'}
               </h2>
               <p className="mt-2 text-body">
-                {next
-                  ? `${formatDateUz(next.scheduledDate)} · ${next.scheduledTime}`
-                  : 'Bir necha daqiqada bron qiling'}
+                {hasNext
+                  ? `${nextDateLabel} · ${next!.scheduledTime}`
+                  : 'Kerakli xizmatni tanlang va bron qiling'}
               </p>
               <div className="mt-5">
                 <OutlineCircle
-                  aria-label={next ? 'Koʻrish' : 'Bron qilish'}
-                  onClick={() => navigate(next ? `/appointment/${next.id}` : '/doctor-search')}
+                  aria-label={hasNext ? 'Koʻrish' : 'Xizmatlarni topish'}
+                  onClick={() =>
+                    navigate(hasNext ? `/appointment/${next!.id}` : '/services')
+                  }
                 >
                   <ArrowRight2 size={18} color="currentColor" variant="Linear" />
                 </OutlineCircle>
@@ -139,19 +157,28 @@ export function HomePage() {
           <section>
             <h2 className="mb-3 text-h2 text-[color:var(--ink)]">Tezkor</h2>
             <div className="grid grid-cols-2 gap-3">
-              {QUICK.map((action) => (
-                <button
-                  key={action.key}
-                  type="button"
-                  onClick={() => navigate(action.path)}
-                  className="flex min-h-[120px] flex-col items-start rounded-[28px] bg-[color:var(--card)] p-4 text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring"
-                >
-                  <HeroSymbol variant={action.variant} size="mini" />
-                  <p className="mt-3 text-[15px] font-semibold text-[color:var(--ink)]">
-                    {action.title}
-                  </p>
-                </button>
-              ))}
+              {QUICK.map((action) => {
+                const badge =
+                  action.badgeKey === 'pills' && todaysPillCount > 0 ? todaysPillCount : 0
+                return (
+                  <button
+                    key={action.key}
+                    type="button"
+                    onClick={() => navigate(action.path)}
+                    className="relative flex min-h-[120px] flex-col items-start rounded-[28px] bg-[color:var(--card)] p-4 text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring"
+                  >
+                    {badge > 0 ? (
+                      <span className="absolute right-3 top-3 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[color:var(--amber)] px-1.5 text-[11px] font-bold text-white">
+                        {badge > 99 ? '99+' : badge}
+                      </span>
+                    ) : null}
+                    <HeroSymbol variant={action.variant} size="mini" />
+                    <p className="mt-3 text-[15px] font-semibold text-[color:var(--ink)]">
+                      {action.title}
+                    </p>
+                  </button>
+                )
+              })}
             </div>
           </section>
 
@@ -190,14 +217,15 @@ export function HomePage() {
                       {c.name}
                     </p>
                     <p className="mt-0.5 truncate text-caption">
-                      {formatDistance(c.distanceKm)} · {c.city}
-                      {c.isOpen ? ' · ochiq' : ''}
+                      {clinicMetaParts(c).join(' · ') || 'Klinika'}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--ink-2)]">
-                    <Star1 size={12} color="var(--amber)" variant="Bulk" />
-                    {c.rating.toFixed(1)}
-                  </span>
+                  {clinicShowsRating(c) && c.rating != null ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--ink-2)]">
+                      <Star1 size={12} color="var(--amber)" variant="Bulk" />
+                      {c.rating.toFixed(1)}
+                    </span>
+                  ) : null}
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)]">
                     <ArrowRight2 size={16} color="var(--ink)" variant="Linear" />
                   </span>
@@ -209,7 +237,7 @@ export function HomePage() {
             </div>
           </section>
 
-          {next ? (
+          {hasNext && next ? (
             <section className="rounded-[28px] bg-[color:var(--card)] p-4 shadow-[var(--shadow-card)]">
               <div className="mb-2 flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--blue)]" />
@@ -224,7 +252,7 @@ export function HomePage() {
               </p>
               <div className="mt-3 flex items-center justify-between border-t border-[color:var(--line)] pt-3">
                 <p className="text-caption">
-                  {formatDateUz(next.scheduledDate)} · {next.scheduledTime}
+                  {nextDateLabel} · {next.scheduledTime}
                 </p>
                 {next.priceUzs > 0 ? (
                   <p className="text-[15px] font-semibold tabular-nums text-[color:var(--ink)]">

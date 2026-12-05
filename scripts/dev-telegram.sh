@@ -5,7 +5,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG_DIR="$ROOT/.data/dev-logs"
-mkdir -p "$LOG_DIR" "$ROOT/.data/mongo27018"
+# Real local DB lives here (never use .data/mongo27018 — that was an empty trap)
+MONGO_DBPATH="${MONGO_DBPATH:-$HOME/mongo27018/data}"
+MONGO_LOGDIR="${MONGO_LOGDIR:-$HOME/mongo27018/log}"
+mkdir -p "$LOG_DIR" "$MONGO_LOGDIR"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing: $1"; exit 1; }; }
 need pnpm
@@ -14,16 +17,20 @@ need cloudflared
 
 port_up() { lsof -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 
-echo "==> Mongo :27018"
+echo "==> Mongo :27018 (dbpath=$MONGO_DBPATH)"
+if [[ ! -d "$MONGO_DBPATH" ]]; then
+  echo "Mongo data dir missing: $MONGO_DBPATH"
+  exit 1
+fi
 if ! port_up 27018; then
   if ! command -v mongod >/dev/null 2>&1; then
     echo "mongod not found. Start Mongo on 27018 yourself."
     exit 1
   fi
   mongod --port 27018 \
-    --dbpath "$ROOT/.data/mongo27018" \
+    --dbpath "$MONGO_DBPATH" \
     --bind_ip 127.0.0.1 \
-    --logpath "$ROOT/.data/mongo27018/mongod.log" \
+    --logpath "$MONGO_LOGDIR/mongod.log" \
     --fork >/dev/null
 fi
 

@@ -207,7 +207,8 @@ export const clinicsRoutes = new Elysia({ prefix: "/clinics" })
   .get("/public/clinics", async ({ query, set }) => {
     try {
       const limit = Math.min(parseInt((query.limit as string) || "100", 10) || 100, 200)
-      const data = await publicListClinics(limit)
+      const q = typeof query.q === "string" ? query.q : undefined
+      const data = await publicListClinics(limit, q)
       set.status = 200
       return { success: true, data }
     } catch (error: any) {

@@ -1,9 +1,36 @@
-import { Star1 } from 'iconsax-react'
-import { Badge, Button, Card } from '@/components/ui'
-import { formatDistance, type MockClinic } from '@/data/home-mock'
+import {
+  ArrowRight2,
+  Building,
+  Clock,
+  Location,
+  Star1,
+  Call,
+} from 'iconsax-react'
+import { HeroSymbol } from '@/components/onboarding'
+import { clinicMetaParts, clinicShowsRating, type MockClinic } from '@/data/home-mock'
 import { cn } from '@/lib/cn'
 
 type Variant = 'carousel' | 'list'
+
+function OpenDot({ open }: { open: boolean | null }) {
+  if (open === true) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--ink)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--ok)]" />
+        ochiq
+      </span>
+    )
+  }
+  if (open === false) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--ink-3)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--ink-3)]" />
+        yopiq
+      </span>
+    )
+  }
+  return null
+}
 
 export function ClinicCard({
   clinic,
@@ -18,32 +45,36 @@ export function ClinicCard({
   onBook?: () => void
   className?: string
 }) {
+  const showRating = clinicShowsRating(clinic)
+  const meta = clinicMetaParts(clinic).join(' · ')
+  const cover = clinic.coverUrl || clinic.logoUrl
+
   if (variant === 'carousel') {
     return (
       <button
         type="button"
         onClick={onOpen}
         className={cn(
-          'w-[240px] shrink-0 snap-start overflow-hidden rounded-[20px] border border-border bg-surface text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring',
+          'w-[248px] shrink-0 snap-start overflow-hidden rounded-[28px] bg-[color:var(--card)] text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring',
           className
         )}
       >
-        <div className="relative h-28 w-full bg-surface-muted">
-          <img src={clinic.coverUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-          <div className="absolute left-2 top-2 flex gap-1.5">
-            <Badge tone="warn">
-              <Star1 size={12} color="var(--warn)" variant="Bulk" />
-              {clinic.rating.toFixed(1)}
-            </Badge>
-            <Badge tone={clinic.isOpen ? 'ok' : 'muted'}>
-              {clinic.isOpen ? 'Hozir ochiq' : 'Yopiq'}
-            </Badge>
+        <div className="relative h-28 w-full bg-[color:var(--canvas)]">
+          {cover ? (
+            <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <HeroSymbol variant="cross" size="mini" className="!h-14 !w-14" />
+            </div>
+          )}
+          <div className="absolute left-2.5 top-2.5">
+            <OpenDot open={clinic.isOpen} />
           </div>
         </div>
-        <div className="p-3.5">
-          <p className="truncate text-[15px] font-bold text-text-1">{clinic.name}</p>
-          <p className="mt-1 truncate text-[13px] font-medium text-text-3">
-            {formatDistance(clinic.distanceKm)} · {clinic.city}
+        <div className="p-4">
+          <p className="truncate text-[15px] font-semibold text-[color:var(--ink)]">{clinic.name}</p>
+          <p className="mt-1 truncate text-[13px] font-medium text-[color:var(--ink-3)]">
+            {meta || 'Klinika'}
           </p>
         </div>
       </button>
@@ -51,48 +82,132 @@ export function ClinicCard({
   }
 
   return (
-    <Card pressable className={cn('overflow-hidden p-0', className)}>
+    <article
+      className={cn(
+        'overflow-hidden rounded-[28px] bg-[color:var(--card)] shadow-[var(--shadow-card)]',
+        className
+      )}
+    >
       <button type="button" onClick={onOpen} className="block w-full text-left sy-ring">
-        <div className="relative h-36 w-full bg-surface-muted">
-          <img src={clinic.coverUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent" />
-          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            <Badge tone="warn">
-              <Star1 size={12} color="var(--warn)" variant="Bulk" />
-              {clinic.rating.toFixed(1)}
-              {clinic.reviews ? (
-                <span className="opacity-70">({clinic.reviews})</span>
-              ) : null}
-            </Badge>
-            <Badge tone={clinic.isOpen ? 'ok' : 'muted'}>
-              {clinic.isOpen ? 'Hozir ochiq' : 'Yopiq'}
-            </Badge>
+        <div className="relative h-40 w-full bg-[color:var(--canvas)]">
+          {cover ? (
+            <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <HeroSymbol variant="cross" size="mini" className="!h-20 !w-20" />
+            </div>
+          )}
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[color:var(--ink)]/45 to-transparent" />
+          <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2">
+            <OpenDot open={clinic.isOpen} />
+            {showRating && clinic.rating != null ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line)] bg-[color:var(--card)]/95 px-2.5 py-1 text-[11px] font-semibold text-[color:var(--ink)] backdrop-blur-sm">
+                <Star1 size={12} color="var(--amber)" variant="Bulk" />
+                {clinic.rating.toFixed(1)}
+                {clinic.reviews > 0 ? (
+                  <span className="text-[color:var(--ink-3)]">({clinic.reviews})</span>
+                ) : null}
+              </span>
+            ) : null}
           </div>
-        </div>
-        <div className="p-4">
-          <p className="text-[16px] font-bold text-text-1">{clinic.name}</p>
-          <p className="mt-1 text-[13px] font-medium text-text-3">
-            {formatDistance(clinic.distanceKm)} · {clinic.city}
-            {clinic.category ? ` · ${clinic.category}` : ''}
-          </p>
-          {clinic.tags.length ? (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {clinic.tags.slice(0, 4).map((tag) => (
-                <Badge key={tag} tone="muted">
-                  {tag}
-                </Badge>
-              ))}
+          {clinic.logoUrl && clinic.logoUrl !== cover ? (
+            <div className="absolute bottom-3 left-3 h-12 w-12 overflow-hidden rounded-full border-[1.5px] border-white bg-[color:var(--card)] shadow-[var(--shadow-card)]">
+              <img src={clinic.logoUrl} alt="" className="h-full w-full object-cover" />
             </div>
           ) : null}
         </div>
-      </button>
-      {onBook ? (
-        <div className="border-t border-border px-4 py-3">
-          <Button variant="soft" className="w-full" onClick={onBook}>
-            Bron qilish
-          </Button>
+
+        <div className="space-y-3 p-4">
+          <div>
+            <h3 className="text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--ink)]">
+              {clinic.name}
+            </h3>
+            {clinic.descriptionShort ? (
+              <p className="mt-1 line-clamp-2 text-[13px] font-medium leading-snug text-[color:var(--ink-2)]">
+                {clinic.descriptionShort}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {clinic.city ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line)] px-2.5 py-1 text-[12px] font-semibold text-[color:var(--ink-2)]">
+                <Location size={14} color="var(--ink-2)" variant="Linear" />
+                {clinic.city}
+              </span>
+            ) : null}
+            {clinic.branchesCount > 0 ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line)] px-2.5 py-1 text-[12px] font-semibold text-[color:var(--ink-2)]">
+                <Building size={14} color="var(--ink-2)" variant="Linear" />
+                {clinic.branchesCount} filial
+              </span>
+            ) : null}
+            {clinic.todayHours ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line)] px-2.5 py-1 text-[12px] font-semibold text-[color:var(--ink-2)]">
+                <Clock size={14} color="var(--ink-2)" variant="Linear" />
+                {clinic.todayHours}
+              </span>
+            ) : null}
+          </div>
+
+          {(clinic.street || clinic.servicesCount > 0) && (
+            <div className="space-y-1.5 border-t border-[color:var(--line)] pt-3">
+              {clinic.street ? (
+                <p className="flex items-start gap-2 text-[13px] font-medium text-[color:var(--ink-2)]">
+                  <span className="mt-0.5 shrink-0">
+                    <Location size={16} color="var(--ink-3)" variant="Linear" />
+                  </span>
+                  <span className="line-clamp-2">{clinic.street}</span>
+                </p>
+              ) : null}
+              {clinic.servicesCount > 0 ? (
+                <p className="text-[13px] font-medium text-[color:var(--ink-3)]">
+                  {clinic.servicesCount} ta xizmat mavjud
+                </p>
+              ) : null}
+            </div>
+          )}
         </div>
-      ) : null}
-    </Card>
+      </button>
+
+      <div className="flex items-center gap-2 border-t border-[color:var(--line)] px-4 py-3">
+        {clinic.phone ? (
+          <a
+            href={`tel:${clinic.phone.replace(/\s/g, '')}`}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)] transition active:scale-94 active:bg-[color:var(--blue)] sy-ring"
+            aria-label="Qoʻngʻiroq"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Call size={18} color="var(--ink)" variant="Linear" />
+          </a>
+        ) : null}
+        {onBook && clinic.bookingEnabled !== false ? (
+          <button
+            type="button"
+            onClick={onBook}
+            className="flex h-11 flex-1 items-center justify-center rounded-full bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-[0_6px_0_var(--blue-deep)] transition active:translate-y-[2px] active:shadow-none sy-ring"
+          >
+            Bron qilish
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[color:var(--ink)] text-[14px] font-semibold text-[color:var(--ink)] transition active:scale-[0.98] sy-ring"
+          >
+            Batafsil
+            <ArrowRight2 size={16} color="var(--ink)" variant="Linear" />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label="Ochish"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)] transition active:scale-94 active:bg-[color:var(--blue)] sy-ring"
+        >
+          <ArrowRight2 size={18} color="var(--ink)" variant="Linear" />
+        </button>
+      </div>
+    </article>
   )
 }

@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { getNextUpcoming, getPublicClinics, searchServices } from '@/lib/api'
 import {
-  MOCK_CLINICS,
-  MOCK_NEXT_BOOKING,
-  MOCK_NEXT_PILL,
-  MOCK_RECENT,
+  getNextUpcoming,
+  getPublicClinics,
+  listCustomReminders,
+  searchServices,
+} from '@/lib/api'
+import {
   MOCK_SERVICES,
   type MockBooking,
   type MockClinic,
@@ -18,31 +19,189 @@ export type HomeData = {
   services: MockService[]
   nextBooking: MockBooking | null
   nextPill: MockPill | null
+  /** Active pill doses scheduled for today (Asia/Tashkent weekday). */
+  todaysPillCount: number
   recent: MockRecent[]
   fromMock: boolean
 }
 
-function mapClinic(raw: Record<string, unknown>, index: number): MockClinic {
-  const fallback = MOCK_CLINICS[index % MOCK_CLINICS.length]
-  const tags = Array.isArray(raw.tags)
-    ? (raw.tags as string[]).map(String)
-    : Array.isArray(raw.category)
-      ? (raw.category as string[]).map(String).slice(0, 3)
-      : fallback.tags
+function isoWeekdayTashkent(d = new Date()) {
+  const wd = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tashkent',
+    weekday: 'short',
+  }).format(d)
+  const map: Record<string, number> = {
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+    Sun: 7,
+  }
+  return map[wd] ?? ((d.getDay() + 6) % 7) + 1
+}
+
+async function countTodaysPills(): Promise<number> {
+  try {
+    const list = await listCustomReminders()
+    const today = isoWeekdayTashkent()
+    return list.filter((r) => {
+      if (r.isActive === false) return false
+      const days = r.daysOfWeek?.length ? r.daysOfWeek : [1, 2, 3, 4, 5, 6, 7]
+      return days.includes(today)
+    }).length
+  } catch {
+    return 0
+  }
+}
+
+function categoryList(raw: Record<string, unknown>): string[] {
+  const cats = raw.categories ?? raw.category
+  if (!Array.isArray(cats)) return []
+  return cats
+    .map((c) => {
+      if (typeof c === 'string') return c
+      if (c && typeof c === 'object' && 'name' in c) return String((c as { name?: string }).name || '')
+      return ''
+    })
+    .filter(Boolean)
+}
+
+type BranchHours = { day: number; from: string; to: string }
+type BranchLike = {
+  address?: { city?: string; street?: string }
+  workingHours?: BranchHours[]
+}
+
+function tashkentNowParts() {
+  const nowParts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Tashkent',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date())
+  const get = (t: string) => nowParts.find((p) => p.type === t)?.value || ''
+  // ISO weekday: Mon=1 … Sun=7 (matches branch.workingHours.day)
+  const wdMap: Record<string, number> = {
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+    Sun: 7,
+  }
+  const day = wdMap[get('weekday')]
+  let hour = get('hour')
+  if (hour === '24') hour = '00'
+  return { day, nowHm: `${hour}:${get('minute')}` }
+}
+
+function cityFromBranches(raw: Record<string, unknown>): string {
+  const branches = raw.branches
+  if (!Array.isArray(branches) || !branches.length) return ''
+  const first = branches[0] as BranchLike
+  return String(first?.address?.city || '')
+}
+
+function streetFromBranches(raw: Record<string, unknown>): string {
+  const branches = raw.branches
+  if (!Array.isArray(branches) || !branches.length) return ''
+  const first = branches[0] as BranchLike
+  return String(first?.address?.street || '')
+}
+
+function todayHoursFromBranches(raw: Record<string, unknown>): string | null {
+  const branches = raw.branches
+  if (!Array.isArray(branches) || !branches.length) return null
+  const { day } = tashkentNowParts()
+  if (day === undefined) return null
+  for (const b of branches as BranchLike[]) {
+    const hours = b.workingHours
+    if (!Array.isArray(hours) || !hours.length) continue
+    const today = hours.find((h) => Number(h.day) === day)
+    if (today?.from && today?.to) return `${today.from}–${today.to}`
+  }
+  return null
+}
+
+/** True if any active branch is open right now (Asia/Tashkent). */
+function isClinicOpenNow(raw: Record<string, unknown>): boolean | null {
+  if (typeof raw.isOpen === 'boolean') return raw.isOpen
+  const branches = raw.branches
+  if (!Array.isArray(branches) || !branches.length) return null
+
+  const { day, nowHm } = tashkentNowParts()
+  if (day === undefined) return null
+
+  let sawHours = false
+  for (const b of branches as BranchLike[]) {
+    const hours = b.workingHours
+    if (!Array.isArray(hours) || !hours.length) continue
+    sawHours = true
+    const today = hours.find((h) => Number(h.day) === day)
+    if (!today?.from || !today?.to) continue
+    const to = today.to === '24:00' ? '23:59' : today.to
+    if (today.from <= nowHm && nowHm <= to) return true
+  }
+  return sawHours ? false : null
+}
+
+function mapClinic(raw: Record<string, unknown>): MockClinic {
+  const cats = categoryList(raw)
+
+  const reviewsEnabled = raw.reviewsEnabled !== false
+  const ratingRaw = raw.rating
+  let avg = 0
+  let count = 0
+  if (ratingRaw && typeof ratingRaw === 'object') {
+    avg = Number((ratingRaw as { avg?: number }).avg || 0)
+    count = Number((ratingRaw as { count?: number }).count || 0)
+  } else if (typeof ratingRaw === 'number') {
+    avg = ratingRaw
+    count = Number(raw.reviewsCount || 0)
+  } else if (typeof raw.ratingAvg === 'number') {
+    avg = Number(raw.ratingAvg)
+    count = Number(raw.reviewsCount || 0)
+  }
+
+  const showRating = reviewsEnabled && count > 0 && avg > 0
+  const distance =
+    typeof raw.distanceKm === 'number' && Number.isFinite(raw.distanceKm)
+      ? Number(raw.distanceKm)
+      : null
+
+  const city =
+    cityFromBranches(raw) ||
+    String((raw.location as { city?: string } | undefined)?.city || '')
+
+  const branchLen = Array.isArray(raw.branches) ? raw.branches.length : 0
+  const desc =
+    String(raw.descriptionShort || '') ||
+    String((raw.description as { short?: string } | undefined)?.short || '')
+
   return {
     id: String(raw._id || raw.id || ''),
     name: String(raw.clinicDisplayName || raw.name || 'Klinika'),
-    city: String((raw.location as { city?: string } | undefined)?.city || 'Toshkent'),
-    category: Array.isArray(raw.category) ? String(raw.category[0] || '') : String(raw.category || fallback.category),
-    rating: Number(raw.ratingAvg || raw.rating || fallback.rating),
-    reviews: Number(raw.reviewsCount || fallback.reviews),
-    logoUrl: String(raw.logoUrl || raw.avatarUrl || fallback.logoUrl),
-    coverUrl: String(raw.coverUrl || raw.bannerUrl || raw.logoUrl || fallback.coverUrl),
-    branchesCount: Number(raw.branchesCount || 1),
-    distanceKm: Number(raw.distanceKm ?? fallback.distanceKm),
-    isOpen: typeof raw.isOpen === 'boolean' ? raw.isOpen : fallback.isOpen,
-    tags: tags.length ? tags : fallback.tags,
-    phone: String((raw.contacts as { phone?: string } | undefined)?.phone || fallback.phone || ''),
+    city,
+    street: streetFromBranches(raw),
+    category: cats[0] || '',
+    rating: showRating ? avg : null,
+    reviews: showRating ? count : 0,
+    reviewsEnabled,
+    logoUrl: String(raw.logoUrl || raw.avatarUrl || ''),
+    coverUrl: String(raw.coverUrl || raw.bannerUrl || raw.logoUrl || ''),
+    branchesCount: Number(raw.branchesCount || branchLen || 0),
+    servicesCount: Number(raw.servicesCount || 0),
+    distanceKm: distance,
+    isOpen: isClinicOpenNow(raw),
+    todayHours: todayHoursFromBranches(raw),
+    descriptionShort: desc,
+    bookingEnabled: raw.bookingEnabled !== false,
+    tags: [],
+    phone: String((raw.contacts as { phone?: string } | undefined)?.phone || ''),
   }
 }
 
@@ -78,11 +237,18 @@ async function fetchHomeData(): Promise<HomeData> {
         []
 
     const clinics = (clinicList as Record<string, unknown>[])
-      .map((c, i) => mapClinic(c, i))
+      .map((c) => mapClinic(c))
       .filter((c) => c.id)
     const services = (serviceList as Record<string, unknown>[]).map(mapService).filter((s) => s.id)
 
-    const nextBooking: MockBooking | null = next
+    const scheduledDate = String((next as { scheduledDate?: string } | null)?.scheduledDate || '')
+    const scheduledTime = String((next as { scheduledTime?: string } | null)?.scheduledTime || '')
+    const hasValidNext =
+      Boolean(next) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(scheduledDate) &&
+      /^\d{2}:\d{2}/.test(scheduledTime)
+
+    const nextBooking: MockBooking | null = hasValidNext
       ? {
           id: String((next as { _id?: string })._id || 'next'),
           serviceTitle: String(
@@ -92,39 +258,32 @@ async function fetchHomeData(): Promise<HomeData> {
           ),
           doctorName: String((next as { doctorName?: string }).doctorName || 'Shifokor'),
           clinicName: String((next as { clinicDisplayName?: string }).clinicDisplayName || ''),
-          scheduledDate: String((next as { scheduledDate?: string }).scheduledDate || ''),
-          scheduledTime: String((next as { scheduledTime?: string }).scheduledTime || ''),
+          scheduledDate,
+          scheduledTime: scheduledTime.slice(0, 5),
           status: 'Tasdiqlangan',
           priceUzs: Number((next as { price?: number }).price || 0),
         }
       : null
 
-    if (clinics.length === 0 && services.length === 0) {
-      return {
-        clinics: MOCK_CLINICS,
-        services: MOCK_SERVICES,
-        nextBooking: nextBooking || MOCK_NEXT_BOOKING,
-        nextPill: MOCK_NEXT_PILL,
-        recent: MOCK_RECENT,
-        fromMock: true,
-      }
-    }
+    const todaysPillCount = await countTodaysPills()
 
     return {
-      clinics: clinics.length ? clinics : MOCK_CLINICS,
-      services: services.length ? services : MOCK_SERVICES,
+      clinics,
+      services,
       nextBooking,
-      nextPill: MOCK_NEXT_PILL,
-      recent: MOCK_RECENT,
-      fromMock: clinics.length === 0 || services.length === 0,
+      nextPill: null,
+      todaysPillCount,
+      recent: [],
+      fromMock: false,
     }
   } catch {
     return {
-      clinics: MOCK_CLINICS,
-      services: MOCK_SERVICES,
-      nextBooking: MOCK_NEXT_BOOKING,
-      nextPill: MOCK_NEXT_PILL,
-      recent: MOCK_RECENT,
+      clinics: [],
+      services: [],
+      nextBooking: null,
+      nextPill: null,
+      todaysPillCount: 0,
+      recent: [],
       fromMock: true,
     }
   }

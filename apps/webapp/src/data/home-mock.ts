@@ -4,14 +4,24 @@ export type MockClinic = {
   id: string
   name: string
   city: string
+  /** First branch street, if any */
+  street: string
   category: string
-  rating: number
+  /** null when reviews are off or there are no reviews yet */
+  rating: number | null
   reviews: number
+  reviewsEnabled: boolean
   logoUrl: string
   coverUrl: string
   branchesCount: number
-  distanceKm: number
-  isOpen: boolean
+  servicesCount: number
+  /** null when we don't have a real computed distance */
+  distanceKm: number | null
+  isOpen: boolean | null
+  /** Today's hours from a branch, e.g. "09:00–18:00" */
+  todayHours: string | null
+  descriptionShort: string
+  bookingEnabled: boolean
   tags: string[]
   phone?: string
 }
@@ -61,14 +71,20 @@ export const MOCK_CLINICS: MockClinic[] = [
     id: 'c1',
     name: 'Medion Klinikasi',
     city: 'Toshkent',
+    street: 'Sebzor koʻchasi 12',
     category: 'Ko‘p tarmoqli',
     rating: 4.8,
     reviews: 312,
+    reviewsEnabled: true,
     logoUrl: COVER_A,
     coverUrl: COVER_A,
     branchesCount: 4,
-    distanceKm: 1.2,
+    servicesCount: 48,
+    distanceKm: null,
     isOpen: true,
+    todayHours: '09:00–18:00',
+    descriptionShort: 'Koʻp tarmoqli tibbiy markaz',
+    bookingEnabled: true,
     tags: ['Terapiya', 'Lab', 'MRT'],
     phone: '+998 71 200 00 11',
   },
@@ -76,14 +92,20 @@ export const MOCK_CLINICS: MockClinic[] = [
     id: 'c2',
     name: 'Akfa Medline',
     city: 'Toshkent',
+    street: 'Olmazor tumani',
     category: 'Diagnostika',
     rating: 4.7,
     reviews: 198,
+    reviewsEnabled: true,
     logoUrl: COVER_B,
     coverUrl: COVER_B,
     branchesCount: 3,
-    distanceKm: 2.4,
+    servicesCount: 62,
+    distanceKm: null,
     isOpen: true,
+    todayHours: '08:00–20:00',
+    descriptionShort: 'Zamonaviy diagnostika',
+    bookingEnabled: true,
     tags: ['Kardiologiya', 'UZI', 'Qon tahlili'],
     phone: '+998 71 203 00 00',
   },
@@ -91,14 +113,20 @@ export const MOCK_CLINICS: MockClinic[] = [
     id: 'c3',
     name: 'Samarkand Premium',
     city: 'Samarqand',
+    street: 'Registon yoʻli 5',
     category: 'Stomatologiya',
-    rating: 4.9,
-    reviews: 86,
+    rating: null,
+    reviews: 0,
+    reviewsEnabled: false,
     logoUrl: COVER_C,
     coverUrl: COVER_C,
     branchesCount: 2,
-    distanceKm: 3.1,
+    servicesCount: 18,
+    distanceKm: null,
     isOpen: false,
+    todayHours: '10:00–17:00',
+    descriptionShort: 'Stomatologiya klinikasi',
+    bookingEnabled: true,
     tags: ['Stomatologiya', 'Implant'],
     phone: '+998 66 233 45 67',
   },
@@ -106,14 +134,20 @@ export const MOCK_CLINICS: MockClinic[] = [
     id: 'c4',
     name: "Shifo Yo'li Markazi",
     city: 'Toshkent',
+    street: 'Yunusobod 4',
     category: 'Terapiya',
     rating: 4.6,
     reviews: 154,
+    reviewsEnabled: true,
     logoUrl: COVER_D,
     coverUrl: COVER_D,
     branchesCount: 5,
-    distanceKm: 0.8,
+    servicesCount: 35,
+    distanceKm: null,
     isOpen: true,
+    todayHours: '09:00–19:00',
+    descriptionShort: 'Oilaviy tibbiyot',
+    bookingEnabled: true,
     tags: ['Pediatriya', 'Terapiya', 'Uyga chaqirish'],
     phone: '+998 90 123 45 67',
   },
@@ -121,18 +155,25 @@ export const MOCK_CLINICS: MockClinic[] = [
     id: 'c5',
     name: 'Neo Dent',
     city: 'Toshkent',
+    street: 'Chilonzor 9',
     category: 'Stomatologiya',
     rating: 4.5,
     reviews: 67,
+    reviewsEnabled: true,
     logoUrl: COVER_C,
     coverUrl: COVER_C,
     branchesCount: 1,
-    distanceKm: 4.6,
+    servicesCount: 22,
+    distanceKm: null,
     isOpen: true,
+    todayHours: '09:00–18:00',
+    descriptionShort: 'Zamonaviy stomatologiya',
+    bookingEnabled: true,
     tags: ['Ortodontiya', 'Estetika'],
     phone: '+998 71 150 50 50',
   },
 ]
+
 
 export const MOCK_SERVICES: MockService[] = [
   {
@@ -232,11 +273,31 @@ export function formatUzs(amount: number): string {
 }
 
 export function formatDateUz(iso: string): string {
-  const [y, m, d] = iso.split('-')
+  if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return ''
+  const [y, m, d] = iso.slice(0, 10).split('-')
+  if (!y || !m || !d) return ''
   return `${d}.${m}.${y}`
 }
 
 export function formatDistance(km: number): string {
   if (km < 1) return `${Math.round(km * 1000)} m`
   return `${km.toFixed(1)} km`
+}
+
+/** Caption bits for clinic rows — city, branches, open. No fake distance/category. */
+export function clinicMetaParts(c: MockClinic): string[] {
+  const parts: string[] = []
+  if (c.city) parts.push(c.city)
+  if (c.branchesCount > 0) parts.push(`${c.branchesCount} filial`)
+  if (c.isOpen === true) parts.push('ochiq')
+  return parts
+}
+
+export function clinicShowsRating(c: MockClinic): boolean {
+  return (
+    c.reviewsEnabled !== false &&
+    typeof c.rating === 'number' &&
+    c.rating > 0 &&
+    c.reviews > 0
+  )
 }

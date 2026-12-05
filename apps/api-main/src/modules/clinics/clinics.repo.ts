@@ -386,7 +386,13 @@ export interface ClinicDocPublicListProjection {
   description: { short: string | null; full: string | null }
   rating: { avg: number; count: number }
   settings?: ClinicDoc["settings"]
-  branches?: Array<{ _id: import('mongodb').ObjectId; name: string; address: { city: string; street: string; geo: { lat: number; lng: number } }; isActive: boolean }>
+  branches?: Array<{
+    _id: import('mongodb').ObjectId
+    name: string
+    address: { city: string; street: string; geo: { lat: number; lng: number } }
+    workingHours?: Array<{ day: number; from: string; to: string }>
+    isActive: boolean
+  }>
 }
 
 /**
@@ -440,6 +446,10 @@ export async function searchClinicsPublic(q: string, limit: number = 10): Promis
         $or: [
           { clinicDisplayName: { $regex: searchPattern, $options: "i" } },
           { clinicUniqueName: { $regex: searchPattern, $options: "i" } },
+          { "description.short": { $regex: searchPattern, $options: "i" } },
+          { "branches.address.city": { $regex: searchPattern, $options: "i" } },
+          { "branches.address.street": { $regex: searchPattern, $options: "i" } },
+          { "branches.name": { $regex: searchPattern, $options: "i" } },
         ],
       },
       {

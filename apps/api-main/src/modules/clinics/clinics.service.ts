@@ -1166,7 +1166,12 @@ export interface PublicClinicListItem {
   rating: { avg: number; count: number }
   reviewsEnabled: boolean
   bookingEnabled: boolean
-  branches: Array<{ id: string; name: string; address: { city: string; street: string; geo: { lat: number; lng: number } } }>
+  branches: Array<{
+    id: string
+    name: string
+    address: { city: string; street: string; geo: { lat: number; lng: number } }
+    workingHours: Array<{ day: number; from: string; to: string }>
+  }>
 }
 
 /** Public rating: hidden (zeroed) when the clinic turned reviews off, so it never leaks to any client. */
@@ -1221,16 +1226,22 @@ function toPublicClinicListItem(
         id: b._id.toHexString(),
         name: b.name,
         address: b.address,
+        workingHours: b.workingHours ?? [],
       })),
   }
 }
 
 /**
- * List active clinics for patient app (public, no auth)
+ * List active clinics for patient app (public, no auth).
+ * Optional `q` filters by name, city, street, branch name.
  */
-export async function publicListClinics(limit: number = 100): Promise<PublicClinicListItem[]> {
+export async function publicListClinics(
+  limit: number = 100,
+  q?: string
+): Promise<PublicClinicListItem[]> {
+  const query = q?.trim()
   const [docs, catMap] = await Promise.all([
-    findActiveClinicsForPublic(limit),
+    query ? searchClinicsPublic(query, limit) : findActiveClinicsForPublic(limit),
     globalCategoryNameMap(),
   ])
   return docs.map((d) => toPublicClinicListItem(d, catMap))
