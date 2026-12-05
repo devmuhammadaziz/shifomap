@@ -1652,7 +1652,13 @@ export async function getServiceFilterOptionsPublic(): Promise<{
  * Get single service by id (across all clinics) for public detail page. Returns service + clinic info.
  */
 export async function getServiceByIdPublic(serviceId: string): Promise<{
-  service: PublicServiceItem & { branchIds: string[]; doctorIds: string[]; branchNames: string[]; doctorNames: string[] }
+  service: PublicServiceItem & {
+    branchIds: string[]
+    doctorIds: string[]
+    branchNames: string[]
+    doctorNames: string[]
+    doctors: Array<{ id: string; name: string; avatarUrl?: string | null; specialty?: string }>
+  }
   clinic: { _id: string; clinicDisplayName: string; clinicUniqueName: string; reviewsEnabled: boolean; bookingEnabled: boolean }
 } | null> {
   const db = getDb()
@@ -1707,11 +1713,29 @@ export async function getServiceByIdPublic(serviceId: string): Promise<{
               in: "$$b.name",
             },
           },
-          doctorNames: {
+          // Keep id+name together so clients never zip parallel arrays by index
+          // (doctorIds order ≠ filtered clinic.doctors order).
+          doctorsForService: {
             $map: {
-              input: { $filter: { input: { $ifNull: ["$doctors", []] }, as: "d", cond: { $in: ["$$d._id", "$services.doctorIds"] } } },
+              input: {
+                $filter: {
+                  input: { $ifNull: ["$doctors", []] },
+                  as: "d",
+                  cond: {
+                    $and: [
+                      { $ne: ["$$d.isActive", false] },
+                      { $in: ["$$d._id", { $ifNull: ["$services.doctorIds", []] }] },
+                    ],
+                  },
+                },
+              },
               as: "d",
-              in: "$$d.fullName",
+              in: {
+                id: { $toString: "$$d._id" },
+                name: "$$d.fullName",
+                avatarUrl: "$$d.avatarUrl",
+                specialty: "$$d.specialty",
+              },
             },
           },
         },
@@ -1725,7 +1749,7 @@ export async function getServiceByIdPublic(serviceId: string): Promise<{
           service: "$services",
           categoryName: "$categoryObj.name",
           branchNames: 1,
-          doctorNames: 1,
+          doctorsForService: 1,
           reviewsEnabled: { $ne: ["$settings.reviewsEnabled", false] },
           bookingEnabled: { $ne: ["$settings.bookingEnabled", false] },
         },
@@ -1737,6 +1761,12 @@ export async function getServiceByIdPublic(serviceId: string): Promise<{
   if (!d) return null
 
   const svc = d.service
+  const doctorsForService: Array<{
+    id: string
+    name: string
+    avatarUrl?: string | null
+    specialty?: string
+  }> = Array.isArray(d.doctorsForService) ? d.doctorsForService : []
   return {
     service: {
       _id: svc._id.toHexString(),
@@ -1751,9 +1781,10 @@ export async function getServiceByIdPublic(serviceId: string): Promise<{
       price: svc.price,
       isActive: svc.isActive,
       branchIds: (svc.branchIds ?? []).map((id: ObjectId) => id.toHexString()),
-      doctorIds: (svc.doctorIds ?? []).map((id: ObjectId) => id.toHexString()),
+      doctorIds: doctorsForService.map((doc) => doc.id),
       branchNames: d.branchNames ?? [],
-      doctorNames: d.doctorNames ?? [],
+      doctorNames: doctorsForService.map((doc) => doc.name),
+      doctors: doctorsForService,
       reviewsEnabled: d.reviewsEnabled !== false,
       bookingEnabled: d.bookingEnabled !== false,
     },

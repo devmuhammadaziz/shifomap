@@ -8,6 +8,7 @@ import {
 } from 'iconsax-react'
 import { HeroSymbol } from '@/components/onboarding'
 import { clinicMetaParts, clinicShowsRating, type MockClinic } from '@/data/home-mock'
+import { openPhoneDialer } from '@/lib/phone'
 import { cn } from '@/lib/cn'
 
 type Variant = 'carousel' | 'list'
@@ -172,14 +173,17 @@ export function ClinicCard({
 
       <div className="flex items-center gap-2 border-t border-[color:var(--line)] px-4 py-3">
         {clinic.phone ? (
-          <a
-            href={`tel:${clinic.phone.replace(/\s/g, '')}`}
+          <button
+            type="button"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)] transition active:scale-94 active:bg-[color:var(--blue)] sy-ring"
             aria-label="Qoʻngʻiroq"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              openPhoneDialer(clinic.phone || '')
+            }}
           >
             <Call size={18} color="var(--ink)" variant="Linear" />
-          </a>
+          </button>
         ) : null}
         {onBook && clinic.bookingEnabled !== false ? (
           <button
