@@ -258,3 +258,70 @@ export async function listMyAssessments(): Promise<AssessmentEntry[]> {
   const { data } = await api.get<{ success: boolean; data: AssessmentEntry[] }>('/assessments/me')
   return data.data ?? []
 }
+
+export type ChatConversation = {
+  _id: string
+  patientId: string
+  doctorId: string
+  clinicId: string
+  lastMessage: string | null
+  lastMessageAt: string | null
+  unread: number
+  patientName: string | null
+  patientAvatar: string | null
+  doctorName: string | null
+  doctorAvatar: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type ChatMessage = {
+  _id: string
+  conversationId: string
+  senderRole: 'patient' | 'doctor'
+  senderId: string
+  text: string
+  attachments: string[]
+  readAt: string | null
+  createdAt: string
+}
+
+export async function openConversationWithDoctor(
+  clinicId: string,
+  doctorId: string
+): Promise<ChatConversation> {
+  const { data } = await api.post<{ success: boolean; data: ChatConversation }>('/chat/patient/open', {
+    clinicId,
+    doctorId,
+  })
+  return data.data
+}
+
+export async function listPatientConversations(): Promise<ChatConversation[]> {
+  const { data } = await api.get<{ success: boolean; data: ChatConversation[] }>(
+    '/chat/patient/conversations'
+  )
+  return data.data ?? []
+}
+
+export async function listConversationMessages(
+  id: string
+): Promise<{ conversation: ChatConversation; messages: ChatMessage[] }> {
+  const { data } = await api.get<{
+    success: boolean
+    data: { conversation: ChatConversation; messages: ChatMessage[] }
+  }>(`/chat/patient/conversations/${id}/messages`)
+  return data.data
+}
+
+export async function sendChatMessage(
+  id: string,
+  text: string,
+  attachments: string[] = []
+): Promise<ChatMessage> {
+  const { data } = await api.post<{ success: boolean; data: ChatMessage }>(
+    `/chat/patient/conversations/${id}/messages`,
+    { text, attachments }
+  )
+  return data.data
+}
