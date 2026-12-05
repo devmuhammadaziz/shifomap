@@ -17,6 +17,7 @@ import {
 import type { BookingDoc, BookingStatus } from "./bookings.model"
 import type { CreateBookingBody } from "./bookings.model"
 import { findPatientsByIds } from "@/modules/patients/patients.repo"
+import { notifyBookingEvent } from "@/modules/notifications/notifications.service"
 import { badRequest, forbidden, notFound, unauthorized } from "@/common/errors"
 import { toObjectId } from "@/common/utils/id"
 
@@ -75,6 +76,18 @@ export async function createBooking(userId: string, body: CreateBookingBody) {
     price: null,
     cancel: { by: null, reason: null, cancelledAt: null },
     statusHistory: [{ type: "created", at: scheduledAt, by: null }],
+  })
+
+  const names = getClinicDisplayNames(clinic, doc)
+  void notifyBookingEvent({
+    patientId: userIdObj,
+    bookingId: doc._id,
+    status: "created",
+    clinicName: names.clinicDisplayName,
+    serviceTitle: names.serviceTitle,
+    doctorName: names.doctorName,
+    scheduledDate: doc.scheduledDate,
+    scheduledTime: doc.scheduledTime,
   })
 
   return mapBookingToPublic(doc, clinic)
@@ -180,6 +193,16 @@ export async function clinicConfirmBooking(auth: { role?: string; clinicId?: str
   if (!updated) throw badRequest("Failed to confirm booking")
   const clinic = await findClinicById(clinicId)
   const names = getClinicDisplayNames(clinic ?? null, updated)
+  void notifyBookingEvent({
+    patientId: updated.userId,
+    bookingId: updated._id,
+    status: "confirmed",
+    clinicName: names.clinicDisplayName,
+    serviceTitle: names.serviceTitle,
+    doctorName: names.doctorName,
+    scheduledDate: updated.scheduledDate,
+    scheduledTime: updated.scheduledTime,
+  })
   return { ...mapBookingToPublic(updated, clinic), ...names }
 }
 
@@ -196,6 +219,16 @@ export async function clinicMarkArrived(auth: { role?: string; clinicId?: string
   if (!updated) throw badRequest("Failed to update booking")
   const clinic = await findClinicById(clinicId)
   const names = getClinicDisplayNames(clinic ?? null, updated)
+  void notifyBookingEvent({
+    patientId: updated.userId,
+    bookingId: updated._id,
+    status: "patient_arrived",
+    clinicName: names.clinicDisplayName,
+    serviceTitle: names.serviceTitle,
+    doctorName: names.doctorName,
+    scheduledDate: updated.scheduledDate,
+    scheduledTime: updated.scheduledTime,
+  })
   return { ...mapBookingToPublic(updated, clinic), ...names }
 }
 
@@ -215,6 +248,16 @@ export async function doctorStartConsultation(auth: { role?: string; clinicId?: 
   if (!updated) throw badRequest("Failed to update booking")
   const clinic = await findClinicById(clinicId)
   const names = getClinicDisplayNames(clinic ?? null, updated)
+  void notifyBookingEvent({
+    patientId: updated.userId,
+    bookingId: updated._id,
+    status: "in_progress",
+    clinicName: names.clinicDisplayName,
+    serviceTitle: names.serviceTitle,
+    doctorName: names.doctorName,
+    scheduledDate: updated.scheduledDate,
+    scheduledTime: updated.scheduledTime,
+  })
   return { ...mapBookingToPublic(updated, clinic), ...names }
 }
 
@@ -232,6 +275,16 @@ export async function doctorFinishConsultation(auth: { role?: string; clinicId?:
   if (!updated) throw badRequest("Failed to update booking")
   const clinic = await findClinicById(clinicId)
   const names = getClinicDisplayNames(clinic ?? null, updated)
+  void notifyBookingEvent({
+    patientId: updated.userId,
+    bookingId: updated._id,
+    status: "completed",
+    clinicName: names.clinicDisplayName,
+    serviceTitle: names.serviceTitle,
+    doctorName: names.doctorName,
+    scheduledDate: updated.scheduledDate,
+    scheduledTime: updated.scheduledTime,
+  })
   return { ...mapBookingToPublic(updated, clinic), ...names }
 }
 
@@ -253,6 +306,16 @@ export async function clinicCancelBooking(auth: { role?: string; clinicId?: stri
   if (!updated) throw badRequest("Failed to cancel booking")
   const clinic = await findClinicById(clinicId)
   const names = getClinicDisplayNames(clinic ?? null, updated)
+  void notifyBookingEvent({
+    patientId: updated.userId,
+    bookingId: updated._id,
+    status: "cancelled",
+    clinicName: names.clinicDisplayName,
+    serviceTitle: names.serviceTitle,
+    doctorName: names.doctorName,
+    scheduledDate: updated.scheduledDate,
+    scheduledTime: updated.scheduledTime,
+  })
   return { ...mapBookingToPublic(updated, clinic), ...names }
 }
 
@@ -298,6 +361,16 @@ export async function cancelBookingByPatient(bookingId: string, userId: string, 
   if (!doc) throw notFound("Booking not found or cannot be cancelled")
   const clinic = await findClinicById(doc.clinicId)
   const names = getClinicDisplayNames(clinic ?? null, doc)
+  void notifyBookingEvent({
+    patientId: userIdObj,
+    bookingId: doc._id,
+    status: "cancelled",
+    clinicName: names.clinicDisplayName,
+    serviceTitle: names.serviceTitle,
+    doctorName: names.doctorName,
+    scheduledDate: doc.scheduledDate,
+    scheduledTime: doc.scheduledTime,
+  })
   return { ...mapBookingToPublic(doc, clinic ?? undefined), ...names }
 }
 

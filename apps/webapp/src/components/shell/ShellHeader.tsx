@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Notification, Setting2 } from 'iconsax-react'
+import { getNotificationsUnreadCount } from '@/lib/api'
 import { useAuthStore } from '@/store/auth-store'
 import { cn } from '@/lib/cn'
 
@@ -8,6 +9,7 @@ export function ShellHeader() {
   const navigate = useNavigate()
   const patient = useAuthStore((s) => s.patient)
   const [scrolled, setScrolled] = useState(false)
+  const [unread, setUnread] = useState(0)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
@@ -15,6 +17,20 @@ export function ShellHeader() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  useEffect(() => {
+    let alive = true
+    getNotificationsUnreadCount()
+      .then((n) => {
+        if (alive) setUnread(n)
+      })
+      .catch(() => {
+        if (alive) setUnread(0)
+      })
+    return () => {
+      alive = false
+    }
+  }, [patient?._id])
 
   const raw = patient?.fullName?.trim()
   const firstName = raw ? raw.split(/\s+/)[0] : 'aziz'
@@ -47,7 +63,9 @@ export function ShellHeader() {
           className="relative flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)] bg-transparent transition active:scale-94 active:bg-[color:var(--blue)] active:text-white sy-ring"
         >
           <Notification size={18} color="currentColor" variant="Linear" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[color:var(--amber)]" />
+          {unread > 0 ? (
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[color:var(--amber)]" />
+          ) : null}
         </button>
       </div>
     </header>

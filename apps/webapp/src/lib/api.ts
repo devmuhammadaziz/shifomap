@@ -390,3 +390,108 @@ export async function addPostComment(id: string, text: string): Promise<PostComm
   )
   return data.data
 }
+
+export type PatientNotificationKind =
+  | 'booking'
+  | 'clinic'
+  | 'reminder'
+  | 'ai'
+  | 'system'
+  | 'chat'
+
+export type PatientNotification = {
+  _id: string
+  kind: PatientNotificationKind
+  title: string
+  body: string
+  href: string | null
+  meta: { bookingId?: string; conversationId?: string; clinicId?: string }
+  read: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export async function listMyNotifications(limit = 50): Promise<{
+  items: PatientNotification[]
+  unreadCount: number
+}> {
+  const { data } = await api.get<{
+    success: boolean
+    data: { items: PatientNotification[]; unreadCount: number }
+  }>('/patients/me/notifications', { params: { limit } })
+  return data.data ?? { items: [], unreadCount: 0 }
+}
+
+export async function getNotificationsUnreadCount(): Promise<number> {
+  const { data } = await api.get<{ success: boolean; data: { unreadCount: number } }>(
+    '/patients/me/notifications/unread-count'
+  )
+  return Number(data.data?.unreadCount || 0)
+}
+
+export async function markNotificationRead(id: string): Promise<PatientNotification> {
+  const { data } = await api.post<{ success: boolean; data: PatientNotification }>(
+    `/patients/me/notifications/${id}/read`
+  )
+  return data.data
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  await api.post('/patients/me/notifications/read-all')
+}
+
+export async function deleteNotification(id: string): Promise<void> {
+  await api.delete(`/patients/me/notifications/${id}`)
+}
+
+export async function clearAllNotifications(): Promise<void> {
+  await api.delete('/patients/me/notifications')
+}
+
+export type AiConversation = {
+  _id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type AiChatMessage = {
+  _id: string
+  conversationId: string
+  role: 'user' | 'assistant' | 'system'
+  text: string
+  createdAt: string
+}
+
+export async function createAiConversation(title?: string): Promise<AiConversation> {
+  const { data } = await api.post<{ success: boolean; data: AiConversation }>(
+    '/ai-chat/conversations',
+    { title: title || 'AI Doktor' }
+  )
+  return data.data
+}
+
+export async function addAiConversationMessage(
+  conversationId: string,
+  role: 'user' | 'assistant',
+  text: string
+): Promise<AiChatMessage> {
+  const { data } = await api.post<{ success: boolean; data: AiChatMessage }>(
+    `/ai-chat/conversations/${conversationId}/messages`,
+    { role, text }
+  )
+  return data.data
+}
+
+/** Server-side OpenAI reply (key never leaves api-main). */
+export async function askAiDoctor(
+  conversationId: string,
+  message: string,
+  language: 'uz' | 'ru' = 'uz'
+): Promise<{ reply: string }> {
+  const { data } = await api.post<{
+    success: boolean
+    data: { reply: string }
+  }>(`/ai-chat/conversations/${conversationId}/ask`, { message, language })
+  return { reply: String(data.data?.reply || '') }
+}

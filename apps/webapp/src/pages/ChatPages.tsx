@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft2, ArrowRight2, MessageText1, Send2 } from 'iconsax-react'
 import { Avatar, EmptyState, ErrorState } from '@/components/ui'
 import {
+  getApiErrorMessage,
   listConversationMessages,
   listPatientConversations,
   openConversationWithDoctor,
@@ -60,6 +61,10 @@ export function ChatListPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [opening, setOpening] = useState(false)
+  const [openError, setOpenError] = useState('')
+
+  const doctorIdParam = params.get('doctorId') || ''
+  const clinicIdParam = params.get('clinicId') || ''
 
   const copy = useMemo(
     () =>
@@ -72,6 +77,8 @@ export function ChatListPage() {
             findDoctors: 'Найти врачей',
             newChat: 'Новый чат',
             opening: 'Открываем чат…',
+            openFail: 'Не удалось открыть чат.',
+            retry: 'Повторить',
           }
         : {
             title: 'Shifokorlar bilan chat',
@@ -81,6 +88,8 @@ export function ChatListPage() {
             findDoctors: 'Shifokorlarni topish',
             newChat: 'Yangi yozishma',
             opening: 'Chat ochilmoqda…',
+            openFail: 'Chat ochilmadi.',
+            retry: 'Qayta urinish',
           },
     [lang]
   )
@@ -103,26 +112,36 @@ export function ChatListPage() {
   }, [load])
 
   // Deep-link from doctor page: /chat?doctorId=&clinicId=
+  // Never depend on `opening` — that aborted the request and left the UI stuck.
   useEffect(() => {
-    const doctorId = params.get('doctorId')
-    const clinicId = params.get('clinicId')
-    if (!doctorId || !clinicId || opening) return
-    let cancelled = false
+    if (!doctorIdParam || !clinicIdParam) return
+
+    let alive = true
     setOpening(true)
-    openConversationWithDoctor(clinicId, doctorId)
+    setOpenError('')
+
+    openConversationWithDoctor(clinicIdParam, doctorIdParam)
       .then((conv) => {
-        if (!cancelled) navigate(`/chat/${conv._id}`, { replace: true })
-      })
-      .catch(() => {
-        if (!cancelled) {
+        if (!alive) return
+        const id = String(conv?._id || '')
+        if (!id) {
           setOpening(false)
-          void load()
+          setOpenError(copy.openFail)
+          return
         }
+        navigate(`/chat/${id}`, { replace: true })
       })
+      .catch((err) => {
+        if (!alive) return
+        setOpening(false)
+        setOpenError(getApiErrorMessage(err) || copy.openFail)
+        void load()
+      })
+
     return () => {
-      cancelled = true
+      alive = false
     }
-  }, [params, navigate, load, opening])
+  }, [doctorIdParam, clinicIdParam, navigate, load, copy.openFail])
 
   return (
     <div
@@ -138,7 +157,8 @@ export function ChatListPage() {
           aria-label="Orqaga"
           onClick={() => {
             haptic()
-            navigate(-1)
+            // Never navigate(-1) here — history often is /chat/:id and loops back into the thread.
+            navigate('/app/home', { replace: true })
           }}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)] bg-transparent transition active:scale-94 active:bg-[color:var(--blue)] active:text-white sy-ring"
         >
@@ -149,9 +169,38 @@ export function ChatListPage() {
 
       <div className="flex flex-1 flex-col px-5 pt-2">
         {opening ? (
-          <p className="py-10 text-center text-[14px] font-medium text-[color:var(--ink-2)]">
-            {copy.opening}
-          </p>
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16">
+            <div className="h-10 w-10 animate-pulse rounded-full bg-[color:var(--blue)]/20" />
+            <p className="text-center text-[14px] font-medium text-[color:var(--ink-2)]">
+              {copy.opening}
+            </p>
+          </div>
+        ) : openError ? (
+          <ErrorState
+            title={openError}
+            onRetry={() => {
+              setOpenError('')
+              if (doctorIdParam && clinicIdParam) {
+                setOpening(true)
+                openConversationWithDoctor(clinicIdParam, doctorIdParam)
+                  .then((conv) => {
+                    const id = String(conv?._id || '')
+                    if (!id) {
+                      setOpening(false)
+                      setOpenError(copy.openFail)
+                      return
+                    }
+                    navigate(`/chat/${id}`, { replace: true })
+                  })
+                  .catch((err) => {
+                    setOpening(false)
+                    setOpenError(getApiErrorMessage(err) || copy.openFail)
+                  })
+              } else {
+                void load()
+              }
+            }}
+          />
         ) : loading ? (
           <div className="space-y-3">
             {[0, 1, 2].map((i) => (
@@ -319,7 +368,8 @@ export function ChatThreadPage() {
           aria-label="Orqaga"
           onClick={() => {
             haptic()
-            navigate('/chat')
+            // Replace so the open thread is not left in history (avoids list → back → same chat loop).
+            navigate('/chat', { replace: true })
           }}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)] bg-transparent transition active:scale-94 active:bg-[color:var(--blue)] active:text-white sy-ring"
         >

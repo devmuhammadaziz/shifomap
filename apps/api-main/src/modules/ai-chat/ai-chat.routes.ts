@@ -10,6 +10,9 @@ import {
 } from "@/db/mongo"
 import { badRequest, notFound, unauthorized } from "@/common/errors"
 import { toObjectId } from "@/common/utils/id"
+import { env } from "@/env"
+import { generateAiDoctorReply } from "@/services/openai-chat.service"
+import { logger } from "@/common/logger"
 
 type FeedbackStatus = "none" | "rated" | "dismissed"
 type MessageRole = "user" | "assistant"
@@ -49,6 +52,11 @@ const createConversationSchema = z.object({
 const addMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   text: z.string().trim().min(1).max(8000),
+})
+
+const askSchema = z.object({
+  message: z.string().trim().min(1).max(4000),
+  language: z.enum(["uz", "ru"]).default("uz"),
 })
 
 const feedbackSchema = z.object({
@@ -154,6 +162,89 @@ export const aiChatPatientRoutes = new Elysia({ prefix: "/ai-chat" })
       .updateOne({ _id: conversationId }, { $set: { updatedAt: new Date() } })
     set.status = 201
     return { success: true, data: mapMessage(msg) }
+  })
+  /** Save user message, generate OpenAI reply, save assistant message. */
+  .post("/conversations/:id/ask", async ({ auth, params, body, set }) => {
+    if (!ObjectId.isValid(params.id)) throw badRequest("Invalid conversation id")
+    if (!env.OPENAI_API_KEY) {
+      set.status = 503
+      return { success: false, error: "AI Doktor hozir sozlanmagan", code: "OPENAI_NOT_CONFIGURED" }
+    }
+    const parsed = askSchema.safeParse(body ?? {})
+    if (!parsed.success) {
+      set.status = 400
+      return { success: false, error: "Validation failed", details: parsed.error.flatten().fieldErrors }
+    }
+    const db = getDb()
+    const conversationId = toObjectId(params.id)
+    const patientId = toObjectId(auth.sub)
+    const conv = await db
+      .collection<AiChatConversationDoc>(AI_CHAT_CONVERSATIONS_COLLECTION)
+      .findOne({ _id: conversationId, patientId })
+    if (!conv) throw notFound("Conversation not found")
+
+    const now = new Date()
+    const userMsg: AiChatMessageDoc = {
+      _id: new ObjectId(),
+      conversationId,
+      role: "user",
+      text: parsed.data.message,
+      createdAt: now,
+    }
+    await db.collection<AiChatMessageDoc>(AI_CHAT_MESSAGES_COLLECTION).insertOne(userMsg)
+
+    const prior = await db
+      .collection<AiChatMessageDoc>(AI_CHAT_MESSAGES_COLLECTION)
+      .find({ conversationId })
+      .sort({ createdAt: 1 })
+      .limit(24)
+      .toArray()
+
+    const history = prior
+      .filter((m) => m._id.toHexString() !== userMsg._id.toHexString())
+      .map((m) => ({ role: m.role, content: m.text }))
+
+    let replyText: string
+    try {
+      replyText = await generateAiDoctorReply({
+        language: parsed.data.language,
+        history,
+        userMessage: parsed.data.message,
+      })
+    } catch (err) {
+      logger.warn("[ai-chat] ask failed", {
+        err: err instanceof Error ? err.message : String(err),
+      })
+      set.status = 502
+      return {
+        success: false,
+        error: parsed.data.language === "ru" ? "ИИ не ответил. Попробуйте позже." : "AI javob bermadi. Keyinroq urinib koʻring.",
+        code: "OPENAI_FAILED",
+      }
+    }
+
+    const assistantMsg: AiChatMessageDoc = {
+      _id: new ObjectId(),
+      conversationId,
+      role: "assistant",
+      text: replyText,
+      createdAt: new Date(),
+    }
+    await db.collection<AiChatMessageDoc>(AI_CHAT_MESSAGES_COLLECTION).insertOne(assistantMsg)
+    await db.collection<AiChatConversationDoc>(AI_CHAT_CONVERSATIONS_COLLECTION).updateOne(
+      { _id: conversationId },
+      { $set: { updatedAt: new Date(), title: conv.title || parsed.data.message.slice(0, 80) } }
+    )
+
+    set.status = 201
+    return {
+      success: true,
+      data: {
+        reply: replyText,
+        userMessage: mapMessage(userMsg),
+        assistantMessage: mapMessage(assistantMsg),
+      },
+    }
   })
   .post("/conversations/:id/feedback", async ({ auth, params, body, set }) => {
     if (!ObjectId.isValid(params.id)) throw badRequest("Invalid conversation id")

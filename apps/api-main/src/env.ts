@@ -32,6 +32,9 @@ const envSchema = z.object({
    * Falls back to TELEGRAM_BOT_TOKEN if unset (only correct when they are the same bot).
    */
   TELEGRAM_WEBAPP_BOT_TOKEN: z.string().min(1).optional(),
+  /** OpenAI API key for AI Doktor (server-side only). */
+  OPENAI_API_KEY: z.string().min(1).optional(),
+  OPENAI_MODEL: z.string().min(1).default("gpt-4o-mini"),
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -58,6 +61,8 @@ function loadEnv(): Env {
     NOTIFY_BOT_USERNAME: process.env.NOTIFY_BOT_USERNAME || undefined,
     TELEGRAM_BOT_INTERNAL_SECRET: process.env.TELEGRAM_BOT_INTERNAL_SECRET || undefined,
     TELEGRAM_WEBAPP_BOT_TOKEN: process.env.TELEGRAM_WEBAPP_BOT_TOKEN || undefined,
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY || undefined,
+    OPENAI_MODEL: process.env.OPENAI_MODEL || undefined,
   })
 
   if (!parsed.success) {

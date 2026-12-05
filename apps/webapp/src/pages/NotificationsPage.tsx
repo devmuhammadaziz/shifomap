@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft2,
@@ -10,23 +10,20 @@ import {
   Trash,
   Clock,
   Magicpen,
+  MessageText1,
 } from 'iconsax-react'
-import { EmptyState } from '@/components/ui'
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui'
+import {
+  clearAllNotifications,
+  deleteNotification,
+  listMyNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  type PatientNotification,
+  type PatientNotificationKind,
+} from '@/lib/api'
 import { useAuthStore } from '@/store/auth-store'
 import { cn } from '@/lib/cn'
-
-const STORAGE_KEY = 'sy_wa_notifs'
-
-type NotifKind = 'booking' | 'clinic' | 'reminder' | 'ai' | 'system'
-
-type Notif = {
-  id: string
-  kind: NotifKind
-  title: string
-  body: string
-  createdAt: string // ISO
-  read: boolean
-}
 
 function haptic(style: 'light' | 'medium' = 'light') {
   try {
@@ -34,85 +31,6 @@ function haptic(style: 'light' | 'medium' = 'light') {
   } catch {
     /* ignore */
   }
-}
-
-function loadNotifs(): Notif[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as Notif[]
-      if (Array.isArray(parsed) && parsed.length) return parsed
-    }
-  } catch {
-    /* ignore */
-  }
-  return seedNotifs()
-}
-
-function saveNotifs(items: Notif[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
-}
-
-function seedNotifs(): Notif[] {
-  const now = new Date()
-  const at = (daysAgo: number, hour: number, min: number) => {
-    const d = new Date(now)
-    d.setDate(d.getDate() - daysAgo)
-    d.setHours(hour, min, 0, 0)
-    return d.toISOString()
-  }
-  const items: Notif[] = [
-    {
-      id: 'n1',
-      kind: 'booking',
-      title: 'Bron tasdiqlandi',
-      body: 'Dr. Sardor Aliyev — ertaga soat 10:00. Klinikaga 10 daqiqa oldin keling.',
-      createdAt: at(0, 9, 12),
-      read: false,
-    },
-    {
-      id: 'n2',
-      kind: 'reminder',
-      title: 'Dori eslatmasi',
-      body: 'Paratsetamol 500mg — kechki doza vaqti keldi.',
-      createdAt: at(0, 8, 0),
-      read: false,
-    },
-    {
-      id: 'n3',
-      kind: 'clinic',
-      title: 'Klinika yangilashi',
-      body: 'Akfa Medline: bugun navbat qisqaroq — onlayn bron ochiq.',
-      createdAt: at(1, 18, 40),
-      read: true,
-    },
-    {
-      id: 'n4',
-      kind: 'ai',
-      title: 'AI Doktor',
-      body: 'Suv ichish rejangiz yaxshi ketmoqda. Bugun yana 2 stakan qoldi.',
-      createdAt: at(1, 11, 5),
-      read: true,
-    },
-    {
-      id: 'n5',
-      kind: 'system',
-      title: 'Xush kelibsiz',
-      body: 'ShifoYoʻl hisobingiz tayyor. Klinikalar va shifokorlarni bir joyda toping.',
-      createdAt: at(2, 14, 22),
-      read: true,
-    },
-    {
-      id: 'n6',
-      kind: 'booking',
-      title: 'Eslatma: tashrif',
-      body: 'Medion Klinikasi — 2 kundan keyin stomatologiya qabuli.',
-      createdAt: at(3, 10, 15),
-      read: true,
-    },
-  ]
-  saveNotifs(items)
-  return items
 }
 
 function startOfDay(d: Date) {
@@ -143,7 +61,7 @@ function formatTime(iso: string, lang: 'uz' | 'ru') {
   })
 }
 
-function kindMeta(kind: NotifKind) {
+function kindMeta(kind: PatientNotificationKind) {
   switch (kind) {
     case 'booking':
       return { Icon: Calendar, bg: 'bg-[color:var(--brand-50)]', color: 'var(--blue)' }
@@ -153,9 +71,23 @@ function kindMeta(kind: NotifKind) {
       return { Icon: Clock, bg: 'bg-[#FFFBEB]', color: 'var(--amber)' }
     case 'ai':
       return { Icon: Magicpen, bg: 'bg-[color:var(--brand-50)]', color: 'var(--blue)' }
+    case 'chat':
+      return { Icon: MessageText1, bg: 'bg-[color:var(--brand-50)]', color: 'var(--blue)' }
     default:
       return { Icon: Notification, bg: 'bg-[color:var(--canvas)]', color: 'var(--ink)' }
   }
+}
+
+function resolveHref(n: PatientNotification): string | null {
+  if (n.href) return n.href
+  if (n.meta?.bookingId) return `/appointment/${n.meta.bookingId}`
+  if (n.meta?.conversationId) return `/chat/${n.meta.conversationId}`
+  if (n.kind === 'booking') return '/app/appointments'
+  if (n.kind === 'ai') return '/ai-chat'
+  if (n.kind === 'reminder') return '/pill-reminder'
+  if (n.kind === 'clinic') return '/clinics'
+  if (n.kind === 'chat') return '/app/home'
+  return null
 }
 
 const SWIPE_OPEN = -72
@@ -167,7 +99,7 @@ function NotifCard({
   onOpen,
   onDelete,
 }: {
-  item: Notif
+  item: PatientNotification
   lang: 'uz' | 'ru'
   onOpen: () => void
   onDelete: () => void
@@ -232,12 +164,7 @@ function NotifCard({
           transition: dragging ? 'none' : 'transform 180ms ease',
         }}
       >
-        <div
-          className={cn(
-            'flex h-11 w-11 shrink-0 items-center justify-center rounded-full',
-            bg
-          )}
-        >
+        <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full', bg)}>
           <Icon size={20} color={color} variant="Linear" />
         </div>
         <div className="min-w-0 flex-1">
@@ -257,11 +184,34 @@ function NotifCard({
   )
 }
 
+function ListSkeleton() {
+  return (
+    <div className="space-y-3">
+      {[1, 2, 3, 4].map((i) => (
+        <div
+          key={i}
+          className="flex gap-3 rounded-[20px] border border-[color:var(--line)] bg-[color:var(--card)] p-3.5"
+        >
+          <Skeleton className="h-11 w-11 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="ml-auto h-3 w-12" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function NotificationsPage() {
   const navigate = useNavigate()
   const lang = (useAuthStore((s) => s.language) || 'uz') === 'ru' ? 'ru' : 'uz'
-  const [items, setItems] = useState<Notif[]>(() => loadNotifs())
+  const [items, setItems] = useState<PatientNotification[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   const copy =
     lang === 'ru'
@@ -282,16 +232,29 @@ export function NotificationsPage() {
           more: 'Yana',
         }
 
-  const persist = useCallback((next: Notif[]) => {
-    setItems(next)
-    saveNotifs(next)
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(false)
+    try {
+      const data = await listMyNotifications(60)
+      setItems(data.items)
+    } catch {
+      setItems([])
+      setError(true)
+    } finally {
+      setLoading(false)
+    }
   }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   const groups = useMemo(() => {
     const sorted = [...items].sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     )
-    const map = new Map<string, Notif[]>()
+    const map = new Map<string, PatientNotification[]>()
     for (const n of sorted) {
       const key = groupLabel(n.createdAt, lang)
       const list = map.get(key) || []
@@ -300,6 +263,58 @@ export function NotificationsPage() {
     }
     return Array.from(map.entries())
   }, [items, lang])
+
+  const onOpen = async (n: PatientNotification) => {
+    if (!n.read) {
+      setItems((prev) => prev.map((x) => (x._id === n._id ? { ...x, read: true } : x)))
+      try {
+        await markNotificationRead(n._id)
+      } catch {
+        /* keep optimistic */
+      }
+    }
+    const href = resolveHref(n)
+    if (href) navigate(href)
+  }
+
+  const onDelete = async (id: string) => {
+    setItems((prev) => prev.filter((x) => x._id !== id))
+    try {
+      await deleteNotification(id)
+    } catch {
+      void load()
+    }
+  }
+
+  const onMarkAll = async () => {
+    if (busy) return
+    setBusy(true)
+    setItems((prev) => prev.map((n) => ({ ...n, read: true })))
+    setMenuOpen(false)
+    haptic()
+    try {
+      await markAllNotificationsRead()
+    } catch {
+      void load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const onClearAll = async () => {
+    if (busy) return
+    setBusy(true)
+    setItems([])
+    setMenuOpen(false)
+    haptic('medium')
+    try {
+      await clearAllNotifications()
+    } catch {
+      void load()
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div
@@ -348,11 +363,7 @@ export function NotificationsPage() {
                 <button
                   type="button"
                   className="flex w-full items-center gap-2 px-4 py-3 text-left text-[14px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--canvas)]"
-                  onClick={() => {
-                    persist(items.map((n) => ({ ...n, read: true })))
-                    setMenuOpen(false)
-                    haptic()
-                  }}
+                  onClick={() => void onMarkAll()}
                 >
                   <TickCircle size={18} color="var(--blue)" variant="Linear" />
                   {copy.markAll}
@@ -360,11 +371,7 @@ export function NotificationsPage() {
                 <button
                   type="button"
                   className="flex w-full items-center gap-2 px-4 py-3 text-left text-[14px] font-semibold text-[color:var(--err)] hover:bg-[color:var(--canvas)]"
-                  onClick={() => {
-                    persist([])
-                    setMenuOpen(false)
-                    haptic('medium')
-                  }}
+                  onClick={() => void onClearAll()}
                 >
                   <Trash size={18} color="var(--err)" variant="Linear" />
                   {copy.clearAll}
@@ -376,7 +383,11 @@ export function NotificationsPage() {
       </header>
 
       <div className="px-4 pt-5">
-        {items.length === 0 ? (
+        {loading ? (
+          <ListSkeleton />
+        ) : error ? (
+          <ErrorState onRetry={() => void load()} />
+        ) : items.length === 0 ? (
           <EmptyState title={copy.emptyTitle} caption={copy.emptyCaption} icon={Notification} />
         ) : (
           <div className="space-y-6">
@@ -386,19 +397,11 @@ export function NotificationsPage() {
                 <div className="space-y-3">
                   {list.map((n) => (
                     <NotifCard
-                      key={n.id}
+                      key={n._id}
                       item={n}
                       lang={lang}
-                      onOpen={() => {
-                        persist(
-                          items.map((x) => (x.id === n.id ? { ...x, read: true } : x))
-                        )
-                        if (n.kind === 'booking') navigate('/app/appointments')
-                        else if (n.kind === 'ai') navigate('/ai-chat')
-                        else if (n.kind === 'reminder') navigate('/pill-reminder')
-                        else if (n.kind === 'clinic') navigate('/clinics')
-                      }}
-                      onDelete={() => persist(items.filter((x) => x.id !== n.id))}
+                      onOpen={() => void onOpen(n)}
+                      onDelete={() => void onDelete(n._id)}
                     />
                   ))}
                 </div>

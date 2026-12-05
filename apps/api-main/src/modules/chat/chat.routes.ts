@@ -77,20 +77,36 @@ async function buildConvExtras(conv: ChatConversationDoc) {
 async function notifyPatientOfDoctorChatMessage(conv: ChatConversationDoc, plainText: string) {
   try {
     const patient = await findPatientById(conv.patientId)
-    if (!patient?.preferences.notificationsEnabled) return
-
-    const tokens = (patient as PatientDoc).expoPushTokens ?? []
-    if (tokens.length === 0) return
-
     const extras = await buildConvExtras(conv)
-    const lang = patient.preferences.language
-    const doctorLabel = extras.doctorName?.trim().length ? extras.doctorName.trim() : lang === "ru" ? "Врач" : "Shifokor"
+    const lang = patient?.preferences.language === "ru" ? "ru" : "uz"
+    const doctorLabel = extras.doctorName?.trim().length
+      ? extras.doctorName.trim()
+      : lang === "ru"
+        ? "Врач"
+        : "Shifokor"
     const preview = plainText.replace(/\s+/g, " ").slice(0, 180).trim()
     const title = lang === "ru" ? "Новое сообщение" : "Yangi xabar"
     const body =
       preview.length > 0
-        ? `${doctorLabel}${lang === "ru" ? ": " : ": "}${preview}`
+        ? `${doctorLabel}: ${preview}`
         : doctorLabel
+
+    const { createPatientNotification } = await import(
+      "@/modules/notifications/notifications.service"
+    )
+    void createPatientNotification({
+      patientId: conv.patientId,
+      kind: "chat",
+      title,
+      body,
+      href: `/chat/${conv._id.toHexString()}`,
+      dedupeKey: `chat:${conv._id.toHexString()}:${Date.now()}`,
+      meta: { conversationId: conv._id.toHexString() },
+    })
+
+    if (!patient?.preferences.notificationsEnabled) return
+    const tokens = (patient as PatientDoc).expoPushTokens ?? []
+    if (tokens.length === 0) return
 
     await sendExpoPushBroadcast({
       tokens,

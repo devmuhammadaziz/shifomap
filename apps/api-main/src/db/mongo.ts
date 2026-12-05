@@ -69,3 +69,5 @@ export const HOME_VISITS_COLLECTION = "home_visits"
 export const SERVICE_CATEGORIES_COLLECTION = "service_categories"
 /** Single-doc settings for the public marketing site (selected clinics, etc.). */
 export const LANDING_SETTINGS_COLLECTION = "landing_settings"
+/** Patient in-app notification inbox. */
+export const PATIENT_NOTIFICATIONS_COLLECTION = "patient_notifications"
