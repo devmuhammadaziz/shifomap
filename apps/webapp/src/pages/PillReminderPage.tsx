@@ -687,7 +687,7 @@ export function PillReminderPage() {
                     type="button"
                     onClick={() => {
                       haptic()
-                      setDaysOfWeek(p.days)
+                      setDaysOfWeek([...p.days])
                       setDaysError('')
                     }}
                     className={cn(

@@ -148,7 +148,11 @@ export function ServiceDetailPage() {
           durationMin: Number(s?.durationMin || s?.durationMinutes || 30),
           categoryName: String(s?.categoryName || ''),
           clinicId: String(
-            s?.clinicId || clinic?._id || clinic?.id || s?.clinic?._id || ''
+            s?.clinicId ||
+              clinic?._id ||
+              clinic?.id ||
+              (s?.clinic as { _id?: string } | undefined)?._id ||
+              ''
           ),
           clinicName: String(
             s?.clinicDisplayName ||

@@ -1,6 +1,6 @@
 import { cn } from '@/lib/cn'
 
-type Size = 32 | 40 | 56 | 64
+type Size = 32 | 40 | 48 | 56 | 64
 
 function initials(name: string) {
   return name
