@@ -4,6 +4,7 @@ import {
   authPhoneBodySchema,
   authPhonePasswordBodySchema,
   authTelegramBotBodySchema,
+  updateTelegramBotProfileBodySchema,
   authTelegramWebappBodySchema,
   createTelegramLoginCodeBodySchema,
   authTelegramLoginCodeBodySchema,
@@ -17,6 +18,7 @@ import {
   authPhone,
   authPhonePassword,
   authTelegramBot,
+  updateProfileFromTelegramBot,
   authTelegramWebapp,
   createTelegramLoginCode,
   authTelegramLoginCode,
@@ -135,6 +137,23 @@ export const patientsRoutes = new Elysia({ prefix: "/patients" })
       }
     }
     const result = await authTelegramBot(parsed.data)
+    set.status = 200
+    return { success: true, data: result }
+  })
+  // PATCH /v1/patients/auth/telegram-bot/profile — bot settings sync → patient
+  .patch("/auth/telegram-bot/profile", async ({ body, request, set }) => {
+    assertTelegramBotSecret(request.headers.get("x-bot-secret"))
+    const parsed = updateTelegramBotProfileBodySchema.safeParse(body ?? {})
+    if (!parsed.success) {
+      set.status = 400
+      return {
+        success: false,
+        error: "Validation failed",
+        code: "VALIDATION_ERROR",
+        details: parsed.error.flatten().fieldErrors,
+      }
+    }
+    const result = await updateProfileFromTelegramBot(parsed.data)
     set.status = 200
     return { success: true, data: result }
   })

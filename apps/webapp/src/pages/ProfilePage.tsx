@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Clock,
@@ -17,14 +18,29 @@ import {
   ListDivider,
   ListRow,
 } from '@/components/ui'
+import { getMe } from '@/lib/api'
 import { useAuthStore } from '@/store/auth-store'
 import { t } from '@/lib/i18n'
 
 export function ProfilePage() {
   const lang = useAuthStore((s) => s.language) || 'uz'
   const patient = useAuthStore((s) => s.patient)
+  const setPatient = useAuthStore((s) => s.setPatient)
   const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
+
+  // Pull latest patient (e.g. name changed in Telegram bot)
+  useEffect(() => {
+    let cancelled = false
+    void getMe()
+      .then((p) => {
+        if (!cancelled && p) setPatient(p)
+      })
+      .catch(() => null)
+    return () => {
+      cancelled = true
+    }
+  }, [setPatient])
 
   const groups = [
     {

@@ -1,12 +1,119 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, PageHeader } from '@/components/ui'
+import {
+  ArrowLeft2,
+  Notification,
+  Moon,
+  Star1,
+  Share,
+  Lock1,
+  DocumentText,
+  DocumentCode,
+  Sms,
+  MessageText1,
+  LogoutCurve,
+  Global,
+  ArrowRight2,
+} from 'iconsax-react'
+import { Sheet } from '@/components/ui'
 import { useAuthStore } from '@/store/auth-store'
 import { useThemeStore } from '@/store/theme-store'
-import { t, type Lang } from '@/lib/i18n'
+import type { Lang } from '@/lib/i18n'
 import { cn } from '@/lib/cn'
 
-type Section = 'language' | 'theme' | 'support'
+const SUPPORT_TG = 'https://t.me/shifoyol_admin'
+const PRIVACY_URL = 'https://shifoyol.uz/privacy'
+const TERMS_URL = 'https://shifoyol.uz/terms'
+const COOKIES_URL = 'https://shifoyol.uz/cookies'
+
+function haptic() {
+  try {
+    window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.('light')
+  } catch {
+    /* ignore */
+  }
+}
+
+function Toggle({
+  on,
+  onChange,
+  label,
+}: {
+  on: boolean
+  onChange: (v: boolean) => void
+  label: string
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation()
+        haptic()
+        onChange(!on)
+      }}
+      className={cn(
+        'relative inline-flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors duration-200 sy-ring',
+        on ? 'bg-[color:var(--blue)] justify-end' : 'bg-[color:var(--surface-muted)] justify-start'
+      )}
+    >
+      <span className="pointer-events-none block h-6 w-6 shrink-0 rounded-full bg-white shadow-[0_1px_3px_rgba(11,15,26,0.2)]" />
+    </button>
+  )
+}
+
+function SettingsRow({
+  icon: Icon,
+  title,
+  onClick,
+  right,
+  danger,
+}: {
+  icon: typeof Notification
+  title: string
+  onClick?: () => void
+  right?: React.ReactNode
+  danger?: boolean
+}) {
+  const Comp = onClick ? 'button' : 'div'
+  return (
+    <Comp
+      type={onClick ? 'button' : undefined}
+      onClick={
+        onClick
+          ? () => {
+              haptic()
+              onClick()
+            }
+          : undefined
+      }
+      className={cn(
+        'flex min-h-[56px] w-full items-center gap-4 rounded-[20px] px-3 py-2.5 text-left transition',
+        onClick && 'active:bg-[color:var(--canvas)] sy-ring'
+      )}
+    >
+      <Icon
+        size={22}
+        color={danger ? 'var(--err)' : 'var(--ink)'}
+        variant="Linear"
+      />
+      <span
+        className={cn(
+          'min-w-0 flex-1 text-[16px] font-semibold tracking-tight',
+          danger ? 'text-[color:var(--err)]' : 'text-[color:var(--ink)]'
+        )}
+      >
+        {title}
+      </span>
+      {right ??
+        (onClick ? (
+          <ArrowRight2 size={16} color="var(--ink-3)" variant="Linear" />
+        ) : null)}
+    </Comp>
+  )
+}
 
 export function SettingsPage() {
   const lang = useAuthStore((s) => s.language) || 'uz'
@@ -15,162 +122,190 @@ export function SettingsPage() {
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
   const navigate = useNavigate()
-  const [section, setSection] = useState<Section>('language')
-  const [dirty, setDirty] = useState(false)
-  const [draftLang, setDraftLang] = useState<Lang>(lang)
-  const [draftTheme, setDraftTheme] = useState(theme)
 
-  useEffect(() => {
-    setDraftLang(lang)
-    setDraftTheme(theme)
-  }, [lang, theme])
+  const [notificationsOn, setNotificationsOn] = useState(true)
+  const [langOpen, setLangOpen] = useState(false)
 
-  const save = () => {
-    setLanguage(draftLang)
-    setTheme(draftTheme)
-    document.documentElement.classList.toggle('dark', draftTheme === 'dark')
-    setDirty(false)
+  const copy = lang === 'ru'
+    ? {
+        title: 'Настройки',
+        notification: 'Уведомления',
+        darkMode: 'Тёмная тема',
+        language: 'Язык',
+        rate: 'Оценить приложение',
+        share: 'Поделиться',
+        privacy: 'Политика конфиденциальности',
+        terms: 'Условия использования',
+        cookies: 'Политика cookies',
+        contact: 'Связаться',
+        feedback: 'Обратная связь',
+        logout: 'Выйти',
+        pickLang: 'Выберите язык',
+      }
+    : {
+        title: 'Sozlamalar',
+        notification: 'Bildirishnomalar',
+        darkMode: 'Qorong‘u rejim',
+        language: 'Til',
+        rate: 'Ilovani baholash',
+        share: 'Ulashish',
+        privacy: 'Maxfiylik siyosati',
+        terms: 'Foydalanish shartlari',
+        cookies: 'Cookie siyosati',
+        contact: 'Aloqa',
+        feedback: 'Fikr-mulohaza',
+        logout: 'Chiqish',
+        pickLang: 'Tilni tanlang',
+      }
+
+  const shareApp = async () => {
+    const url = window.location.origin
+    const text = lang === 'ru' ? 'ShifoYoʻl — клиники и врачи' : 'ShifoYoʻl — klinikalar va shifokorlar'
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'ShifoYoʻl', text, url })
+        return
+      }
+    } catch {
+      /* user cancelled */
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      window.open(SUPPORT_TG, '_blank')
+    }
   }
 
   return (
-    <div className="pb-24">
-      <PageHeader title={t(lang, 'settings')} onBack={() => navigate(-1)} />
+    <div
+      className="mx-auto min-h-dvh w-full max-w-lg bg-[color:var(--canvas)] px-5"
+      style={{
+        paddingTop: 'max(28px, calc(16px + env(safe-area-inset-top)))',
+        paddingBottom: 'max(32px, env(safe-area-inset-bottom))',
+      }}
+    >
+      <header className="mb-8 flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="Orqaga"
+          onClick={() => {
+            haptic()
+            navigate(-1)
+          }}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)] bg-transparent transition active:scale-94 active:bg-[color:var(--blue)] active:text-white sy-ring"
+        >
+          <ArrowLeft2 size={18} color="currentColor" variant="Linear" />
+        </button>
+        <h1 className="text-h1 text-[color:var(--ink)]">{copy.title}</h1>
+      </header>
 
-      <div className="flex gap-4 px-5 pt-2">
-        <nav className="hidden w-40 shrink-0 flex-col gap-1 sm:flex">
-          {(
-            [
-              ['language', t(lang, 'languageTitle')],
-              ['theme', lang === 'ru' ? 'Тема' : 'Mavzu'],
-              ['support', 'Support'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setSection(id)}
-              className={cn(
-                'h-11 rounded-[14px] px-3 text-left text-[14px] font-semibold transition sy-ring',
-                section === id
-                  ? 'bg-brand-50 text-brand-700'
-                  : 'text-text-2 hover:bg-surface-muted'
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="min-w-0 flex-1 space-y-4">
-          <div className="flex gap-2 overflow-x-auto sm:hidden">
-            {(
-              [
-                ['language', "O'ZB/RUS"],
-                ['theme', lang === 'ru' ? 'Тема' : 'Mavzu'],
-                ['support', 'Support'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setSection(id)}
-                className={cn(
-                  'h-9 shrink-0 rounded-full px-3 text-[13px] font-bold',
-                  section === id ? 'bg-grad-brand text-white' : 'bg-surface-muted text-text-2'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {section === 'language' ? (
-            <Card>
-              <h2 className="text-h3 text-text-1">{t(lang, 'languageTitle')}</h2>
-              <div className="mt-3 flex gap-2">
-                {(['uz', 'ru'] as Lang[]).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => {
-                      setDraftLang(l)
-                      setDirty(true)
-                    }}
-                    className={cn(
-                      'h-11 flex-1 rounded-[14px] text-[14px] font-bold transition sy-ring',
-                      draftLang === l
-                        ? 'bg-grad-brand text-white shadow-[var(--shadow-cta)]'
-                        : 'bg-surface-muted text-text-2'
-                    )}
-                  >
-                    {l === 'uz' ? "O'zbekcha" : 'Русский'}
-                  </button>
-                ))}
-              </div>
-            </Card>
-          ) : null}
-
-          {section === 'theme' ? (
-            <Card>
-              <h2 className="text-h3 text-text-1">{lang === 'ru' ? 'Тема' : 'Mavzu'}</h2>
-              <div className="mt-3 flex gap-2">
-                {(['light', 'dark'] as const).map((th) => (
-                  <button
-                    key={th}
-                    type="button"
-                    onClick={() => {
-                      setDraftTheme(th)
-                      setDirty(true)
-                    }}
-                    className={cn(
-                      'h-11 flex-1 rounded-[14px] text-[14px] font-bold transition sy-ring',
-                      draftTheme === th
-                        ? 'bg-grad-brand text-white shadow-[var(--shadow-cta)]'
-                        : 'bg-surface-muted text-text-2'
-                    )}
-                  >
-                    {th === 'light' ? (lang === 'ru' ? 'Светлая' : 'Yorug‘') : lang === 'ru' ? 'Тёмная' : 'Qorong‘u'}
-                  </button>
-                ))}
-              </div>
-            </Card>
-          ) : null}
-
-          {section === 'support' ? (
-            <Card className="space-y-3">
-              <h2 className="text-h3 text-text-1">Support</h2>
-              <Button
-                variant="secondary"
-                className="w-full"
-                onClick={() => window.open('https://t.me/shifoyol_admin', '_blank')}
-              >
-                Telegram support
-              </Button>
-              <Button
-                variant="danger"
-                className="w-full"
-                onClick={() => {
-                  logout()
-                  navigate('/language', { replace: true })
-                }}
-              >
-                {lang === 'ru' ? 'Выйти' : 'Chiqish'}
-              </Button>
-            </Card>
-          ) : null}
-        </div>
+      <div className="space-y-1 rounded-[28px] border border-[color:var(--line)] bg-[color:var(--card)] p-3 shadow-[var(--shadow-card)]">
+        <SettingsRow
+          icon={Notification}
+          title={copy.notification}
+          right={
+            <Toggle
+              on={notificationsOn}
+              onChange={setNotificationsOn}
+              label={copy.notification}
+            />
+          }
+        />
+        <SettingsRow
+          icon={Moon}
+          title={copy.darkMode}
+          right={
+            <Toggle
+              on={theme === 'dark'}
+              onChange={(v) => setTheme(v ? 'dark' : 'light')}
+              label={copy.darkMode}
+            />
+          }
+        />
+        <SettingsRow
+          icon={Global}
+          title={copy.language}
+          onClick={() => setLangOpen(true)}
+          right={
+            <span className="flex items-center gap-1 text-[13px] font-medium text-[color:var(--ink-3)]">
+              {lang === 'uz' ? "O'ZB" : 'RUS'}
+              <ArrowRight2 size={16} color="currentColor" variant="Linear" />
+            </span>
+          }
+        />
       </div>
 
-      {dirty ? (
-        <div
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-[color:var(--border-soft)] bg-[color:var(--surface-glass)] px-5 py-3 backdrop-blur-xl"
-          style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
-        >
-          <Button className="w-full" onClick={save}>
-            Saqlash
-          </Button>
+      <div className="mt-4 space-y-1 rounded-[28px] border border-[color:var(--line)] bg-[color:var(--card)] p-3 shadow-[var(--shadow-card)]">
+        <SettingsRow
+          icon={Star1}
+          title={copy.rate}
+          onClick={() => window.open('https://t.me/shifoyol_test_bot', '_blank')}
+        />
+        <SettingsRow icon={Share} title={copy.share} onClick={() => void shareApp()} />
+        <SettingsRow
+          icon={Lock1}
+          title={copy.privacy}
+          onClick={() => window.open(PRIVACY_URL, '_blank')}
+        />
+        <SettingsRow
+          icon={DocumentText}
+          title={copy.terms}
+          onClick={() => window.open(TERMS_URL, '_blank')}
+        />
+        <SettingsRow
+          icon={DocumentCode}
+          title={copy.cookies}
+          onClick={() => window.open(COOKIES_URL, '_blank')}
+        />
+        <SettingsRow
+          icon={Sms}
+          title={copy.contact}
+          onClick={() => window.open(SUPPORT_TG, '_blank')}
+        />
+        <SettingsRow
+          icon={MessageText1}
+          title={copy.feedback}
+          onClick={() => window.open(SUPPORT_TG, '_blank')}
+        />
+      </div>
+
+      <div className="mt-4 rounded-[28px] border border-[color:var(--line)] bg-[color:var(--card)] p-3 shadow-[var(--shadow-card)]">
+        <SettingsRow
+          icon={LogoutCurve}
+          title={copy.logout}
+          danger
+          onClick={() => {
+            logout()
+            navigate('/language', { replace: true })
+          }}
+          right={null}
+        />
+      </div>
+
+      <Sheet open={langOpen} onClose={() => setLangOpen(false)} title={copy.pickLang}>
+        <div className="space-y-2 pb-4">
+          {(['uz', 'ru'] as Lang[]).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => {
+                setLanguage(l)
+                setLangOpen(false)
+                haptic()
+              }}
+              className={cn(
+                'flex h-12 w-full items-center justify-between rounded-[16px] px-4 text-[15px] font-semibold transition sy-ring',
+                lang === l
+                  ? 'bg-[color:var(--blue)] text-white'
+                  : 'bg-[color:var(--canvas)] text-[color:var(--ink)]'
+              )}
+            >
+              {l === 'uz' ? "O'zbekcha" : 'Русский'}
+              {lang === l ? <span className="text-[12px] opacity-80">✓</span> : null}
+            </button>
+          ))}
         </div>
-      ) : null}
+      </Sheet>
     </div>
   )
 }

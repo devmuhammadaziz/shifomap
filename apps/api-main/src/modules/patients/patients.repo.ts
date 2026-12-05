@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb"
-import { getDb, PATIENTS_COLLECTION } from "@/db/mongo"
+import { getDb, PATIENTS_COLLECTION, TELEGRAM_USERS_COLLECTION } from "@/db/mongo"
 import type { PatientDoc } from "./patients.model"
 import type { PatientLanguage } from "./patients.model"
 import { uzPhoneLookupValues } from "./patients.model"
@@ -117,6 +117,20 @@ export async function updatePatientLastLogin(patientId: ObjectId): Promise<void>
     { _id: patientId },
     { $set: { "auth.lastLoginAt": now, updatedAt: now } }
   )
+}
+
+/** Keep telegram_users.name in sync with patients.fullName (bot UI uses telegram_users). */
+export async function syncTelegramUserProfile(
+  tgChatId: number,
+  data: { name?: string; lang?: PatientLanguage }
+): Promise<void> {
+  if (!tgChatId) return
+  const set: Record<string, unknown> = { updatedAt: new Date() }
+  if (data.name !== undefined) set.name = data.name
+  if (data.lang !== undefined) set.lang = data.lang === "en" ? "uz" : data.lang
+  if (Object.keys(set).length <= 1) return
+  const db = getDb()
+  await db.collection(TELEGRAM_USERS_COLLECTION).updateOne({ tgChatId }, { $set: set })
 }
 
 export async function updatePatientProfile(

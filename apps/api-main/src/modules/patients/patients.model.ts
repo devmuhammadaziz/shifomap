@@ -167,6 +167,16 @@ export const authTelegramBotBodySchema = z.object({
 })
 export type AuthTelegramBotBody = z.infer<typeof authTelegramBotBodySchema>
 
+/** Bot → API: sync profile fields onto the linked patient (single source of truth). */
+export const updateTelegramBotProfileBodySchema = z.object({
+  tgChatId: z.number().int(),
+  fullName: z.string().min(1).max(128).optional(),
+  gender: z.enum(["male", "female"]).optional(),
+  age: z.number().int().min(1).max(150).nullable().optional(),
+  language: z.enum(["uz", "ru", "en"]).optional(),
+})
+export type UpdateTelegramBotProfileBody = z.infer<typeof updateTelegramBotProfileBodySchema>
+
 /** WebApp → API: login with Telegram WebApp initData. */
 export const authTelegramWebappBodySchema = z.object({
   initData: z.string().min(1),

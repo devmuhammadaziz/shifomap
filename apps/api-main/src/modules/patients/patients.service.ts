@@ -15,6 +15,7 @@ import {
   upsertPatientExpoPushToken,
   insertTgLoginCode,
   consumeTgLoginCode,
+  syncTelegramUserProfile,
 } from "./patients.repo"
 import { createHmac, timingSafeEqual, randomBytes } from "crypto"
 import { logger } from "@/common/logger"
@@ -28,6 +29,7 @@ import type {
   CreateTelegramLoginCodeBody,
   CompleteProfileBody,
   UpdatePatientBody,
+  UpdateTelegramBotProfileBody,
   ChangePatientPasswordBody,
 } from "./patients.model"
 import { mapDocToPublicPatient, normalizeUzPhone } from "./patients.model"
@@ -300,6 +302,18 @@ export async function getMe(patientId: string) {
   return mapDocToPublicPatient(patient)
 }
 
+async function mirrorPatientToTelegramUser(patient: {
+  telegramChatId?: number | null
+  fullName?: string
+  preferences?: { language?: PatientLanguage }
+}) {
+  if (typeof patient.telegramChatId !== "number") return
+  await syncTelegramUserProfile(patient.telegramChatId, {
+    name: patient.fullName,
+    lang: patient.preferences?.language,
+  })
+}
+
 export async function completeProfile(patientId: string, body: CompleteProfileBody) {
   if (!ObjectId.isValid(patientId)) throw badRequest("Invalid patient ID")
   const patient = await findPatientById(toObjectId(patientId))
@@ -310,6 +324,7 @@ export async function completeProfile(patientId: string, body: CompleteProfileBo
     age: body.age,
   })
   if (!updated) throw badRequest("Failed to update profile")
+  await mirrorPatientToTelegramUser(updated)
   return mapDocToPublicPatient(updated)
 }
 
@@ -332,6 +347,29 @@ export async function updateMe(patientId: string, body: UpdatePatientBody) {
     updates["preferences.notificationsEnabled"] = body.preferences.notificationsEnabled
   const updated = await updatePatientProfile(toObjectId(patientId), updates)
   if (!updated) throw badRequest("Failed to update profile")
+  await mirrorPatientToTelegramUser(updated)
+  return mapDocToPublicPatient(updated)
+}
+
+/** Bot settings → patients collection (then mirrored back to telegram_users). */
+export async function updateProfileFromTelegramBot(body: UpdateTelegramBotProfileBody) {
+  const patient = await findPatientByTelegramChatId(body.tgChatId)
+  if (!patient) throw badRequest("Patient not linked for this Telegram account")
+  if (patient.status !== "active") throw unauthorized("Account is not active")
+
+  const updates: Parameters<typeof updatePatientProfile>[1] = {}
+  if (body.fullName !== undefined) updates.fullName = body.fullName.trim()
+  if (body.gender !== undefined) updates.gender = body.gender
+  if (body.age !== undefined) updates.age = body.age
+  if (body.language !== undefined) updates["preferences.language"] = body.language
+
+  if (Object.keys(updates).length === 0) {
+    return mapDocToPublicPatient(patient)
+  }
+
+  const updated = await updatePatientProfile(patient._id, updates)
+  if (!updated) throw badRequest("Failed to update profile")
+  await mirrorPatientToTelegramUser(updated)
   return mapDocToPublicPatient(updated)
 }
 
@@ -422,6 +460,9 @@ export async function authTelegramBot(body: AuthTelegramBotBody) {
   })
   if (!linked) throw badRequest("Failed to link Telegram account")
   if (linked.status !== "active") throw unauthorized("Account is not active")
+
+  // Keep telegram_users display name aligned with patient
+  await mirrorPatientToTelegramUser(linked)
 
   return {
     patientId: linked._id.toHexString(),

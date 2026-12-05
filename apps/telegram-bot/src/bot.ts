@@ -17,7 +17,11 @@ import {
 } from "./db/telegram-users.repo.js"
 import { getLang, t, type Lang } from "./i18n.js"
 import { generateHealthReply } from "./ai/openai.js"
-import { upsertPatientFromBot, createWebappLoginCode } from "./patient-api.js"
+import {
+  upsertPatientFromBot,
+  updatePatientProfileFromBot,
+  createWebappLoginCode,
+} from "./patient-api.js"
 
 const bot = new Telegraf(env.TELEGRAM_BOT_TOKEN)
 const GROUP_CHAT_ID = env.TELEGRAM_GROUP_CHAT_ID
@@ -124,6 +128,8 @@ async function replyMenu(
 async function rememberLang(chatId: number, l: Lang) {
   userLang.set(chatId, l)
   await setUserLang(chatId, l).catch(() => null)
+  // Keep webapp patient.preferences.language in sync when account is linked
+  void updatePatientProfileFromBot({ tgChatId: chatId, language: l }).catch(() => null)
 }
 
 async function restoreLang(chatId: number): Promise<Lang | null> {
@@ -665,7 +671,14 @@ bot.on(message("text"), async (ctx) => {
       return
     }
     const newName = text.trim() || user.name
-    await updateUserName(chatId, newName)
+    // Single source of truth: patients.fullName (also mirrors telegram_users.name)
+    try {
+      await updatePatientProfileFromBot({ tgChatId: chatId, fullName: newName })
+    } catch (err) {
+      console.error("[telegram-bot] profile sync", err)
+      // Still update local bot cache so chat UX works offline from API
+      await updateUserName(chatId, newName)
+    }
     await replyMenu(ctx, msg.nameUpdated)
     return
   }
