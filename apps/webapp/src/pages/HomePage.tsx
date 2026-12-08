@@ -1,11 +1,17 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight2,
+  Building,
+  CallCalling,
+  Health,
+  Hospital,
+  MagicStar,
+  Setting4,
   SearchNormal1,
   Star1,
+  Timer1,
 } from 'iconsax-react'
-import { HeroSymbol, type HeroVariant } from '@/components/onboarding'
 import { ErrorState, Skeleton, SkeletonCard } from '@/components/ui'
 import { useHomeData } from '@/hooks/use-home-data'
 import {
@@ -16,24 +22,72 @@ import {
 } from '@/data/home-mock'
 import { cn } from '@/lib/cn'
 
-const QUICK: {
+type QuickTile = {
   key: string
   title: string
+  caption: string
   path: string
-  variant: HeroVariant
-  accent?: 'blue' | 'ink' | 'amber'
+  icon: typeof MagicStar
+  tile: string
+  iconColor: string
   badgeKey?: 'pills'
-}[] = [
-  { key: 'ai', title: 'AI Doktor', path: '/ai-chat', variant: 'sparkle', accent: 'blue' },
-  { key: 'book', title: 'Bron qilish', path: '/doctor-search', variant: 'calendar', accent: 'amber' },
-  { key: 'clinic', title: 'Klinikalar', path: '/clinics', variant: 'cross', accent: 'blue' },
+}
+
+const QUICK: QuickTile[] = [
+  {
+    key: 'ai',
+    title: 'AI Doktor',
+    caption: 'Suhbat',
+    path: '/ai-chat',
+    icon: MagicStar,
+    tile: 'bg-[#DBEAFE]',
+    iconColor: '#2563EB',
+  },
   {
     key: 'pills',
     title: 'Dori eslatma',
+    caption: 'Vaqtida ichish',
     path: '/pill-reminder',
-    variant: 'shield',
-    accent: 'amber',
+    icon: Timer1,
+    tile: 'bg-[#FEF3C7]',
+    iconColor: '#D97706',
     badgeKey: 'pills',
+  },
+  {
+    key: 'clinic',
+    title: 'Klinikalar',
+    caption: 'Topish va bron',
+    path: '/clinics',
+    icon: Building,
+    tile: 'bg-[#DBEAFE]',
+    iconColor: '#1E3A8A',
+  },
+  {
+    key: 'quiz',
+    title: '10 ta savol',
+    caption: 'Holatingizni baholang',
+    path: '/health-test',
+    icon: Health,
+    tile: 'bg-[#FCE7F3]',
+    iconColor: '#DB2777',
+  },
+  {
+    key: 'visit',
+    title: 'Uyga chaqirish',
+    caption: 'Shifokor uyingizga',
+    path: '/home-visit-request',
+    icon: CallCalling,
+    tile: 'bg-[#D1FAE5]',
+    iconColor: '#059669',
+  },
+  {
+    key: 'aid',
+    title: 'Birinchi yordam',
+    caption: 'Tezkor maslahat',
+    path: '/first-aid',
+    icon: Hospital,
+    tile: 'bg-[#E0F2FE]',
+    iconColor: '#0284C7',
   },
 ]
 
@@ -41,39 +95,13 @@ function HomeLoading() {
   return (
     <div className="space-y-4">
       <Skeleton className="h-12 w-full rounded-full" />
-      <Skeleton className="h-40 w-full rounded-[36px]" />
+      <Skeleton className="h-40 w-full rounded-[28px]" />
       <div className="grid grid-cols-2 gap-3">
         {[1, 2, 3, 4].map((i) => (
           <SkeletonCard key={i} lines={2} />
         ))}
       </div>
     </div>
-  )
-}
-
-function OutlineCircle({
-  onClick,
-  children,
-  className,
-  'aria-label': ariaLabel,
-}: {
-  onClick?: () => void
-  children: ReactNode
-  className?: string
-  'aria-label'?: string
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={ariaLabel}
-      onClick={onClick}
-      className={cn(
-        'flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)] bg-transparent transition active:scale-94 active:bg-[color:var(--blue)] active:text-white sy-ring',
-        className
-      )}
-    >
-      {children}
-    </button>
   )
 }
 
@@ -97,23 +125,33 @@ export function HomePage() {
   }
 
   return (
-    <div className="space-y-5">
-      {/* Search pill */}
-      <label className="relative block">
-        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2">
-          <SearchNormal1 size={18} color="var(--ink-3)" variant="Linear" />
-        </span>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') submitSearch()
-          }}
-          placeholder="Klinika, shifokor yoki xizmat..."
-          aria-label="Qidirish"
-          className="h-12 w-full rounded-full border-[1.5px] border-[color:var(--line)] bg-[color:var(--card)] pl-11 pr-4 text-[15px] font-medium text-[color:var(--ink)] outline-none placeholder:text-[color:var(--ink-3)] focus:border-[color:var(--blue)] focus:shadow-[var(--ring)]"
-        />
-      </label>
+    <div className="space-y-4">
+      {/* Search pill + filter */}
+      <div className="flex items-center gap-2">
+        <label className="relative block min-w-0 flex-1">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2">
+            <SearchNormal1 size={18} color="#94A3B8" variant="Linear" />
+          </span>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') submitSearch()
+            }}
+            placeholder="Qidirish"
+            aria-label="Qidirish"
+            className="h-12 w-full rounded-full border-0 bg-[#F1F5F9] pl-11 pr-12 text-[15px] font-medium text-[color:var(--ink)] outline-none placeholder:text-[#94A3B8] focus:ring-4 focus:ring-[rgba(37,99,235,0.15)]"
+          />
+          <button
+            type="button"
+            aria-label="Filtr"
+            onClick={() => navigate('/services')}
+            className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[#64748B] transition active:scale-95 sy-ring"
+          >
+            <Setting4 size={18} color="currentColor" variant="Linear" />
+          </button>
+        </label>
+      </div>
 
       {isLoading && !data ? (
         <HomeLoading />
@@ -121,43 +159,55 @@ export function HomePage() {
         <ErrorState onRetry={() => void refetch()} />
       ) : (
         <>
-          {/* Hero card */}
-          <section className="relative overflow-hidden rounded-[36px] bg-[color:var(--card)] p-6 shadow-[var(--shadow-card)]">
-            <div className="relative z-[1] max-w-[70%]">
-              <p className="text-overline mb-2">Siz uchun</p>
-              <h2 className="text-h2 text-[color:var(--ink)]">
-                {hasNext ? 'Keyingi tashrif tayyor' : 'Xizmatlarni toping'}
+          {/* Blue hero banner */}
+          <section className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#3B82F6_0%,#1D4ED8_55%,#1E3A8A_100%)] p-5 shadow-[0_12px_28px_-12px_rgba(37,99,235,0.45)]">
+            <div className="relative z-[1] max-w-[68%]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/70">
+                Siz uchun
+              </p>
+              <h2 className="mt-2 text-[22px] font-extrabold leading-[1.2] tracking-[-0.02em] text-white">
+                {hasNext ? 'Keyingi tashrif tayyor' : "Shifokor bilan bog'laning"}
               </h2>
-              <p className="mt-2 text-body">
+              <p className="mt-1.5 text-[13px] font-medium leading-snug text-white/80">
                 {hasNext
                   ? `${nextDateLabel} · ${next!.scheduledTime}`
-                  : 'Kerakli xizmatni tanlang va bron qiling'}
+                  : 'Bir necha daqiqada bron qiling'}
               </p>
-              <div className="mt-5">
-                <OutlineCircle
-                  aria-label={hasNext ? 'Koʻrish' : 'Xizmatlarni topish'}
-                  onClick={() =>
-                    navigate(hasNext ? `/appointment/${next!.id}` : '/services')
-                  }
-                >
-                  <ArrowRight2 size={18} color="currentColor" variant="Linear" />
-                </OutlineCircle>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(hasNext ? `/appointment/${next!.id}` : '/doctor-search')
+                }
+                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-bold text-[#1D4ED8] shadow-sm transition active:scale-95 sy-ring"
+              >
+                {hasNext ? "Ko'rish" : 'Bron qilish'}
+                <ArrowRight2 size={16} color="#1D4ED8" variant="Linear" />
+              </button>
+            </div>
+
+            {/* Decorative hospital orb */}
+            <div
+              className="pointer-events-none absolute -right-3 top-1/2 flex h-[132px] w-[132px] -translate-y-1/2 items-center justify-center rounded-full bg-white/15"
+              aria-hidden
+            >
+              <div className="flex h-[96px] w-[96px] items-center justify-center rounded-full bg-white/20">
+                <Hospital size={48} color="#FFFFFF" variant="Bulk" />
               </div>
             </div>
-            <div className="pointer-events-none absolute -bottom-2 -right-2 opacity-95">
-              <HeroSymbol variant="cross" size="mini" className="!h-28 !w-28 scale-150" />
-            </div>
-            <span
-              className="pointer-events-none absolute right-8 top-6 h-2 w-2 rounded-full bg-[color:var(--amber)]"
+            <div
+              className="pointer-events-none absolute -bottom-10 -left-8 h-28 w-28 rounded-full bg-white/10"
               aria-hidden
             />
           </section>
 
-          {/* Quick actions */}
+          {/* Tezkor grid */}
           <section>
-            <h2 className="mb-3 text-h2 text-[color:var(--ink)]">Tezkor</h2>
+            <h2 className="mb-3 text-[20px] font-bold tracking-[-0.02em] text-[#0F172A]">
+              Tezkor
+            </h2>
             <div className="grid grid-cols-2 gap-3">
               {QUICK.map((action) => {
+                const Icon = action.icon
                 const badge =
                   action.badgeKey === 'pills' && todaysPillCount > 0 ? todaysPillCount : 0
                 return (
@@ -165,97 +215,101 @@ export function HomePage() {
                     key={action.key}
                     type="button"
                     onClick={() => navigate(action.path)}
-                    className="relative flex min-h-[120px] flex-col items-start rounded-[28px] bg-[color:var(--card)] p-4 text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring"
+                    className="relative flex min-h-[118px] flex-col items-start rounded-[20px] border border-[#E2E8F0] bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition active:scale-[0.98] sy-ring"
                   >
                     {badge > 0 ? (
-                      <span className="absolute right-3 top-3 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[color:var(--amber)] px-1.5 text-[11px] font-bold text-white">
+                      <span className="absolute right-3 top-3 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F59E0B] px-1.5 text-[11px] font-bold text-white">
                         {badge > 99 ? '99+' : badge}
                       </span>
                     ) : null}
-                    <HeroSymbol variant={action.variant} size="mini" />
-                    <p className="mt-3 text-[15px] font-semibold text-[color:var(--ink)]">
-                      {action.title}
-                    </p>
+                    <span
+                      className={cn(
+                        'flex h-11 w-11 items-center justify-center rounded-[14px]',
+                        action.tile
+                      )}
+                    >
+                      <Icon size={22} color={action.iconColor} variant="Bulk" />
+                    </span>
+                    <p className="mt-3 text-[15px] font-bold text-[#0F172A]">{action.title}</p>
+                    <p className="mt-0.5 text-[12px] font-medium text-[#64748B]">{action.caption}</p>
                   </button>
                 )
               })}
             </div>
           </section>
 
-          {/* Clinics list */}
+          {/* Clinics */}
           <section>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-h2 text-[color:var(--ink)]">Klinikalar</h2>
+              <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#0F172A]">
+                Klinikalar
+              </h2>
               <button
                 type="button"
                 onClick={() => navigate('/clinics')}
-                className="text-[13px] font-semibold text-[color:var(--ink-2)] sy-ring"
+                className="text-[13px] font-semibold text-[#64748B] sy-ring"
               >
                 Barchasi
               </button>
             </div>
-            <div className="overflow-hidden rounded-[28px] bg-[color:var(--card)] shadow-[var(--shadow-card)]">
+            <div className="overflow-hidden rounded-[20px] border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               {(data?.clinics || []).slice(0, 5).map((c, idx) => (
                 <button
                   key={c.id}
                   type="button"
                   onClick={() => navigate(`/clinic/${c.id}`)}
                   className={cn(
-                    'flex w-full min-h-16 items-center gap-3 px-4 py-3 text-left transition active:bg-[color:var(--canvas)] sy-ring',
-                    idx > 0 && 'border-t border-[color:var(--line)]'
+                    'flex w-full min-h-16 items-center gap-3 px-4 py-3 text-left transition active:bg-[#F8FAFC] sy-ring',
+                    idx > 0 && 'border-t border-[#E2E8F0]'
                   )}
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[color:var(--line)] bg-[color:var(--canvas)]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-[#EFF6FF]">
                     {c.coverUrl ? (
                       <img src={c.coverUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <HeroSymbol variant="cross" size="mini" className="!h-8 !w-8" />
+                      <Building size={20} color="#1D4ED8" variant="Bulk" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold text-[color:var(--ink)]">
-                      {c.name}
-                    </p>
-                    <p className="mt-0.5 truncate text-caption">
+                    <p className="truncate text-[15px] font-semibold text-[#0F172A]">{c.name}</p>
+                    <p className="mt-0.5 truncate text-[12px] font-medium text-[#64748B]">
                       {clinicMetaParts(c).join(' · ') || 'Klinika'}
                     </p>
                   </div>
                   {clinicShowsRating(c) && c.rating != null ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--ink-2)]">
-                      <Star1 size={12} color="var(--amber)" variant="Bulk" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-semibold text-[#B45309]">
+                      <Star1 size={12} color="#F59E0B" variant="Bulk" />
                       {c.rating.toFixed(1)}
                     </span>
                   ) : null}
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[color:var(--ink)]">
-                    <ArrowRight2 size={16} color="var(--ink)" variant="Linear" />
-                  </span>
+                  <ArrowRight2 size={16} color="#94A3B8" variant="Linear" />
                 </button>
               ))}
               {!data?.clinics?.length ? (
-                <p className="px-4 py-8 text-center text-caption">Klinikalar topilmadi</p>
+                <p className="px-4 py-8 text-center text-[13px] text-[#94A3B8]">
+                  Klinikalar topilmadi
+                </p>
               ) : null}
             </div>
           </section>
 
           {hasNext && next ? (
-            <section className="rounded-[28px] bg-[color:var(--card)] p-4 shadow-[var(--shadow-card)]">
+            <section className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <div className="mb-2 flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--blue)]" />
-                <span className="text-[12px] font-semibold text-[color:var(--ink-2)]">
-                  {next.status}
-                </span>
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+                <span className="text-[12px] font-semibold text-[#64748B]">{next.status}</span>
               </div>
-              <p className="text-[15px] font-semibold text-[color:var(--ink)]">{next.serviceTitle}</p>
-              <p className="mt-1 text-caption">
+              <p className="text-[15px] font-semibold text-[#0F172A]">{next.serviceTitle}</p>
+              <p className="mt-1 text-[13px] text-[#64748B]">
                 {next.doctorName}
                 {next.clinicName ? ` · ${next.clinicName}` : ''}
               </p>
-              <div className="mt-3 flex items-center justify-between border-t border-[color:var(--line)] pt-3">
-                <p className="text-caption">
+              <div className="mt-3 flex items-center justify-between border-t border-[#E2E8F0] pt-3">
+                <p className="text-[12px] text-[#64748B]">
                   {nextDateLabel} · {next.scheduledTime}
                 </p>
                 {next.priceLabel || next.priceUzs > 0 ? (
-                  <p className="max-w-[55%] text-right text-[14px] font-semibold tabular-nums text-[color:var(--ink)]">
+                  <p className="max-w-[55%] text-right text-[14px] font-semibold tabular-nums text-[#0F172A]">
                     {next.priceLabel || formatUzs(next.priceUzs)}
                   </p>
                 ) : null}

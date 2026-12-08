@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, Outlet, useLocation } from 'react-router-dom'
 import { BootGate } from '@/pages/BootGate'
 import { LanguagePage } from '@/pages/LanguagePage'
@@ -31,12 +32,8 @@ import { PillReminderPage } from '@/pages/PillReminderPage'
 import { MedicalHistoryPage } from '@/pages/MedicalHistoryPage'
 import { MedicalHistoryEditPage } from '@/pages/MedicalHistoryEditPage'
 import { ChatListPage, ChatThreadPage } from '@/pages/ChatPages'
-import {
-  ClinicsMapPage,
-  FirstAidIndexPage,
-  FirstAidDetailPage,
-  PrescriptionPage,
-} from '@/pages/MiscPages'
+import { ClinicsMapPage, PrescriptionPage } from '@/pages/MiscPages'
+import { FirstAidIndexPage, FirstAidDetailPage } from '@/pages/FirstAidPages'
 import { HealthTestPage } from '@/pages/HealthTestPage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
 
@@ -54,9 +51,31 @@ function RedirectHome() {
   return <Navigate to={`/app/home${loc.search}${loc.hash}`} replace />
 }
 
+/** Always open a new route at the top (home scroll must not carry over). */
+function ScrollToTop() {
+  const { pathname, search } = useLocation()
+
+  useEffect(() => {
+    const reset = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+      document.documentElement.scrollTop = 0
+      document.body.scrollTop = 0
+      const root = document.getElementById('root')
+      if (root) root.scrollTop = 0
+    }
+    reset()
+    // Layout / images can shift after paint — nudge once more
+    const id = window.requestAnimationFrame(reset)
+    return () => window.cancelAnimationFrame(id)
+  }, [pathname, search])
+
+  return null
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route path="/language" element={<LanguagePage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />

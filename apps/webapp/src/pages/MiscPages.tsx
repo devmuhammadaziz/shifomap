@@ -38,46 +38,6 @@ export function ClinicsMapPage() {
   )
 }
 
-const FIRST_AID = [
-  { slug: 'bleeding', title: 'Qon ketishi', body: 'Bosim qo‘ying, yordam chaqiring.' },
-  { slug: 'burn', title: 'Kuyish', body: 'Sovuq suv, steril bog‘lam.' },
-  { slug: 'cpr', title: 'Yurak-o‘pka reanimatsiyasi', body: '30 bosish : 2 nafas.' },
-]
-
-export function FirstAidIndexPage() {
-  const navigate = useNavigate()
-  return (
-    <div className="sy-screen sy-reveal">
-      <PageHeader title="First aid" onBack={() => navigate(-1)} />
-      {FIRST_AID.map((a) => (
-        <button
-          key={a.slug}
-          type="button"
-          className="list-row"
-          style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}
-          onClick={() => navigate(`/first-aid/${a.slug}`)}
-        >
-          <div style={{ fontWeight: 700 }}>{a.title}</div>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-export function FirstAidDetailPage() {
-  const { slug = '' } = useParams()
-  const navigate = useNavigate()
-  const article = FIRST_AID.find((a) => a.slug === slug)
-  return (
-    <div className="sy-screen sy-reveal">
-      <PageHeader title={article?.title || 'First aid'} onBack={() => navigate(-1)} />
-      <Card>
-        <p>{article?.body || '—'}</p>
-      </Card>
-    </div>
-  )
-}
-
 export function PrescriptionPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
