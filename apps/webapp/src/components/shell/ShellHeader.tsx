@@ -39,7 +39,7 @@ export function ShellHeader() {
     <header
       className={cn(
         'sticky top-0 z-40 flex items-center justify-between gap-3 px-5 pb-3 pt-[calc(12px+var(--safe-top))] transition-colors',
-        scrolled ? 'bg-white/90 backdrop-blur-md' : 'bg-transparent'
+        scrolled ? 'bg-[color:var(--canvas)]/90 backdrop-blur-md' : 'bg-transparent'
       )}
     >
       <div className="min-w-0 flex-1">

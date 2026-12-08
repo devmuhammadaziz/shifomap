@@ -159,7 +159,7 @@ function haptic() {
 function FirstAidHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <header
-      className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-[#F5F8FF]/90 px-5 backdrop-blur-md"
+      className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-[color:var(--canvas)]/90 px-5 backdrop-blur-md"
       style={{ paddingTop: 'var(--safe-top)' }}
     >
       <button
@@ -181,7 +181,7 @@ export function FirstAidIndexPage() {
   const navigate = useNavigate()
 
   return (
-    <div className="min-h-dvh bg-[#F5F8FF]">
+    <div className="min-h-dvh bg-[color:var(--canvas)]">
       <FirstAidHeader title="Birinchi yordam" onBack={() => navigate(-1)} />
 
       <div className="mx-auto w-full max-w-lg space-y-4 px-5 pb-8 pt-2">
@@ -284,7 +284,7 @@ export function FirstAidDetailPage() {
 
   if (!article) {
     return (
-      <div className="min-h-dvh bg-[#F5F8FF]">
+      <div className="min-h-dvh bg-[color:var(--canvas)]">
         <FirstAidHeader title="Birinchi yordam" onBack={() => navigate('/first-aid')} />
         <div className="px-5 py-10 text-center">
           <p className="text-[15px] font-medium text-[#64748B]">Maqola topilmadi</p>
@@ -304,7 +304,7 @@ export function FirstAidDetailPage() {
   const urgency = URGENCY_LABEL[article.urgency]
 
   return (
-    <div className="min-h-dvh bg-[#F5F8FF] pb-8">
+    <div className="min-h-dvh bg-[color:var(--canvas)] pb-8">
       <FirstAidHeader title={article.title} onBack={() => navigate('/first-aid')} />
 
       <div className="mx-auto w-full max-w-lg space-y-4 px-5 pt-2">

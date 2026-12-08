@@ -54,9 +54,9 @@ export function DoctorSearchPage() {
   }, [q])
 
   return (
-    <div className="min-h-dvh bg-[#F5F8FF]">
+    <div className="min-h-dvh bg-[color:var(--canvas)]">
       <header
-        className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-[#F5F8FF]/90 px-5 backdrop-blur-md"
+        className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-[color:var(--canvas)]/90 px-5 backdrop-blur-md"
         style={{ paddingTop: 'var(--safe-top)' }}
       >
         <button

@@ -10,7 +10,7 @@ export function PatientShell() {
   const showHomeHeader = pathname === '/app/home' || pathname.endsWith('/app/home')
 
   return (
-    <div className="relative min-h-dvh bg-[#F5F8FF] text-[color:var(--ink)]">
+    <div className="relative min-h-dvh bg-[color:var(--canvas)] text-[color:var(--ink)]">
       {showHomeHeader ? <ShellHeader /> : null}
       <main
         className="mx-auto w-full max-w-lg px-5 pt-1"

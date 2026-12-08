@@ -7,7 +7,7 @@ export function InnerShell() {
   useTelegramTheme()
 
   return (
-    <div className="relative min-h-dvh bg-bg text-text-1">
+    <div className="relative min-h-dvh bg-[color:var(--canvas)] text-text-1">
       <Atmosphere />
       <main
         className="mx-auto w-full max-w-lg"
