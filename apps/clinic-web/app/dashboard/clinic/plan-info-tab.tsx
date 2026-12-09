@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useLanguage } from '@/contexts/language-context'
 import { getApiUrl } from '@/lib/api'
 import Cookies from 'js-cookie'
@@ -10,9 +10,14 @@ import { Briefcase, Calendar, CreditCard, MapPin, MessageCircle, Users } from '@
 import { cn } from '@/lib/utils'
 
 const TELEGRAM_USERNAME = 'shifoyol_admin'
+const PRICE_LABEL = '350 000 UZS'
 
 interface PlanData {
   type: string
+  billingMode?: 'trial' | 'paid' | string
+  priceMonthly?: number
+  currency?: string
+  periodDays?: number | null
   startedAt: string
   expiresAt: string | null
   limits: {
@@ -50,6 +55,13 @@ function usageTone(pct: number) {
   return { bar: 'bg-blue-700', text: 'text-green-600' }
 }
 
+function daysLeft(expiresAt: string | null | undefined): number | null {
+  if (!expiresAt) return null
+  const ends = new Date(expiresAt).getTime()
+  if (Number.isNaN(ends)) return null
+  return Math.ceil((ends - Date.now()) / 86400000)
+}
+
 export function PlanInfoTab() {
   const { t } = useLanguage()
   const [clinic, setClinic] = useState<ClinicData | null>(null)
@@ -76,6 +88,11 @@ export function PlanInfoTab() {
     fetchMyClinic()
   }, [fetchMyClinic])
 
+  const plan = clinic?.plan
+  const left = useMemo(() => daysLeft(plan?.expiresAt), [plan?.expiresAt])
+  const isTrial =
+    plan?.billingMode === 'trial' || (!plan?.billingMode && plan?.type === 'starter')
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -90,7 +107,6 @@ export function PlanInfoTab() {
     )
   }
 
-  const plan = clinic?.plan
   if (!plan) {
     return (
       <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-16">
@@ -101,7 +117,6 @@ export function PlanInfoTab() {
     )
   }
 
-  const planTypeLabel = plan.type === 'pro' ? 'Pro' : 'Starter'
   const limits = plan.limits
   const stats = clinic?.stats
   const branchesCount = stats?.branchesCount ?? 0
@@ -139,6 +154,10 @@ export function PlanInfoTab() {
     ? new Date(plan.expiresAt).toLocaleDateString()
     : t.clinicPlan.noExpiry
 
+  const statusLabel = isTrial
+    ? t.clinicPlan.trialLabel || 'Free trial'
+    : t.clinicPlan.paidLabel || 'Paid'
+
   return (
     <div className="w-full space-y-6">
       <Card className="rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -157,8 +176,11 @@ export function PlanInfoTab() {
                 <CreditCard className="h-4 w-4 text-blue-700" size={16} variant="Bold" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-blue-700">{planTypeLabel}</p>
-                <p className="text-[11px] text-slate-500">{t.clinicPlan.currentPlan}</p>
+                <p className="text-sm font-semibold text-blue-700">
+                  {PRICE_LABEL}
+                  <span className="font-medium text-slate-500"> / 30 {t.clinicPlan.daysShort || 'kun'}</span>
+                </p>
+                <p className="text-[11px] text-slate-500">{statusLabel}</p>
               </div>
             </div>
 
@@ -173,6 +195,22 @@ export function PlanInfoTab() {
                 {t.clinicPlan.expiresAt}:{' '}
                 <span className="font-medium text-slate-700">{expiryLabel}</span>
               </span>
+              {left != null ? (
+                <span
+                  className={cn(
+                    'inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold',
+                    left <= 3
+                      ? 'bg-red-50 text-red-700'
+                      : left <= 10
+                        ? 'bg-amber-50 text-amber-700'
+                        : 'bg-slate-100 text-slate-600'
+                  )}
+                >
+                  {left < 0
+                    ? t.clinicPlan.expired || 'Muddati tugagan'
+                    : `${left} ${t.clinicPlan.daysLeft || 'kun qoldi'}`}
+                </span>
+              ) : null}
             </div>
           </div>
         </CardContent>

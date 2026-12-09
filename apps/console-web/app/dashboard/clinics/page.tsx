@@ -16,13 +16,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
   Table,
   TableBody,
   TableCell,
@@ -40,7 +33,13 @@ interface Clinic {
   clinicDisplayName: string
   clinicUniqueName: string
   status: string
-  plan?: { type: string; startedAt: string; expiresAt: string | null }
+  plan?: {
+    type: string
+    billingMode?: string
+    priceMonthly?: number
+    startedAt: string
+    expiresAt: string | null
+  }
   ranking?: { score: number; boosted: boolean }
   rating?: { avg: number; count: number }
   owners?: Array<{
@@ -73,14 +72,15 @@ export default function ClinicsPage() {
   const [activatingClinicId, setActivatingClinicId] = useState<string | null>(null)
   const [copiedUsername, setCopiedUsername] = useState<string | null>(null)
 
-  // Create form
+  // Create form — single 350 000 UZS / 30 days plan; optional free trial
   const [formData, setFormData] = useState({
     clinicDisplayName: "",
     clinicUniqueName: "",
     ownerUserName: "",
     ownerDisplayName: "",
     ownerPassword: "",
-    plan: "starter",
+    isFreeTrial: false,
+    trialDays: "30",
   })
 
   const copyOwnerUsername = async (userName: string) => {
@@ -144,12 +144,23 @@ export default function ClinicsPage() {
     setCreating(true)
 
     try {
+      const payload = {
+        clinicDisplayName: formData.clinicDisplayName,
+        clinicUniqueName: formData.clinicUniqueName,
+        ownerUserName: formData.ownerUserName,
+        ownerDisplayName: formData.ownerDisplayName,
+        ownerPassword: formData.ownerPassword,
+        isFreeTrial: formData.isFreeTrial,
+        ...(formData.isFreeTrial
+          ? { trialDays: Math.max(1, Number(formData.trialDays) || 30) }
+          : {}),
+      }
       const response = await apiFetch(`/v1/clinics/create`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       })
 
       const data = await response.json()
@@ -171,7 +182,8 @@ export default function ClinicsPage() {
         ownerUserName: "",
         ownerDisplayName: "",
         ownerPassword: "",
-        plan: "starter",
+        isFreeTrial: false,
+        trialDays: "30",
       })
     } catch (err) {
       setError("Something went wrong")
@@ -316,20 +328,42 @@ export default function ClinicsPage() {
                   required
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="plan">Plan</Label>
-                <Select
-                  value={formData.plan}
-                  onValueChange={(value) => setFormData({ ...formData, plan: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="starter">Starter</SelectItem>
-                    <SelectItem value="pro">Pro</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="space-y-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--canvas)]/60 p-3">
+                <div>
+                  <p className="text-sm font-semibold text-[color:var(--ink)]">Obuna</p>
+                  <p className="mt-0.5 text-xs text-[color:var(--ink-3)]">
+                    Avtomatik: <span className="font-medium text-[color:var(--ink)]">350 000 UZS / 30 kun</span>
+                  </p>
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-[color:var(--ink)]">
+                  <input
+                    type="checkbox"
+                    checked={formData.isFreeTrial}
+                    onChange={(e) =>
+                      setFormData({ ...formData, isFreeTrial: e.target.checked })
+                    }
+                    className="h-4 w-4 rounded border-[color:var(--line)] accent-blue-700"
+                  />
+                  Free (sinov muddati)
+                </label>
+                {formData.isFreeTrial ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="trialDays">Bepul kunlar soni</Label>
+                    <Input
+                      id="trialDays"
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={formData.trialDays}
+                      onChange={(e) => setFormData({ ...formData, trialDays: e.target.value })}
+                      required
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-[color:var(--ink-3)]">
+                    Toʻlovli obuna: muddat bugundan +30 kun hisoblanadi.
+                  </p>
+                )}
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
@@ -389,7 +423,11 @@ export default function ClinicsPage() {
                       </Badge>
                     </div>
                     <p className="mt-2 text-[12px] font-medium text-[color:var(--ink-3)]">
-                      Plan: {clinic.plan?.type || "N/A"} · {formatDateTime(clinic.updatedAt)}
+                      Obuna:{" "}
+                      {clinic.plan?.billingMode === "trial" || clinic.plan?.type === "starter"
+                        ? "Free trial"
+                        : "350 000 UZS / oy"}{" "}
+                      · {formatDateTime(clinic.updatedAt)}
                     </p>
                     <div className="mt-3 flex flex-col gap-2">
                       {clinic.status === "inactive" ? (
@@ -491,7 +529,10 @@ export default function ClinicsPage() {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="capitalize font-medium">
-                            {clinic.plan?.type || "N/A"}
+                            {clinic.plan?.billingMode === "trial" ||
+                            clinic.plan?.type === "starter"
+                              ? "Trial"
+                              : "Paid"}
                           </Badge>
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-sm text-[color:var(--ink-2)]">

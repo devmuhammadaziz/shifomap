@@ -18,6 +18,7 @@ import { Icon } from '../components/icons/Icon';
 import { FeatureNotice } from '../components/ui';
 import { disabledFeatureFromError, featureMessage, isFeatureOn } from '../lib/clinic-features';
 import { getClinicDetail, getServiceById, createBooking, getBookedSlots, getApiErrorMessage, type ClinicDetailPublic, type ClinicDoctorPublic, type ClinicBranchPublic, type ClinicServicePublic } from '../lib/api';
+import { filterSlotsAgainstBusy } from '../lib/booking-slots';
 import { useAuthStore } from '../store/auth-store';
 import { useThemeStore } from '../store/theme-store';
 import { useNotificationStore } from '../store/notification-store';
@@ -239,22 +240,26 @@ export default function BookScreen() {
     return getSlotsForDoctorAndDate(selectedDoctor.schedule, service.durationMin, selectedDate);
   }, [selectedDoctor, selectedDate, service]);
 
-  // Fetch booked times from the server
-  const [bookedTimes, setBookedTimes] = useState<string[]>([]);
+  // Fetch doctor busy intervals (all services, duration-aware)
+  const [busyIntervals, setBusyIntervals] = useState<
+    Array<{ start: string; end: string; durationMin: number }>
+  >([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
 
   useEffect(() => {
     if (!clinicId || !selectedDoctorId || !selectedDate) {
-      setBookedTimes([]);
+      setBusyIntervals([]);
       return;
     }
     let cancelled = false;
     setLoadingSlots(true);
     getBookedSlots(clinicId, selectedDoctorId, selectedDate)
-      .then((times) => { if (!cancelled) setBookedTimes(times); })
+      .then((payload) => {
+        if (!cancelled) setBusyIntervals(payload.busyIntervals || []);
+      })
       .catch(() => {
         if (!cancelled) {
-          setBookedTimes([]);
+          setBusyIntervals([]);
           Alert.alert(
             language === 'ru' ? 'Ошибка' : 'Xato',
             language === 'ru'
@@ -267,10 +272,11 @@ export default function BookScreen() {
     return () => { cancelled = true; };
   }, [clinicId, selectedDoctorId, selectedDate, language]);
 
-  // Available slots = schedule slots minus already-booked times
+  // Available slots = schedule slots minus any doctor overlap (any service)
   const slots = useMemo(() => {
-    return allSlots.filter((s) => !bookedTimes.includes(s));
-  }, [allSlots, bookedTimes]);
+    const durationMin = service?.durationMin || 30;
+    return filterSlotsAgainstBusy(allSlots, durationMin, busyIntervals);
+  }, [allSlots, busyIntervals, service?.durationMin]);
 
   // Determine the empty state reason
   const isNotWorkingDay = allSlots.length === 0 && !!selectedDate && !!selectedDoctor;

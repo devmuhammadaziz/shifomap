@@ -12,7 +12,7 @@ import {
   findBookingsByClinicId,
   findBookingsByDoctorId,
   updateBookingStatusByClinic,
-  findBookedTimesForDoctorOnDate,
+  findDoctorBookingsOnDate,
 } from "./bookings.repo"
 import type { BookingDoc, BookingStatus } from "./bookings.model"
 import type { CreateBookingBody } from "./bookings.model"
@@ -20,6 +20,11 @@ import { findPatientsByIds } from "@/modules/patients/patients.repo"
 import { notifyBookingEvent } from "@/modules/notifications/notifications.service"
 import { badRequest, forbidden, notFound, unauthorized } from "@/common/errors"
 import { toObjectId } from "@/common/utils/id"
+import {
+  makeBusyInterval,
+  slotConflictsWithBusy,
+  type BusyInterval,
+} from "@/modules/clinics/clinic-slots.util"
 
 function getClinicDisplayNames(clinic: ClinicDoc | null, booking: BookingDoc) {
   if (!clinic) return { clinicDisplayName: "", serviceTitle: "", doctorName: null as string | null, branchName: null as string | null }
@@ -32,6 +37,24 @@ function getClinicDisplayNames(clinic: ClinicDoc | null, booking: BookingDoc) {
     doctorName: doctor ? doctor.fullName : null,
     branchName: branch ? branch.name : null,
   }
+}
+
+function serviceDurationMin(clinic: ClinicDoc, serviceId: ObjectId): number {
+  const service = (clinic.services ?? []).find((s) => s._id.equals(serviceId))
+  const raw = Number(service?.durationMin)
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 30
+}
+
+/** Doctor busy windows for a date across ALL services (duration-aware). */
+export async function getDoctorBusyIntervals(
+  clinic: ClinicDoc,
+  doctorId: ObjectId,
+  scheduledDate: string
+): Promise<BusyInterval[]> {
+  const rows = await findDoctorBookingsOnDate(clinic._id, doctorId, scheduledDate)
+  return rows.map((row) =>
+    makeBusyInterval(row.scheduledTime, serviceDurationMin(clinic, row.serviceId))
+  )
 }
 
 export async function createBooking(userId: string, body: CreateBookingBody) {
@@ -54,11 +77,14 @@ export async function createBooking(userId: string, body: CreateBookingBody) {
   date.setHours(hours, minutes, 0, 0)
   const scheduledAt = date
 
-  // Prevent double-booking: check if doctor already has an active booking at this time
+  // Doctor-based conflict: any overlapping appointment (any service) blocks this slot
   if (doctorId) {
-    const bookedTimes = await findBookedTimesForDoctorOnDate(clinicId, doctorId, body.scheduledDate)
-    if (bookedTimes.includes(body.scheduledTime)) {
-      throw badRequest("This time slot is already booked. Please select a different time.")
+    const durationMin = serviceDurationMin(clinic, serviceId)
+    const busy = await getDoctorBusyIntervals(clinic, doctorId, body.scheduledDate)
+    if (slotConflictsWithBusy(body.scheduledTime, durationMin, busy)) {
+      throw badRequest(
+        "This doctor is already booked for overlapping time. Please select a different time."
+      )
     }
   }
 
@@ -96,8 +122,19 @@ export async function createBooking(userId: string, body: CreateBookingBody) {
 export async function getBookedSlots(clinicId: string, doctorId: string, date: string) {
   const cId = toObjectId(clinicId)
   const dId = toObjectId(doctorId)
-  const bookedTimes = await findBookedTimesForDoctorOnDate(cId, dId, date)
-  return bookedTimes
+  const clinic = await findClinicById(cId)
+  if (!clinic) {
+    return { bookedTimes: [] as string[], busyIntervals: [] as BusyInterval[] }
+  }
+  const busyIntervals = await getDoctorBusyIntervals(clinic, dId, date)
+  return {
+    bookedTimes: busyIntervals.map((b) => b.start),
+    busyIntervals: busyIntervals.map((b) => ({
+      start: b.start,
+      end: b.end,
+      durationMin: b.durationMin,
+    })),
+  }
 }
 
 export async function getClinicBookings(auth: { role?: string; clinicId?: string; sub: string }, options?: { status?: BookingDoc["status"] }) {

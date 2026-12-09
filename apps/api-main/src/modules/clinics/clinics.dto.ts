@@ -8,7 +8,8 @@ export interface CreateClinicRequest {
   ownerUserName: string
   ownerDisplayName: string
   ownerPassword: string
-  plan?: "starter" | "pro"
+  isFreeTrial?: boolean
+  trialDays?: number
 }
 
 export interface LoginClinicOwnerRequest {

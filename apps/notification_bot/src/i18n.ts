@@ -9,9 +9,10 @@ export const copy = {
     linked: (name: string) =>
       `👋 Salom, <b>${name}</b>\n\n✅ Telegram ulandi.\n\nShu yerga keladi:\n🆕 yangi bron\n🚫 bemor bekor qilishi\n⭐ baho va sharh\n💳 to'lov\n🔔 eslatma\n\nBronni shu yerdan tasdiqlash yoki bekor qilish mumkin.`,
     ownerLinked: (name: string) =>
-      `👋 Salom, <b>${name}</b>\n\n✅ Klinika hisobi ulandi.\n\nShu yerga keladi:\n📅 obuna tugashiga 10 kun qolganda\n⏳ shifokor 12 soat tasdiqlamagan bron\n⭐ barcha shifokor va xizmat baholari\n\nKechikkan bronni shu yerdan tasdiqlash yoki bekor qilish mumkin.`,
+      `👋 Salom, <b>${name}</b>\n\n✅ Klinika hisobi ulandi.\n\nShu yerga keladi:\n📅 obuna tugashiga 10 / 3 / 2 kun qolganda eslatma\n⏳ shifokor 12 soat tasdiqlamagan bron\n⭐ barcha shifokor va xizmat baholari\n\nKechikkan bronni shu yerdan tasdiqlash yoki bekor qilish mumkin.`,
     subTitle: "Obuna eslatmasi",
     subDays: (n: number) => `${n} kun qoldi`,
+    subRenewHint: "Obunani yangilash uchun @shifoyol_admin bilan bog'laning (350 000 UZS / 30 kun).",
     staleTitle: "Shifokor 12 soatdan beri tasdiqlamadi",
     clinicWord: "Klinika",
     planWord: "Tarif",
@@ -49,9 +50,10 @@ export const copy = {
     linked: (name: string) =>
       `👋 Здравствуйте, <b>${name}</b>\n\n✅ Telegram подключён.\n\nСюда придёт:\n🆕 новая запись\n🚫 отмена пациентом\n⭐ оценка и отзыв\n💳 оплата\n🔔 напоминание\n\nЗапись можно подтвердить или отменить прямо здесь.`,
     ownerLinked: (name: string) =>
-      `👋 Здравствуйте, <b>${name}</b>\n\n✅ Аккаунт клиники подключён.\n\nСюда придёт:\n📅 напоминание за 10 дней до конца подписки\n⏳ запись, которую врач не подтвердил 12 часов\n⭐ оценки всех врачей и услуг\n\nТакую запись можно подтвердить или отменить прямо здесь.`,
+      `👋 Здравствуйте, <b>${name}</b>\n\n✅ Аккаунт клиники подключён.\n\nСюда придёт:\n📅 напоминания за 10 / 3 / 2 дня до конца подписки\n⏳ запись, которую врач не подтвердил 12 часов\n⭐ оценки всех врачей и услуг\n\nТакую запись можно подтвердить или отменить прямо здесь.`,
     subTitle: "Напоминание о подписке",
     subDays: (n: number) => `осталось ${n} дн.`,
+    subRenewHint: "Чтобы продлить подписку, напишите @shifoyol_admin (350 000 UZS / 30 дней).",
     staleTitle: "Врач не подтвердил запись 12 часов",
     clinicWord: "Клиника",
     planWord: "Тариф",

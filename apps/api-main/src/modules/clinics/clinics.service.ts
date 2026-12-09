@@ -72,8 +72,8 @@ import { randomBytes } from "crypto"
 import { ObjectId } from "mongodb"
 import { getDb, CLINICS_COLLECTION } from "@/db/mongo"
 import type { ClinicDoc } from "./clinics.model"
-import { getSlotsForDoctorAndDate } from "./clinic-slots.util"
-import { findBookedTimesForDoctorOnDate } from "@/modules/bookings/bookings.repo"
+import { filterSlotsAgainstBusy, getSlotsForDoctorAndDate } from "./clinic-slots.util"
+import { getDoctorBusyIntervals } from "@/modules/bookings/bookings.service"
 import { listPublicServiceCategories, assertActiveServiceCategory } from "@/modules/service-categories/service-categories.service"
 import { ensureServiceCategoriesReady } from "@/modules/service-categories/service-categories.repo"
 
@@ -96,11 +96,12 @@ export async function createClinic(body: CreateClinicBody) {
   // Hash owner password
   const passwordHash = await hashPassword(body.ownerPassword)
 
-  // Create clinic with owner
+  // Create clinic with owner — single standard plan + optional free trial
   const clinic = await insertClinic({
     clinicDisplayName: body.clinicDisplayName,
     clinicUniqueName: body.clinicUniqueName,
-    plan: body.plan || "starter",
+    billingMode: body.isFreeTrial ? "trial" : "paid",
+    trialDays: body.isFreeTrial ? body.trialDays : undefined,
     owner: {
       userName: body.ownerUserName,
       displayName: body.ownerDisplayName,
@@ -297,7 +298,7 @@ export async function permanentlyDeleteClinic(clinicId: string) {
 }
 
 /**
- * Change clinic plan
+ * Renew / set clinic subscription (console). Single 350 000 UZS / 30 days plan.
  */
 export async function changeClinicPlan(clinicId: string, body: ChangePlanBody) {
   const clinic = await findClinicById(toObjectId(clinicId))
@@ -305,12 +306,20 @@ export async function changeClinicPlan(clinicId: string, body: ChangePlanBody) {
     throw notFound("Clinic not found")
   }
 
-  const success = await updateClinicPlan(clinicId, body.plan)
+  const success = await updateClinicPlan(clinicId, {
+    billingMode: body.billingMode,
+    trialDays: body.trialDays,
+    currentExpiresAt: clinic.plan.expiresAt,
+  })
   if (!success) {
-    throw badRequest("Failed to update clinic plan")
+    throw badRequest("Failed to update clinic subscription")
   }
 
-  return { message: "Clinic plan updated successfully", plan: body.plan }
+  const updated = await findClinicById(toObjectId(clinicId))
+  return {
+    message: "Clinic subscription updated successfully",
+    plan: updated ? mapDocToPublicClinic(updated).plan : body.billingMode,
+  }
 }
 
 /**
@@ -1363,9 +1372,8 @@ export async function publicDoctorSlotsBySpecialty(specialty: string, date: stri
       )
       if (!service) continue
       const allSlots = getSlotsForDoctorAndDate(doctor.schedule, service.durationMin, date)
-      const booked = await findBookedTimesForDoctorOnDate(clinic._id, doctor._id, date)
-      const bookedSet = new Set(booked)
-      const free = allSlots.filter((t) => !bookedSet.has(t))
+      const busy = await getDoctorBusyIntervals(clinic, doctor._id, date)
+      const free = filterSlotsAgainstBusy(allSlots, service.durationMin, busy)
       for (const time of free) {
         if (slots.length >= cap) break
         slots.push({

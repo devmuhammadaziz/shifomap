@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Button,
@@ -10,12 +10,52 @@ import {
 } from '@/components/ui'
 import { StickyCtaBar } from '@/components/detail/DetailCover'
 import { createBooking, getClinicDetail, getDoctorSlots } from '@/lib/api'
+import {
+  normalizeBusyPayload,
+  slotConflictsWithBusy,
+  type BusyInterval,
+} from '@/lib/booking-slots'
 import { useAuthStore } from '@/store/auth-store'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/cn'
 
 function dateStr(d: Date) {
   return d.toISOString().slice(0, 10)
+}
+
+function toMinutes(hm: string) {
+  const [h, m] = hm.slice(0, 5).split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
+
+function fromMinutes(total: number) {
+  const h = String(Math.floor(total / 60)).padStart(2, '0')
+  const m = String(total % 60).padStart(2, '0')
+  return `${h}:${m}`
+}
+
+function slotsFromWeekly(
+  weekly: Array<{ day: number; from: string; to: string; lunchFrom?: string; lunchTo?: string }> | undefined,
+  dateKey: string,
+  durationMin: number,
+  busy: BusyInterval[]
+) {
+  const d = new Date(`${dateKey}T12:00:00`)
+  const day = d.getDay() === 0 ? 7 : d.getDay()
+  const wh = (weekly || []).find((w) => Number(w.day) === day)
+  if (!wh?.from || !wh?.to) return []
+  const step = Math.max(5, durationMin || 30)
+  const start = toMinutes(wh.from)
+  const end = toMinutes(wh.to === '24:00' ? '23:59' : wh.to)
+  const lunchFrom = wh.lunchFrom ? toMinutes(wh.lunchFrom) : null
+  const lunchTo = wh.lunchTo ? toMinutes(wh.lunchTo) : null
+  const out: string[] = []
+  for (let cur = start; cur + step <= end; cur += step) {
+    if (lunchFrom != null && lunchTo != null && cur >= lunchFrom && cur < lunchTo) continue
+    const slot = fromMinutes(cur)
+    if (!slotConflictsWithBusy(slot, step, busy)) out.push(slot)
+  }
+  return out
 }
 
 export function BookDoctorPage() {
@@ -49,8 +89,22 @@ export function BookDoctorPage() {
   }, [clinicId, doctorId, date, serviceId])
 
   const doctor = (clinic?.doctors || []).find((d: any) => d._id === doctorId)
-  const times: string[] = slotData?.availableTimes || slotData?.slots || slotData?.times || []
   const services: any[] = slotData?.services || []
+  const selectedService = services.find((s: any) => (s._id || s.serviceId) === serviceId)
+  const durationMin = Number(selectedService?.durationMin || 30)
+  const busyIntervals = useMemo(
+    () => normalizeBusyPayload(slotData).busyIntervals,
+    [slotData]
+  )
+  const weekly =
+    slotData?.schedule?.weekly ||
+    doctor?.schedule?.weekly ||
+    doctor?.weekly ||
+    []
+  const times = useMemo(
+    () => slotsFromWeekly(weekly, date, durationMin, busyIntervals),
+    [weekly, date, durationMin, busyIntervals]
+  )
 
   const submit = async () => {
     if (!serviceId || !time) return
@@ -128,7 +182,10 @@ export function BookDoctorPage() {
                 <button
                   key={sid}
                   type="button"
-                  onClick={() => setServiceId(sid)}
+                  onClick={() => {
+                    setServiceId(sid)
+                    setTime('')
+                  }}
                   className={cn(
                     'h-11 rounded-full px-4 text-[14px] font-bold transition sy-ring',
                     serviceId === sid

@@ -126,9 +126,12 @@ export const usersRoutes = new Elysia({ prefix: "/users" })
     }
     const aiFeedback = Object.entries(feedbackMap).map(([label, value]) => ({ label, value }))
 
-    const clinicPlanMap: Record<string, number> = { starter: 0, pro: 0 }
+    const clinicPlanMap: Record<string, number> = { trial: 0, paid: 0 }
     for (const c of clinicRows) {
-      const key = c.plan?.type || "starter"
+      const mode =
+        (c.plan as { billingMode?: string } | undefined)?.billingMode ||
+        (c.plan?.type === "pro" ? "paid" : "trial")
+      const key = mode === "paid" ? "paid" : "trial"
       clinicPlanMap[key] = (clinicPlanMap[key] || 0) + 1
     }
     const clinicsByPlan = Object.entries(clinicPlanMap).map(([label, value]) => ({ label, value }))
@@ -155,8 +158,11 @@ export const usersRoutes = new Elysia({ prefix: "/users" })
       db.collection(CLINICS_COLLECTION).countDocuments({ deletedAt: null }),
       db
         .collection(CLINICS_COLLECTION)
-        .find({ deletedAt: null, "plan.type": "pro" })
-        .project({ clinicDisplayName: 1, "plan.type": 1, status: 1, createdAt: 1 })
+        .find({
+          deletedAt: null,
+          $or: [{ "plan.billingMode": "paid" }, { "plan.type": "pro" }],
+        })
+        .project({ clinicDisplayName: 1, "plan.type": 1, "plan.billingMode": 1, status: 1, createdAt: 1 })
         .sort({ createdAt: -1 })
         .limit(12)
         .toArray() as Promise<ClinicRow[]>,
@@ -173,7 +179,11 @@ export const usersRoutes = new Elysia({ prefix: "/users" })
     const paidClinics = paidClinicsRows.map((c) => ({
       _id: c._id.toHexString(),
       name: c.clinicDisplayName ?? "Unknown clinic",
-      plan: c.plan?.type ?? "starter",
+      plan:
+        (c.plan as { billingMode?: string } | undefined)?.billingMode === "paid" ||
+        c.plan?.type === "pro"
+          ? "paid"
+          : "trial",
       status: c.status ?? "inactive",
     }))
     const dailyActiveUsers = dailyActiveRows.map((u) => ({

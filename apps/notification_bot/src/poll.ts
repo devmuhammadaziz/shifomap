@@ -382,19 +382,27 @@ async function sendSubscriptionReminders(
   const expires = new Date(raw)
   if (Number.isNaN(expires.getTime())) return
   const left = Math.ceil((expires.getTime() - Date.now()) / 86400000)
-  if (left < 1 || left > 10) return
-  const refId = expires.toISOString()
+  // Remind only at 10, 3, and 2 days remaining
+  if (left !== 10 && left !== 3 && left !== 2) return
+  const kind = left === 10 ? "sub_10d" : left === 3 ? "sub_3d" : "sub_2d"
+  const refId = `${expires.toISOString()}:${kind}`
+  const planLabel =
+    (clinic.plan as { billingMode?: string } | undefined)?.billingMode === "trial"
+      ? "Free trial"
+      : "350 000 UZS / 30 kun"
   for (const owner of owners) {
     const lang: Lang = owner.notifyLang === "ru" ? "ru" : "uz"
     const t = copy[lang]
-    if (!(await claim(owner._id, "sub_10d", refId))) continue
+    if (!(await claim(owner._id, kind, refId))) continue
     const text = [
       `📅 <b>${esc(t.subTitle)}</b>`,
       "",
       `🏥 ${esc(clinic.clinicDisplayName || "—")}`,
-      `📦 ${esc(t.planWord)}: ${esc(String(clinic.plan?.type || "—"))}`,
+      `📦 ${esc(t.planWord)}: ${esc(planLabel)}`,
       `⏳ <b>${esc(t.subDays(left))}</b>`,
       `📆 ${esc(dayLabel(expires, lang))}`,
+      "",
+      esc(t.subRenewHint),
     ].join("\n")
     try {
       await bot.telegram.sendMessage(owner.telegramChatId, text, {
@@ -403,7 +411,7 @@ async function sendSubscriptionReminders(
       })
     } catch (err) {
       console.error("[notify] subscription send failed", err)
-      await release(owner._id, "sub_10d", refId)
+      await release(owner._id, kind, refId)
     }
   }
 }

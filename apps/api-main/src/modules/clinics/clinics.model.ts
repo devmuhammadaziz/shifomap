@@ -24,7 +24,12 @@ export interface ClinicDoc {
     full: string | null
   }
   plan: {
-    type: "starter" | "pro"
+    /** Only one commercial plan. Legacy docs may still say starter|pro. */
+    type: "standard" | "starter" | "pro"
+    billingMode?: "trial" | "paid"
+    priceMonthly?: number
+    currency?: string
+    periodDays?: number
     startedAt: Date
     expiresAt: Date | null
     limits: {
@@ -190,7 +195,18 @@ export const createClinicBodySchema = z.object({
     .regex(/^[a-zA-Z0-9_-]+$/, "Username can only contain letters, numbers, _ and -"),
   ownerDisplayName: z.string().min(1, "Owner display name is required").max(128),
   ownerPassword: z.string().min(8, "Owner password must be at least 8 characters"),
-  plan: z.enum(["starter", "pro"]).default("starter"),
+  /** @deprecated ignored — single standard plan */
+  plan: z.enum(["standard", "starter", "pro"]).optional(),
+  isFreeTrial: z.boolean().optional().default(false),
+  trialDays: z.number().int().min(1).max(365).optional(),
+}).superRefine((val, ctx) => {
+  if (val.isFreeTrial && (val.trialDays == null || val.trialDays < 1)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "trialDays is required when isFreeTrial is true",
+      path: ["trialDays"],
+    })
+  }
 })
 
 // Validation schema for clinic owner login
@@ -211,10 +227,23 @@ export const addOwnerBodySchema = z.object({
 })
 export type AddOwnerBody = z.infer<typeof addOwnerBodySchema>
 
-// Validation schema for changing plan
-export const changePlanBodySchema = z.object({
-  plan: z.enum(["starter", "pro"]),
-})
+/** Renew / set subscription (console). Single plan — trial days or paid 30 days. */
+export const changePlanBodySchema = z
+  .object({
+    billingMode: z.enum(["trial", "paid"]),
+    trialDays: z.number().int().min(1).max(365).optional(),
+    /** @deprecated ignored */
+    plan: z.enum(["standard", "starter", "pro"]).optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.billingMode === "trial" && (val.trialDays == null || val.trialDays < 1)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "trialDays is required for free trial",
+        path: ["trialDays"],
+      })
+    }
+  })
 
 // Platform admin: update core clinic fields
 export const adminUpdateClinicBodySchema = z
@@ -475,7 +504,13 @@ export function mapDocToPublicClinic(doc: ClinicDoc) {
     status: doc.status,
     category: doc.category,
     plan: {
-      type: doc.plan.type,
+      type: doc.plan.type === "standard" || doc.plan.type === "pro" || doc.plan.type === "starter"
+        ? "standard"
+        : "standard",
+      billingMode: doc.plan.billingMode || (doc.plan.type === "pro" ? "paid" : "trial"),
+      priceMonthly: doc.plan.priceMonthly ?? 350_000,
+      currency: doc.plan.currency ?? "UZS",
+      periodDays: doc.plan.periodDays ?? null,
       startedAt: doc.plan.startedAt.toISOString(),
       expiresAt: doc.plan.expiresAt?.toISOString() ?? null,
       limits: doc.plan.limits,

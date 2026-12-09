@@ -20,13 +20,6 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -112,7 +105,10 @@ export default function ClinicDetailPage() {
   const [showStopDialog, setShowStopDialog] = useState(false)
   const [showActivateDialog, setShowActivateDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
-  const [selectedPlan, setSelectedPlan] = useState("")
+  const [subForm, setSubForm] = useState({
+    isFreeTrial: false,
+    trialDays: "30",
+  })
   const [copiedOwner, setCopiedOwner] = useState(false)
 
   const [clinicForm, setClinicForm] = useState({
@@ -341,25 +337,41 @@ export default function ClinicDetailPage() {
     }
   }
 
-  const handleChangePlan = async (newPlan: string) => {
-    if (!clinic || !newPlan) return
+  const handleUpdateSubscription = async () => {
+    if (!clinic) return
+    if (subForm.isFreeTrial) {
+      const days = Number(subForm.trialDays)
+      if (!Number.isFinite(days) || days < 1) {
+        toast.error("Enter free trial days (1–365)")
+        return
+      }
+    }
     setActionLoading(true)
     try {
+      const body = subForm.isFreeTrial
+        ? {
+            billingMode: "trial" as const,
+            trialDays: Math.max(1, Number(subForm.trialDays) || 30),
+          }
+        : { billingMode: "paid" as const }
       const res = await apiFetch(`/v1/clinics/${clinic._id}/plan`, {
         method: "PATCH",
         headers: authHeaders(),
-        body: JSON.stringify({ plan: newPlan }),
+        body: JSON.stringify(body),
       })
       const json = await res.json()
       if (!res.ok || !json.success) {
-        toast.error(json.error || "Failed to change plan")
+        toast.error(json.error || "Failed to update subscription")
         return
       }
-      toast.success(`Plan changed to ${newPlan}`)
-      setSelectedPlan("")
+      toast.success(
+        subForm.isFreeTrial
+          ? `Free trial set (${subForm.trialDays} days)`
+          : "Paid subscription renewed (+30 days)"
+      )
       await load()
     } catch {
-      toast.error("Failed to change plan")
+      toast.error("Failed to update subscription")
     } finally {
       setActionLoading(false)
     }
@@ -449,7 +461,9 @@ export default function ClinicDetailPage() {
                     {clinic.status}
                   </Badge>
                   <Badge variant="outline" className="capitalize">
-                    {clinic.plan?.type || "N/A"}
+                    {clinic.plan?.billingMode === "trial" || clinic.plan?.type === "starter"
+                      ? "Trial"
+                      : "Paid · 350k"}
                   </Badge>
                 </div>
                 <button
@@ -877,30 +891,66 @@ export default function ClinicDetailPage() {
                   </div>
                 </div>
 
-                <div className="max-w-sm space-y-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--canvas)]/70 p-3">
-                  <h3 className="text-sm font-semibold text-[color:var(--ink)]">Change plan</h3>
-                  <p className="text-xs text-[color:var(--ink-3)]">
-                    Current plan:{" "}
-                    <span className="font-medium capitalize text-[color:var(--ink)]">
-                      {clinic.plan?.type || "N/A"}
-                    </span>
-                  </p>
-                  <Select
-                    value={selectedPlan}
-                    onValueChange={(value) => {
-                      setSelectedPlan(value)
-                      handleChangePlan(value)
-                    }}
+                <div className="max-w-md space-y-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--canvas)]/70 p-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[color:var(--ink)]">
+                      Obuna (350 000 UZS / 30 kun)
+                    </h3>
+                    <p className="mt-1 text-xs text-[color:var(--ink-3)]">
+                      Holat:{" "}
+                      <span className="font-medium text-[color:var(--ink)]">
+                        {clinic.plan?.billingMode === "trial" || clinic.plan?.type === "starter"
+                          ? "Free trial"
+                          : "Paid"}
+                      </span>
+                      {" · "}
+                      Tugash:{" "}
+                      <span className="font-medium text-[color:var(--ink)]">
+                        {clinic.plan?.expiresAt
+                          ? formatDateTime(clinic.plan.expiresAt)
+                          : "—"}
+                      </span>
+                    </p>
+                  </div>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-[color:var(--ink)]">
+                    <input
+                      type="checkbox"
+                      checked={subForm.isFreeTrial}
+                      onChange={(e) =>
+                        setSubForm({ ...subForm, isFreeTrial: e.target.checked })
+                      }
+                      className="h-4 w-4 rounded border-[color:var(--line)] accent-blue-700"
+                    />
+                    Free (sinov muddati)
+                  </label>
+                  {subForm.isFreeTrial ? (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="subTrialDays">Bepul kunlar</Label>
+                      <Input
+                        id="subTrialDays"
+                        type="number"
+                        min={1}
+                        max={365}
+                        value={subForm.trialDays}
+                        onChange={(e) =>
+                          setSubForm({ ...subForm, trialDays: e.target.value })
+                        }
+                        className={fieldClass}
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[color:var(--ink-3)]">
+                      Toʻlovli yangilash: muddat +30 kun (agar hali faol boʻlsa — muddat oxiridan).
+                    </p>
+                  )}
+                  <Button
+                    size="sm"
+                    className="bg-blue-700 hover:bg-blue-800"
                     disabled={actionLoading}
+                    onClick={() => void handleUpdateSubscription()}
                   >
-                    <SelectTrigger className="h-9 rounded-lg border-[color:var(--line)] bg-white">
-                      <SelectValue placeholder="Select plan" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="starter">Starter</SelectItem>
-                      <SelectItem value="pro">Pro</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    {subForm.isFreeTrial ? "Free trial belgilash" : "Paid obunani yangilash"}
+                  </Button>
                 </div>
               </div>
             )}

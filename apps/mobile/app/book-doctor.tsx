@@ -25,6 +25,7 @@ import {
   type ClinicDetailPublic,
   type DoctorSlotsResponse,
 } from '../lib/api';
+import { slotConflictsWithBusy } from '../lib/booking-slots';
 
 function parseTime(t: string): number {
   const [h, m] = t.split(':').map((x) => parseInt(x, 10));
@@ -126,7 +127,15 @@ export default function BookDoctorScreen() {
   const allSlots = slotsData && selectedService
     ? generateSlots(slotsData.schedule, selectedService.durationMin, selectedDate)
     : [];
-  const bookedSet = new Set(slotsData?.bookedTimes ?? []);
+  const busyIntervals = useMemo(() => {
+    if (slotsData?.busyIntervals?.length) return slotsData.busyIntervals;
+    return (slotsData?.bookedTimes ?? []).map((start) => ({
+      start: start.slice(0, 5),
+      end: '',
+      durationMin: 30,
+    }));
+  }, [slotsData]);
+  const durationMin = selectedService?.durationMin || 30;
 
   const confirm = async () => {
     if (!clinicId || !doctorId || !selectedServiceId || !selectedTime) return;
@@ -290,7 +299,7 @@ export default function BookDoctorScreen() {
           ) : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {allSlots.map((slot) => {
-                const booked = bookedSet.has(slot);
+                const booked = slotConflictsWithBusy(slot, durationMin, busyIntervals);
                 const active = selectedTime === slot;
                 return (
                   <TouchableOpacity

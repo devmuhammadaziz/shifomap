@@ -819,12 +819,60 @@ export async function createBooking(body: {
   return data.data;
 }
 
-export async function getBookedSlots(clinicId: string, doctorId: string, date: string): Promise<string[]> {
-  const { data } = await api.get<{ success: boolean; data: string[]; error?: string }>('/bookings/booked-slots', {
-    params: { clinicId, doctorId, date },
-  });
+export type BusyInterval = {
+  start: string;
+  end: string;
+  durationMin: number;
+};
+
+export type BookedSlotsPayload = {
+  bookedTimes: string[];
+  busyIntervals: BusyInterval[];
+};
+
+function normalizeBookedSlotsPayload(raw: unknown): BookedSlotsPayload {
+  if (Array.isArray(raw)) {
+    const bookedTimes = raw.map(String);
+    return {
+      bookedTimes,
+      busyIntervals: bookedTimes.map((start) => ({
+        start: start.slice(0, 5),
+        end: '',
+        durationMin: 30,
+      })),
+    };
+  }
+  if (raw && typeof raw === 'object') {
+    const obj = raw as {
+      bookedTimes?: string[];
+      busyIntervals?: BusyInterval[];
+    };
+    const bookedTimes = (obj.bookedTimes || []).map(String);
+    const busyIntervals = Array.isArray(obj.busyIntervals)
+      ? obj.busyIntervals.map((b) => ({
+          start: String(b.start || '').slice(0, 5),
+          end: String(b.end || '').slice(0, 5),
+          durationMin: Number(b.durationMin || 30),
+        }))
+      : bookedTimes.map((start) => ({ start: start.slice(0, 5), end: '', durationMin: 30 }));
+    return { bookedTimes, busyIntervals };
+  }
+  return { bookedTimes: [], busyIntervals: [] };
+}
+
+export async function getBookedSlots(
+  clinicId: string,
+  doctorId: string,
+  date: string
+): Promise<BookedSlotsPayload> {
+  const { data } = await api.get<{ success: boolean; data: unknown; error?: string }>(
+    '/bookings/booked-slots',
+    {
+      params: { clinicId, doctorId, date },
+    }
+  );
   if (!data.success) throw new Error(data.error || 'Failed to load booked slots');
-  return data.data ?? [];
+  return normalizeBookedSlotsPayload(data.data);
 }
 
 export async function getMyBookings(status?: BookingStatus): Promise<Booking[]> {
@@ -1210,6 +1258,7 @@ export interface DoctorSlotsResponse {
     weekly: Array<{ day: number; from: string; to: string; lunchFrom?: string; lunchTo?: string }>;
   };
   bookedTimes: string[];
+  busyIntervals?: BusyInterval[];
   services: Array<{
     _id: string;
     title: string;

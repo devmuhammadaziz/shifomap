@@ -99,7 +99,10 @@ export default function ClinicPage() {
     }
   }, [])
 
-  const planLabel = clinic?.plan?.type === 'pro' ? 'Pro' : 'Starter'
+  const planLabel =
+    clinic?.plan?.billingMode === 'trial' || clinic?.plan?.type === 'starter'
+      ? 'Trial'
+      : '350k / oy'
 
   return (
     <div className="w-full space-y-6">

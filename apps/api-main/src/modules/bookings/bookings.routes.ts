@@ -1,10 +1,17 @@
 import { Elysia } from "elysia"
 import { createBookingBodySchema, cancelBookingBodySchema } from "./bookings.model"
-import { createBooking, getMyBookings, getBookingById, getNextUpcoming, cancelBookingByPatient, getBookedSlots } from "./bookings.service"
+import {
+  createBooking,
+  getMyBookings,
+  getBookingById,
+  getNextUpcoming,
+  cancelBookingByPatient,
+  getBookedSlots,
+  getDoctorBusyIntervals,
+} from "./bookings.service"
 import { requirePatientAuth } from "@/common/middleware/auth"
 import { findClinicById } from "@/modules/clinics/clinics.repo"
 import { getClinicFeatures } from "@/modules/clinics/clinics.model"
-import { findBookedTimesForDoctorOnDate } from "./bookings.repo"
 import { toObjectId } from "@/common/utils/id"
 
 export const bookingsRoutes = new Elysia({ prefix: "/bookings" })
@@ -27,11 +34,12 @@ export const bookingsRoutes = new Elysia({ prefix: "/bookings" })
       set.status = 404
       return { success: false, error: "Doctor not found" }
     }
-    const bookedTimes = await findBookedTimesForDoctorOnDate(
-      toObjectId(clinicId),
-      toObjectId(doctorId),
-      date
-    )
+    const busy = await getDoctorBusyIntervals(clinic, toObjectId(doctorId), date)
+    const busyIntervals = busy.map((b) => ({
+      start: b.start,
+      end: b.end,
+      durationMin: b.durationMin,
+    }))
     const serviceIds = (doctor.serviceIds ?? []).map((id) => id.toHexString())
     const services = (clinic.services ?? [])
       .filter((s) => serviceIds.includes(s._id.toHexString()))
@@ -47,7 +55,8 @@ export const bookingsRoutes = new Elysia({ prefix: "/bookings" })
       success: true,
       data: {
         schedule: doctor.schedule,
-        bookedTimes,
+        bookedTimes: busyIntervals.map((b) => b.start),
+        busyIntervals,
         services,
         bookingEnabled: getClinicFeatures(clinic).bookingEnabled,
       },
@@ -61,9 +70,9 @@ export const bookingsRoutes = new Elysia({ prefix: "/bookings" })
       set.status = 400
       return { success: false, error: "clinicId, doctorId, and date are required" }
     }
-    const bookedTimes = await getBookedSlots(clinicId, doctorId, date)
+    const payload = await getBookedSlots(clinicId, doctorId, date)
     set.status = 200
-    return { success: true, data: bookedTimes }
+    return { success: true, data: payload }
   })
   .post("/", async ({ body, auth, set }) => {
     const parsed = createBookingBodySchema.safeParse(body ?? {})

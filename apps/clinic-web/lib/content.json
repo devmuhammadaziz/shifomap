@@ -329,10 +329,10 @@
       "mobilePreview": "Ilovada ko'rinishi"
     },
     "clinicPlan": {
-      "title": "Reja ma'lumotlari",
-      "subtitle": "Klinikangiz rejasi va limitlar",
-      "currentPlan": "Joriy reja",
-      "planType": "Reja turi",
+      "title": "Obuna ma'lumotlari",
+      "subtitle": "Klinikangiz obunasi va limitlar",
+      "currentPlan": "Joriy obuna",
+      "planType": "350 000 UZS / 30 kun",
       "limits": "Limitlar",
       "maxBranches": "Filiallar",
       "maxServices": "Xizmatlar",
@@ -340,10 +340,15 @@
       "startedAt": "Boshlangan",
       "expiresAt": "Tugash sanasi",
       "noExpiry": "Cheksiz",
-      "upgradeCta": "Rejani yangilamoqchimisiz?",
-      "contactUs": "Biz bilan bog'laning",
+      "upgradeCta": "Obunani yangilamoqchimisiz?",
+      "contactUs": "Biz bilan bog'laning — @shifoyol_admin",
       "telegramLabel": "Telegram",
-      "remaining": "qoldi"
+      "remaining": "qoldi",
+      "trialLabel": "Free trial",
+      "paidLabel": "To'lovli",
+      "daysShort": "kun",
+      "daysLeft": "kun qoldi",
+      "expired": "Muddati tugagan"
     },
     "accounts": {
       "title": "Hisoblar",
@@ -1051,10 +1056,10 @@
       "mobilePreview": "Как выглядит в приложении"
     },
     "clinicPlan": {
-      "title": "Информация о плане",
-      "subtitle": "План и лимиты вашей клиники",
-      "currentPlan": "Текущий план",
-      "planType": "Тип плана",
+      "title": "Информация о подписке",
+      "subtitle": "Подписка и лимиты вашей клиники",
+      "currentPlan": "Текущая подписка",
+      "planType": "350 000 UZS / 30 дней",
       "limits": "Лимиты",
       "maxBranches": "Филиалы",
       "maxServices": "Услуги",
@@ -1062,10 +1067,15 @@
       "startedAt": "Начало",
       "expiresAt": "Окончание",
       "noExpiry": "Без ограничения",
-      "upgradeCta": "Хотите обновить план?",
-      "contactUs": "Свяжитесь с нами",
+      "upgradeCta": "Хотите продлить подписку?",
+      "contactUs": "Свяжитесь с нами — @shifoyol_admin",
       "telegramLabel": "Telegram",
-      "remaining": "осталось"
+      "remaining": "осталось",
+      "trialLabel": "Пробный период",
+      "paidLabel": "Оплачено",
+      "daysShort": "дн.",
+      "daysLeft": "дн. осталось",
+      "expired": "Срок истёк"
     },
     "accounts": {
       "title": "Аккаунты",

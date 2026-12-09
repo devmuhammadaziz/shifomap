@@ -5,10 +5,17 @@ import { toObjectId } from "@/common/utils/id"
 import { badRequest, conflict, notFound } from "@/common/errors"
 import { getDualLangSearchPattern } from "@/common/utils/transliterate"
 
+import {
+  STANDARD_PLAN_LIMITS,
+  buildStandardPlan,
+  type BillingMode,
+} from "./plan.constants"
+
 export interface InsertClinicInput {
   clinicDisplayName: string
   clinicUniqueName: string
-  plan: "starter" | "pro"
+  billingMode: BillingMode
+  trialDays?: number
   owner: {
     userName: string
     displayName: string
@@ -16,31 +23,34 @@ export interface InsertClinicInput {
   }
 }
 
+/** @deprecated use STANDARD_PLAN_LIMITS — kept for older call sites */
 export const PLAN_LIMITS = {
-  starter: { maxBranches: 1, maxServices: 5, maxAdmins: 1 },
-  pro: { maxBranches: 5, maxServices: 20, maxAdmins: 3 },
+  starter: STANDARD_PLAN_LIMITS,
+  pro: STANDARD_PLAN_LIMITS,
+  standard: STANDARD_PLAN_LIMITS,
 } as const
 
 /**
- * Migrate all existing clinics to use the latest plan limits
+ * Migrate all existing clinics to the single standard plan limits
  */
 export async function migratePlanLimits(): Promise<{ updated: number }> {
   const db = getDb()
   const now = new Date()
 
-  // Update starter clinics
-  const starterResult = await db.collection<ClinicDoc>(CLINICS_COLLECTION).updateMany(
-    { "plan.type": "starter" },
-    { $set: { "plan.limits": PLAN_LIMITS.starter, updatedAt: now } }
+  const result = await db.collection<ClinicDoc>(CLINICS_COLLECTION).updateMany(
+    { deletedAt: null },
+    {
+      $set: {
+        "plan.type": "standard",
+        "plan.limits": STANDARD_PLAN_LIMITS,
+        "plan.priceMonthly": 350_000,
+        "plan.currency": "UZS",
+        updatedAt: now,
+      },
+    }
   )
 
-  // Update pro clinics
-  const proResult = await db.collection<ClinicDoc>(CLINICS_COLLECTION).updateMany(
-    { "plan.type": "pro" },
-    { $set: { "plan.limits": PLAN_LIMITS.pro, updatedAt: now } }
-  )
-
-  return { updated: starterResult.modifiedCount + proResult.modifiedCount }
+  return { updated: result.modifiedCount }
 }
 
 /**
@@ -49,8 +59,6 @@ export async function migratePlanLimits(): Promise<{ updated: number }> {
 export async function insertClinic(input: InsertClinicInput): Promise<ClinicDoc> {
   const db = getDb()
   const now = new Date()
-
-  const planLimits = PLAN_LIMITS
 
   const owner: ClinicOwner = {
     _id: new ObjectId(),
@@ -87,12 +95,11 @@ export async function insertClinic(input: InsertClinicInput): Promise<ClinicDoc>
       short: null,
       full: null,
     },
-    plan: {
-      type: input.plan,
+    plan: buildStandardPlan({
+      billingMode: input.billingMode,
+      trialDays: input.trialDays,
       startedAt: now,
-      expiresAt: null,
-      limits: planLimits[input.plan],
-    },
+    }),
     ranking: {
       score: 0,
       boosted: false,
@@ -630,21 +637,29 @@ export async function deleteClinicPermanently(clinicId: string) {
 }
 
 /**
- * Update clinic plan (also updates the limits based on plan type)
+ * Set / renew clinic subscription (single standard plan).
  */
-export async function updateClinicPlan(clinicId: string, planType: "starter" | "pro") {
+export async function updateClinicPlan(
+  clinicId: string,
+  opts: { billingMode: BillingMode; trialDays?: number; currentExpiresAt?: Date | null }
+) {
   const db = getDb()
   const id = toObjectId(clinicId)
-  const newLimits = PLAN_LIMITS[planType]
+  const now = new Date()
+  const plan = buildStandardPlan({
+    billingMode: opts.billingMode,
+    trialDays: opts.trialDays,
+    startedAt: now,
+    currentExpiresAt: opts.billingMode === "paid" ? opts.currentExpiresAt : null,
+  })
 
   const result = await db.collection<ClinicDoc>(CLINICS_COLLECTION).updateOne(
     { _id: id },
     {
       $set: {
-        "plan.type": planType,
-        "plan.limits": newLimits,
-        updatedAt: new Date(),
-      }
+        plan,
+        updatedAt: now,
+      },
     }
   )
 

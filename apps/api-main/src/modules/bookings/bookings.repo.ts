@@ -159,11 +159,17 @@ export async function updateBookingStatusByClinic(
   return result ?? null
 }
 
-export async function findBookedTimesForDoctorOnDate(
+export type DoctorDayBookingLite = {
+  scheduledTime: string
+  serviceId: ObjectId
+}
+
+/** Active (non-cancelled) bookings for a doctor on a date — all services. */
+export async function findDoctorBookingsOnDate(
   clinicId: ObjectId,
   doctorId: ObjectId,
   scheduledDate: string
-): Promise<string[]> {
+): Promise<DoctorDayBookingLite[]> {
   const db = getDb()
   const docs = await db.collection<BookingDoc>(BOOKINGS_COLLECTION)
     .find(
@@ -174,8 +180,21 @@ export async function findBookedTimesForDoctorOnDate(
         deletedAt: null,
         status: { $nin: ["cancelled"] },
       },
-      { projection: { scheduledTime: 1 } }
+      { projection: { scheduledTime: 1, serviceId: 1 } }
     )
     .toArray()
+  return docs.map((d) => ({
+    scheduledTime: d.scheduledTime,
+    serviceId: d.serviceId,
+  }))
+}
+
+/** @deprecated Prefer findDoctorBookingsOnDate + duration intervals. Exact start times only. */
+export async function findBookedTimesForDoctorOnDate(
+  clinicId: ObjectId,
+  doctorId: ObjectId,
+  scheduledDate: string
+): Promise<string[]> {
+  const docs = await findDoctorBookingsOnDate(clinicId, doctorId, scheduledDate)
   return docs.map((d) => d.scheduledTime)
 }

@@ -13,6 +13,11 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { createBooking, getBookedSlots, getClinicDetail, getServiceById } from '@/lib/api'
 import { formatDateUz } from '@/data/home-mock'
 import { formatServicePriceLabel } from '@/lib/booking-price'
+import {
+  normalizeBusyPayload,
+  slotConflictsWithBusy,
+  type BusyInterval,
+} from '@/lib/booking-slots'
 import { cn } from '@/lib/cn'
 
 const STEPS = ['Shifokor', 'Sana', 'Tasdiqlash'] as const
@@ -61,11 +66,11 @@ function fromMinutes(total: number) {
   return `${h}:${m}`
 }
 
-/** Real schedule only — empty when doctor has no hours that day. */
+/** Real schedule only — empty when doctor has no hours that day. Duration-aware busy filter. */
 function slotsFromSchedule(
   weekly: DoctorRow['weekly'] | undefined,
   day: number,
-  booked: string[],
+  busy: BusyInterval[],
   durationMin: number
 ) {
   const wh = (weekly || []).find((w) => Number(w.day) === day)
@@ -76,13 +81,12 @@ function slotsFromSchedule(
   const end = toMinutes(wh.to === '24:00' ? '23:59' : wh.to)
   const lunchFrom = wh.lunchFrom ? toMinutes(wh.lunchFrom) : null
   const lunchTo = wh.lunchTo ? toMinutes(wh.lunchTo) : null
-  const bookedSet = new Set(booked.map((t) => t.slice(0, 5)))
 
   const out: string[] = []
   for (let cur = start; cur + step <= end; cur += step) {
     if (lunchFrom != null && lunchTo != null && cur >= lunchFrom && cur < lunchTo) continue
     const slot = fromMinutes(cur)
-    if (!bookedSet.has(slot)) out.push(slot)
+    if (!slotConflictsWithBusy(slot, step, busy)) out.push(slot)
   }
   return out
 }
@@ -159,7 +163,7 @@ export function BookPage() {
   const [week, setWeek] = useState(0)
   const [date, setDate] = useState(preDate || dateStr(new Date()))
   const [time, setTime] = useState(preTime)
-  const [booked, setBooked] = useState<string[]>([])
+  const [busyIntervals, setBusyIntervals] = useState<BusyInterval[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -253,18 +257,13 @@ export function BookPage() {
     if (!clinicId || !doctorId || !date) return
     getBookedSlots(clinicId, doctorId, date)
       .then((d) => {
-        const list = Array.isArray(d)
-          ? d
-          : (d as { times?: string[]; booked?: string[] })?.times ||
-            (d as { booked?: string[] })?.booked ||
-            []
-        setBooked((list as string[]).map(String))
+        setBusyIntervals(normalizeBusyPayload(d).busyIntervals)
       })
-      .catch(() => setBooked([]))
+      .catch(() => setBusyIntervals([]))
   }, [clinicId, doctorId, date])
 
   const dayNum = isoWeekdayFromDateKey(date)
-  const slots = slotsFromSchedule(doctor?.weekly, dayNum, booked, durationMin)
+  const slots = slotsFromSchedule(doctor?.weekly, dayNum, busyIntervals, durationMin)
   const days = buildWeek(week)
   const progress = ((step + 1) / STEPS.length) * 100
 
