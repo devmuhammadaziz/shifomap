@@ -3,7 +3,11 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: {
-    optimizePackageImports: ["lucide-react", "iconsax-react"],
+    optimizePackageImports: ["iconsax-react"],
+  },
+  images: {
+    // Admin UGC/proxy URLs vary by host; skip optimizer, keep next/image layout API.
+    unoptimized: true,
   },
   async headers() {
     return [

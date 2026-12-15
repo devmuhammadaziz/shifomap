@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { apiFetch } from "@/lib/api-client"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { FolderOpen, Plus, Trash2, Pencil, X } from "lucide-react"
+import { FolderOpen, Add, Trash, Edit2, CloseCircle } from "iconsax-react"
 
 type Category = {
   _id: string
@@ -71,7 +71,7 @@ export default function ServiceCategoriesPage() {
           </p>
         </div>
         <Button onClick={() => setCreating(true)}>
-          <Plus className="h-4 w-4 mr-2" />
+          <Add size={16} color="currentColor" variant="Linear" className="mr-2" />
           Add category
         </Button>
       </div>
@@ -84,11 +84,11 @@ export default function ServiceCategoriesPage() {
         <div className="text-[color:var(--ink-3)] py-16 text-center">Loading...</div>
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[color:var(--line)] bg-white px-6 py-16 text-center">
-          <FolderOpen className="mx-auto h-10 w-10 text-[color:var(--ink-3)]" />
+          <FolderOpen size={40} color="currentColor" variant="Linear" className="mx-auto text-[color:var(--ink-3)]" />
           <p className="mt-3 text-sm font-medium text-[color:var(--ink)]">No categories yet</p>
           <p className="mt-1 text-sm text-[color:var(--ink-3)]">Create the first platform category.</p>
           <Button className="mt-4" onClick={() => setCreating(true)}>
-            <Plus className="h-4 w-4 mr-2" />
+            <Add size={16} color="currentColor" variant="Linear" className="mr-2" />
             Add category
           </Button>
         </div>
@@ -115,7 +115,7 @@ export default function ServiceCategoriesPage() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                        <FolderOpen className="h-4 w-4" />
+                        <FolderOpen size={16} color="currentColor" variant="Linear" />
                       </div>
                       <span className="text-sm font-medium text-[color:var(--ink)]">{cat.name}</span>
                     </div>
@@ -141,10 +141,10 @@ export default function ServiceCategoriesPage() {
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditing(cat)}>
-                        <Pencil className="h-3.5 w-3.5" />
+                        <Edit2 size={14} color="currentColor" variant="Linear" />
                       </Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(cat._id)}>
-                        <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                        <Trash size={14} color="#E11D48" variant="Linear" />
                       </Button>
                     </div>
                   </td>
@@ -226,7 +226,7 @@ function CategoryEditor({
             {existing ? "Edit category" : "New category"}
           </h2>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-[color:var(--ink-3)] hover:bg-[color:var(--canvas)]">
-            <X className="h-5 w-5" />
+            <CloseCircle size={20} color="currentColor" variant="Linear" />
           </button>
         </div>
         <div className="space-y-4 px-5 py-4">

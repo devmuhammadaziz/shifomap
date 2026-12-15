@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { apiFetch } from "@/lib/api-client"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { ImagePlus, Plus, Trash2, Pencil, X } from "lucide-react"
+import Image from "next/image"
+import { GalleryAdd, Add, Trash, Edit2, CloseCircle } from "iconsax-react"
 
 type Story = {
   _id: string
@@ -69,7 +70,7 @@ export default function StoriesAdminPage() {
           <p className="text-[color:var(--ink-3)] mt-2 text-sm">Mobile story ribbon content</p>
         </div>
         <Button onClick={() => setCreating(true)}>
-          <Plus className="h-4 w-4 mr-2" />
+          <Add size={16} color="currentColor" variant="Linear" className="mr-2" />
           New story
         </Button>
       </div>
@@ -80,17 +81,25 @@ export default function StoriesAdminPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((s) => (
             <div key={s._id} className="bg-white rounded-2xl border border-[color:var(--line)] overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={resolveUrl(s.imageUrl)} alt="" className="w-full aspect-[9/16] object-contain bg-[color:var(--canvas)]" />
+              <div className="relative w-full aspect-[9/16] bg-[color:var(--canvas)]">
+                <Image
+                  src={resolveUrl(s.imageUrl)}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-contain"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                />
+              </div>
               <div className="p-3">
                 <p className="font-semibold text-[color:var(--ink)]">{s.title}</p>
                 <p className="text-xs text-[color:var(--ink-3)] mt-1">order: {s.order} · {s.isActive ? "active" : "inactive"}</p>
                 <div className="flex gap-2 mt-3">
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditing(s)}>
-                    <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit
+                    <Edit2 size={14} color="currentColor" variant="Linear" className="mr-1.5" /> Edit
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => remove(s._id)}>
-                    <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                    <Trash size={14} color="#E11D48" variant="Linear" />
                   </Button>
                 </div>
               </div>
@@ -209,7 +218,7 @@ function StoryEditor({
         <div className="flex items-center justify-between p-5 border-b border-[color:var(--line)]">
           <h2 className="text-lg font-semibold text-[color:var(--ink)]">{existing ? "Edit story" : "New story"}</h2>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[color:var(--canvas)]">
-            <X className="h-5 w-5 text-[color:var(--ink-3)]" />
+            <CloseCircle size={20} color="currentColor" variant="Linear" className="text-[color:var(--ink-3)]" />
           </button>
         </div>
 
@@ -218,10 +227,16 @@ function StoryEditor({
             <label className="text-sm font-medium text-[color:var(--ink-2)] block mb-2">Image</label>
             {imageUrl ? (
               <div className="relative rounded-xl overflow-hidden border border-[color:var(--line)] mb-2 aspect-[9/16]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={resolveUrl(imageUrl)} alt="" className="w-full h-full object-contain bg-[color:var(--canvas)]" />
+                <Image
+                  src={resolveUrl(imageUrl)}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-contain bg-[color:var(--canvas)]"
+                  sizes="480px"
+                />
                 <button onClick={() => setImageUrl("")} className="absolute top-2 right-2 bg-black/60 text-white rounded-full p-1.5">
-                  <X className="h-4 w-4" />
+                  <CloseCircle size={16} color="currentColor" variant="Linear" />
                 </button>
               </div>
             ) : (
@@ -230,7 +245,7 @@ function StoryEditor({
                 disabled={uploading}
                 className="w-full aspect-[9/16] rounded-xl border-2 border-dashed border-[color:var(--line)] flex flex-col items-center justify-center gap-2 text-[color:var(--ink-3)]"
               >
-                <ImagePlus className="h-8 w-8" />
+                <GalleryAdd size={32} color="currentColor" variant="Linear" />
                 <span className="text-sm font-medium">{uploading ? "Uploading..." : "Upload story image"}</span>
               </button>
             )}

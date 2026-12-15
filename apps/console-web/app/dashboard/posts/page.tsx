@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { apiFetch } from "@/lib/api-client"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { ImagePlus, Heart, MessageCircle, Trash2, Pencil, Plus, X, Search, MessagesSquare, Loader2 } from "lucide-react"
+import Image from "next/image"
+import { GalleryAdd, Heart, MessageCircle, Trash, Edit2, Add, CloseCircle, SearchNormal1, Messages1, Refresh } from "iconsax-react"
 
 type Post = {
   _id: string
@@ -103,7 +104,7 @@ export default function PostsAdminPage() {
           <p className="mt-1 text-sm text-[color:var(--ink-3)]">Feed posts shown in mobile app</p>
         </div>
         <Button className="w-full sm:w-auto" onClick={() => setCreating(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <Add size={16} color="currentColor" variant="Linear" className="mr-2" />
           New post
         </Button>
       </div>
@@ -112,7 +113,7 @@ export default function PostsAdminPage() {
         <div className="text-[color:var(--ink-3)] text-center py-16">Loading...</div>
       ) : items.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[color:var(--line)] p-16 text-center">
-          <ImagePlus className="h-10 w-10 text-[color:var(--ink-3)] mx-auto mb-3" />
+          <GalleryAdd size={40} color="currentColor" variant="Linear" className="text-[color:var(--ink-3)] mx-auto mb-3" />
           <p className="text-[color:var(--ink-2)] font-medium">No posts yet</p>
           <p className="text-sm text-[color:var(--ink-3)] mt-1">Create your first post for the mobile feed</p>
         </div>
@@ -120,8 +121,16 @@ export default function PostsAdminPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((p) => (
             <div key={p._id} className="relative bg-white rounded-2xl border border-[color:var(--line)] overflow-hidden hover:shadow-md transition-shadow">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={resolveUrl(p.imageUrls?.[0] || p.imageUrl)} alt="" className="w-full aspect-square object-cover" />
+              <div className="relative w-full aspect-square">
+                <Image
+                  src={resolveUrl(p.imageUrls?.[0] || p.imageUrl)}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-cover"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                />
+              </div>
               {(p.imageUrls?.length ?? 0) > 1 ? (
                 <div className="absolute right-2 top-2 bg-black/65 text-white text-[11px] px-2 py-1 rounded-full">
                   {p.imageUrls!.length} photos
@@ -144,7 +153,7 @@ export default function PostsAdminPage() {
                 )}
                 <div className="flex items-center gap-4 mt-3 text-xs text-[color:var(--ink-3)]">
                   <span className="inline-flex items-center gap-1">
-                    <Heart className="h-3.5 w-3.5" />
+                    <Heart size={14} color="currentColor" variant="Linear" />
                     {p.likesCount}
                   </span>
                   <button
@@ -153,22 +162,22 @@ export default function PostsAdminPage() {
                     className="inline-flex items-center gap-1 text-[color:var(--ink-3)] hover:text-blue-600 transition-colors"
                     title="View comments"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" />
+                    <MessageCircle size={14} color="currentColor" variant="Linear" />
                     {p.commentsCount}
                   </button>
                   <span className="ml-auto">{new Date(p.createdAt).toLocaleDateString()}</span>
                 </div>
                 <div className="flex gap-2 mt-3">
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditing(p)}>
-                    <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                    <Edit2 size={14} color="currentColor" variant="Linear" className="mr-1.5" />
                     Edit
                   </Button>
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => setViewingComments(p)}>
-                    <MessagesSquare className="h-3.5 w-3.5 mr-1.5" />
+                    <Messages1 size={14} color="currentColor" variant="Linear" className="mr-1.5" />
                     Comments
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => onDelete(p._id)}>
-                    <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                    <Trash size={14} color="#E11D48" variant="Linear" />
                   </Button>
                 </div>
               </div>
@@ -286,10 +295,12 @@ function CommentsViewer({
         {/* Header */}
         <div className="flex items-start justify-between p-5 border-b border-[color:var(--line)] gap-4">
           <div className="flex items-start gap-3 flex-1 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={resolveUrl(post.imageUrls?.[0] || post.imageUrl)}
               alt=""
+              width={48}
+              height={48}
+              unoptimized
               className="w-12 h-12 rounded-lg object-cover bg-[color:var(--canvas)] flex-shrink-0"
             />
             <div className="min-w-0 flex-1">
@@ -302,14 +313,14 @@ function CommentsViewer({
             </div>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[color:var(--canvas)] flex-shrink-0">
-            <X className="h-5 w-5 text-[color:var(--ink-3)]" />
+            <CloseCircle size={20} color="currentColor" variant="Linear" className="text-[color:var(--ink-3)]" />
           </button>
         </div>
 
         {/* Search */}
         <div className="p-4 border-b border-[color:var(--line)] bg-[color:var(--canvas)]">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--ink-3)] pointer-events-none" />
+            <SearchNormal1 size={16} color="currentColor" variant="Linear" className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--ink-3)] pointer-events-none" />
             <input
               type="text"
               value={search}
@@ -322,7 +333,7 @@ function CommentsViewer({
                 onClick={() => setSearch("")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-[color:var(--canvas)]"
               >
-                <X className="h-4 w-4 text-[color:var(--ink-3)]" />
+                <CloseCircle size={16} color="currentColor" variant="Linear" className="text-[color:var(--ink-3)]" />
               </button>
             ) : null}
           </div>
@@ -337,7 +348,7 @@ function CommentsViewer({
         <div className="flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center py-16 text-[color:var(--ink-3)]">
-              <Loader2 className="h-5 w-5 animate-spin mr-2" />
+              <Refresh size={20} color="currentColor" variant="Linear" className="animate-spin mr-2" />
               Loading comments...
             </div>
           ) : error ? (
@@ -352,7 +363,7 @@ function CommentsViewer({
             </div>
           ) : filtered.length === 0 ? (
             <div className="text-center py-16 px-6">
-              <MessagesSquare className="h-10 w-10 text-[color:var(--ink-3)] mx-auto mb-3" />
+              <Messages1 size={40} color="currentColor" variant="Linear" className="text-[color:var(--ink-3)] mx-auto mb-3" />
               <p className="text-[color:var(--ink-2)] font-medium">
                 {comments.length === 0 ? "No comments yet" : "No matching comments"}
               </p>
@@ -374,10 +385,12 @@ function CommentsViewer({
                 return (
                   <li key={c._id} className="flex items-start gap-3 p-4 hover:bg-[color:var(--canvas)] transition-colors">
                     {avatar ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <Image
                         src={avatar}
                         alt=""
+                        width={36}
+                        height={36}
+                        unoptimized
                         className="w-9 h-9 rounded-full object-cover bg-[color:var(--canvas)] flex-shrink-0"
                       />
                     ) : (
@@ -406,9 +419,9 @@ function CommentsViewer({
                       title="Delete comment"
                     >
                       {isDeleting ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Refresh size={16} color="currentColor" variant="Linear" className="animate-spin" />
                       ) : (
-                        <Trash2 className="h-4 w-4" />
+                        <Trash size={16} color="currentColor" variant="Linear" />
                       )}
                     </button>
                   </li>
@@ -520,7 +533,7 @@ function PostEditor({
         <div className="flex items-center justify-between p-5 border-b border-[color:var(--line)]">
           <h2 className="text-lg font-semibold text-[color:var(--ink)]">{existing ? "Edit post" : "New post"}</h2>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[color:var(--canvas)]">
-            <X className="h-5 w-5 text-[color:var(--ink-3)]" />
+            <CloseCircle size={20} color="currentColor" variant="Linear" className="text-[color:var(--ink-3)]" />
           </button>
         </div>
 
@@ -531,13 +544,12 @@ function PostEditor({
               <div className="grid grid-cols-3 gap-2 mb-2">
                 {imageUrls.map((u, i) => (
                   <div key={`${u}-${i}`} className="relative rounded-xl overflow-hidden border border-[color:var(--line)] aspect-square">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={resolveUrl(u)} alt="" className="w-full h-full object-cover" />
+                    <Image src={resolveUrl(u)} alt="" fill unoptimized className="object-cover" sizes="160px" />
                     <button
                       onClick={() => setImageUrls((arr) => arr.filter((_, idx) => idx !== i))}
                       className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 hover:bg-black/80"
                     >
-                      <X className="h-3 w-3" />
+                      <CloseCircle size={12} color="currentColor" variant="Linear" />
                     </button>
                   </div>
                 ))}
@@ -547,7 +559,7 @@ function PostEditor({
                     disabled={uploading}
                     className="aspect-square rounded-xl border-2 border-dashed border-[color:var(--line)] flex items-center justify-center text-[color:var(--ink-3)] hover:border-[color:var(--ink-3)] hover:bg-[color:var(--canvas)] disabled:opacity-50"
                   >
-                    <ImagePlus className="h-6 w-6" />
+                    <GalleryAdd size={24} color="currentColor" variant="Linear" />
                   </button>
                 ) : null}
               </div>
@@ -557,7 +569,7 @@ function PostEditor({
                 disabled={uploading}
                 className="w-full aspect-square rounded-xl border-2 border-dashed border-[color:var(--line)] flex flex-col items-center justify-center gap-2 text-[color:var(--ink-3)] hover:border-[color:var(--ink-3)] hover:bg-[color:var(--canvas)] disabled:opacity-50"
               >
-                <ImagePlus className="h-8 w-8" />
+                <GalleryAdd size={32} color="currentColor" variant="Linear" />
                 <span className="text-sm font-medium">
                   {uploading ? "Uploading..." : "Click to upload image(s)"}
                 </span>

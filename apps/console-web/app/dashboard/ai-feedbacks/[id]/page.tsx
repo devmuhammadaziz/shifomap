@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { apiFetch } from "@/lib/api-client"
 import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, Star } from "lucide-react"
+import { ArrowLeft2, Star1 } from "iconsax-react"
 import { Button } from "@/components/ui/button"
 
 type Conversation = {
@@ -63,7 +63,7 @@ export default function AiFeedbackDetailPage() {
     <div className="space-y-5 sm:space-y-6">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Button variant="outline" onClick={() => router.push("/dashboard/ai-feedbacks")}>
-          <ArrowLeft className="h-4 w-4 mr-1.5" />
+          <ArrowLeft2 size={16} color="currentColor" variant="Linear" className="mr-1.5" />
           Back
         </Button>
         <Button variant="outline" onClick={load}>
@@ -91,7 +91,7 @@ export default function AiFeedbackDetailPage() {
               <div className="text-right">
                 {conversation.feedbackStatus === "rated" ? (
                   <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">
-                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                    <Star1 size={14} color="#F59E0B" variant="Bold" />
                     {conversation.feedbackRating ?? 0}/5
                   </div>
                 ) : conversation.feedbackStatus === "dismissed" ? (

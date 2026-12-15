@@ -4,15 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { apiFetch } from "@/lib/api-client"
 import { useParams, useRouter } from "next/navigation"
 import {
-  ArrowLeft,
-  Ban,
-  Check,
+  ArrowLeft2,
+  Forbidden,
+  TickCircle,
   Copy,
-  Loader2,
-  Phone,
+  Refresh,
+  Call,
   Play,
-  Trash2,
-} from "lucide-react"
+  Trash,
+} from "iconsax-react"
 import { toast } from "sonner"
 import { formatDateTime } from "@/lib/format-date"
 import { Button } from "@/components/ui/button"
@@ -82,7 +82,7 @@ function ReadField({
             className="ml-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[color:var(--ink-3)] transition hover:bg-white hover:text-primary"
             title="Copy without @"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <TickCircle size={14} color="#16A34A" variant="Bold" /> : <Copy size={14} color="currentColor" variant="Linear" />}
           </button>
         )}
       </div>
@@ -380,7 +380,7 @@ export default function ClinicDetailPage() {
   if (loading) {
     return (
       <div className="flex h-48 items-center justify-center text-[color:var(--ink-3)]">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Refresh size={20} color="currentColor" variant="Linear" className="mr-2 animate-spin" />
         Loading clinic…
       </div>
     )
@@ -390,7 +390,7 @@ export default function ClinicDetailPage() {
     return (
       <div className="space-y-3">
         <Button variant="outline" size="sm" onClick={() => router.push("/dashboard/clinics")}>
-          <ArrowLeft className="mr-1.5 h-4 w-4" />
+          <ArrowLeft2 size={16} color="currentColor" variant="Linear" className="mr-1.5" />
           Back
         </Button>
         <div className="rounded-xl border border-[color:var(--line)] bg-white p-10 text-center text-[color:var(--ink-3)]">
@@ -425,7 +425,7 @@ export default function ClinicDetailPage() {
       <div className="w-full space-y-3">
         <div className="flex items-center justify-between gap-2">
           <Button variant="outline" size="sm" onClick={() => router.push("/dashboard/clinics")}>
-            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            <ArrowLeft2 size={16} color="currentColor" variant="Linear" className="mr-1.5" />
             Back to clinics
           </Button>
           <Button variant="outline" size="sm" onClick={load}>
@@ -476,7 +476,7 @@ export default function ClinicDetailPage() {
                   className="mt-0.5 inline-flex items-center gap-1 text-xs text-[color:var(--ink-3)] transition hover:text-primary"
                 >
                   @{uniqueName}
-                  <Copy className="h-3 w-3" />
+                  <Copy size={12} color="currentColor" variant="Linear" />
                 </button>
               </div>
             </div>
@@ -497,9 +497,9 @@ export default function ClinicDetailPage() {
                   <p className="font-mono text-[11px] text-[color:var(--ink-3)]">@{ownerUsername}</p>
                 </div>
                 {copiedOwner ? (
-                  <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <TickCircle size={14} color="#16A34A" variant="Bold" className="shrink-0" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5 shrink-0 text-[color:var(--ink-3)]" />
+                  <Copy size={14} color="currentColor" variant="Linear" className="shrink-0 text-[color:var(--ink-3)]" />
                 )}
               </button>
             )}
@@ -631,7 +631,7 @@ export default function ClinicDetailPage() {
                 <Button size="sm" onClick={saveClinicInfo} disabled={savingClinic}>
                   {savingClinic ? (
                     <>
-                      <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                      <Refresh size={16} color="currentColor" variant="Linear" className="mr-1.5 animate-spin" />
                       Saving…
                     </>
                   ) : (
@@ -706,7 +706,7 @@ export default function ClinicDetailPage() {
                   >
                     {savingOwner ? (
                       <>
-                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                        <Refresh size={16} color="currentColor" variant="Linear" className="mr-1.5 animate-spin" />
                         Saving…
                       </>
                     ) : (
@@ -747,7 +747,7 @@ export default function ClinicDetailPage() {
                               className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-white px-2 py-1 font-mono text-[11px] text-[color:var(--ink-2)]"
                             >
                               @{username}
-                              <Copy className="h-3 w-3 text-[color:var(--ink-3)]" />
+                              <Copy size={12} color="currentColor" variant="Linear" className="text-[color:var(--ink-3)]" />
                             </button>
                             <span className="rounded-full bg-white px-2 py-0.5 text-[11px] text-[color:var(--ink-3)]">
                               {owner.lastLoginAt
@@ -812,7 +812,7 @@ export default function ClinicDetailPage() {
                           )}
                           {branch.phone && (
                             <p className="mt-1.5 flex items-center gap-1 text-xs text-[color:var(--ink-2)]">
-                              <Phone className="h-3 w-3" />
+                              <Call size={12} color="currentColor" variant="Linear" />
                               {branch.phone}
                             </p>
                           )}
@@ -864,7 +864,7 @@ export default function ClinicDetailPage() {
                         onClick={() => setShowStopDialog(true)}
                         disabled={actionLoading}
                       >
-                        <Ban className="mr-1.5 h-4 w-4" />
+                        <Forbidden size={16} color="currentColor" variant="Linear" className="mr-1.5" />
                         Stop clinic
                       </Button>
                     ) : (
@@ -874,7 +874,7 @@ export default function ClinicDetailPage() {
                         disabled={actionLoading}
                         className="bg-emerald-600 hover:bg-emerald-700"
                       >
-                        <Play className="mr-1.5 h-4 w-4" />
+                        <Play size={16} color="currentColor" variant="Linear" className="mr-1.5" />
                         Activate clinic
                       </Button>
                     )}
@@ -885,7 +885,7 @@ export default function ClinicDetailPage() {
                       disabled={actionLoading}
                       className="border-red-200 text-red-600 hover:bg-red-50"
                     >
-                      <Trash2 className="mr-1.5 h-4 w-4" />
+                      <Trash size={16} color="currentColor" variant="Linear" className="mr-1.5" />
                       Delete permanently
                     </Button>
                   </div>

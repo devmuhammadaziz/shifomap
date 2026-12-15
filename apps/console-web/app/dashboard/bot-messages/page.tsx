@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { apiFetch } from "@/lib/api-client"
-import { Bold, Italic, Link2, Underline, Send } from "lucide-react"
+import { TextBold, TextItalic, Link21, TextUnderline, Send2 } from "iconsax-react"
 import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -123,16 +123,16 @@ export default function BotMessagesPage() {
         <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
           <div className="flex gap-1">
             <Button type="button" variant="outline" size="icon" onClick={() => format("bold")} aria-label="Bold">
-              <Bold className="h-4 w-4" />
+              <TextBold size={16} color="currentColor" variant="Linear" />
             </Button>
             <Button type="button" variant="outline" size="icon" onClick={() => format("italic")} aria-label="Italic">
-              <Italic className="h-4 w-4" />
+              <TextItalic size={16} color="currentColor" variant="Linear" />
             </Button>
             <Button type="button" variant="outline" size="icon" onClick={() => format("underline")} aria-label="Underline">
-              <Underline className="h-4 w-4" />
+              <TextUnderline size={16} color="currentColor" variant="Linear" />
             </Button>
             <Button type="button" variant="outline" size="icon" onClick={() => format("link")} aria-label="Link">
-              <Link2 className="h-4 w-4" />
+              <Link21 size={16} color="currentColor" variant="Linear" />
             </Button>
           </div>
           <div
@@ -144,7 +144,7 @@ export default function BotMessagesPage() {
             className="min-h-40 rounded-lg border border-[color:var(--line)] bg-white px-3 py-2 text-sm text-[color:var(--ink)] focus:outline-none focus:ring-2 focus:ring-[color:var(--blue)] empty:before:text-[color:var(--ink-3)] empty:before:content-[attr(data-placeholder)]"
           />
           <Button onClick={() => void send()} disabled={sending || activeCount === 0}>
-            <Send className="mr-2 h-4 w-4" />
+            <Send2 size={16} color="currentColor" variant="Linear" className="mr-2" />
             {sending ? "Sending..." : `Send to ${activeCount} users`}
           </Button>
         </CardContent>

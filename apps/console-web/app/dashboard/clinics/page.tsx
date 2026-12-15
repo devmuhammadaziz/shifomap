@@ -24,7 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Eye, Loader2, Play, Search, Copy, Check } from "lucide-react"
+import { Add, Eye, Refresh, Play, SearchNormal1, Copy, TickCircle } from "iconsax-react"
 import { formatDateTime } from "@/lib/format-date"
 import { toast } from "sonner"
 
@@ -226,7 +226,7 @@ export default function ClinicsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <Refresh size={32} color="currentColor" variant="Linear" className="animate-spin text-muted-foreground" />
       </div>
     )
   }
@@ -240,7 +240,7 @@ export default function ClinicsPage() {
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-muted-foreground" />
+            <SearchNormal1 size={16} color="currentColor" variant="Linear" className="absolute left-3 top-1/2 -translate-y-1/2 transform text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search clinics..."
@@ -249,13 +249,13 @@ export default function ClinicsPage() {
               className="pl-9"
             />
             {searchLoading && (
-              <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+              <Refresh size={16} color="currentColor" variant="Linear" className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />
             )}
           </div>
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
             <DialogTrigger asChild>
               <Button className="w-full sm:w-auto">
-                <Plus className="mr-2 h-4 w-4" />
+                <Add size={16} color="currentColor" variant="Linear" className="mr-2" />
                 Create clinic
               </Button>
             </DialogTrigger>
@@ -438,9 +438,9 @@ export default function ClinicsPage() {
                           disabled={activatingClinicId === clinic._id}
                         >
                           {activatingClinicId === clinic._id ? (
-                            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                            <Refresh size={16} color="currentColor" variant="Linear" className="mr-1 animate-spin" />
                           ) : (
-                            <Play className="mr-1 h-4 w-4" />
+                            <Play size={16} color="currentColor" variant="Linear" className="mr-1" />
                           )}
                           Activate
                         </Button>
@@ -451,7 +451,7 @@ export default function ClinicsPage() {
                         className="w-full"
                         onClick={() => router.push(`/dashboard/clinics/${clinic._id}`)}
                       >
-                        <Eye className="mr-1 h-4 w-4" />
+                        <Eye size={16} color="currentColor" variant="Linear" className="mr-1" />
                         Details
                       </Button>
                     </div>
@@ -505,9 +505,9 @@ export default function ClinicsPage() {
                             >
                               <span>@{username}</span>
                               {isCopied ? (
-                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                <TickCircle size={14} color="#16A34A" variant="Bold" />
                               ) : (
-                                <Copy className="h-3.5 w-3.5 text-[color:var(--ink-3)]" />
+                                <Copy size={14} color="currentColor" variant="Linear" className="text-[color:var(--ink-3)]" />
                               )}
                             </button>
                           ) : (
@@ -549,9 +549,9 @@ export default function ClinicsPage() {
                                 className="bg-emerald-600 hover:bg-emerald-700"
                               >
                                 {activatingClinicId === clinic._id ? (
-                                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                                  <Refresh size={16} color="currentColor" variant="Linear" className="mr-1 animate-spin" />
                                 ) : (
-                                  <Play className="mr-1 h-4 w-4" />
+                                  <Play size={16} color="currentColor" variant="Linear" className="mr-1" />
                                 )}
                                 Activate
                               </Button>
@@ -562,7 +562,7 @@ export default function ClinicsPage() {
                               onClick={() => router.push(`/dashboard/clinics/${clinic._id}`)}
                               className="border-[color:var(--line)]"
                             >
-                              <Eye className="mr-1 h-4 w-4" />
+                              <Eye size={16} color="currentColor" variant="Linear" className="mr-1" />
                               Details
                             </Button>
                           </div>

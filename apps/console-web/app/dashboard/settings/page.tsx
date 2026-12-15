@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { useAuthStore } from "@/store/auth-store"
-import { Lock, Eye, EyeOff, User } from "lucide-react"
+import { Lock, Eye, EyeSlash, User } from "iconsax-react"
 
 export default function SettingsPage() {
   const user = useAuthStore((s) => s.user)
@@ -155,7 +155,7 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5" />
+              <User size={20} color="currentColor" variant="Linear" />
               Profile Information
             </CardTitle>
             <CardDescription>
@@ -213,7 +213,7 @@ export default function SettingsPage() {
         <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Lock className="h-5 w-5" />
+            <Lock size={20} color="currentColor" variant="Linear" />
             Change password
           </CardTitle>
           <CardDescription>
@@ -251,7 +251,7 @@ export default function SettingsPage() {
                   className="absolute right-0 top-0 h-full px-3 text-[color:var(--ink-3)] hover:text-[color:var(--ink-2)] focus:outline-none focus:text-[color:var(--ink-2)]"
                   tabIndex={-1}
                 >
-                  {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showCurrent ? <EyeSlash size={16} color="currentColor" variant="Linear" /> : <Eye size={16} color="currentColor" variant="Linear" />}
                 </button>
               </div>
             </div>
@@ -274,7 +274,7 @@ export default function SettingsPage() {
                   className="absolute right-0 top-0 h-full px-3 text-[color:var(--ink-3)] hover:text-[color:var(--ink-2)] focus:outline-none focus:text-[color:var(--ink-2)]"
                   tabIndex={-1}
                 >
-                  {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showNew ? <EyeSlash size={16} color="currentColor" variant="Linear" /> : <Eye size={16} color="currentColor" variant="Linear" />}
                 </button>
               </div>
             </div>
@@ -297,7 +297,7 @@ export default function SettingsPage() {
                   className="absolute right-0 top-0 h-full px-3 text-[color:var(--ink-3)] hover:text-[color:var(--ink-2)] focus:outline-none focus:text-[color:var(--ink-2)]"
                   tabIndex={-1}
                 >
-                  {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showConfirm ? <EyeSlash size={16} color="currentColor" variant="Linear" /> : <Eye size={16} color="currentColor" variant="Linear" />}
                 </button>
               </div>
             </div>

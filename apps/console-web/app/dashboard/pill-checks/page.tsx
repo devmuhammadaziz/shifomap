@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { apiFetch } from "@/lib/api-client"
 import { toast } from "sonner"
-import { PillBottle } from "lucide-react"
+import { Health } from "iconsax-react"
 
 type Row = {
   patientName: string
@@ -100,7 +100,7 @@ export default function PillChecksPage() {
         <div className="py-16 text-center text-[color:var(--ink-3)]">Loading...</div>
       ) : rows.length === 0 ? (
         <div className="rounded-[28px] border border-[color:var(--line)] bg-white p-10 text-center sm:p-16">
-          <PillBottle className="mx-auto mb-3 h-10 w-10 text-[color:var(--ink-3)]" />
+          <Health size={40} color="currentColor" variant="Linear" className="mx-auto mb-3 text-[color:var(--ink-3)]" />
           <p className="font-medium text-[color:var(--ink-2)]">No pill check-ins in this range</p>
         </div>
       ) : (

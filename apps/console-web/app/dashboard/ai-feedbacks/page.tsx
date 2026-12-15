@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { apiFetch } from "@/lib/api-client"
 import Link from "next/link"
 import { toast } from "sonner"
-import { MessageSquare, Star } from "lucide-react"
+import { MessageText, Star1 } from "iconsax-react"
 
 type ConversationListItem = {
   _id: string
@@ -71,7 +71,7 @@ export default function AiFeedbacksPage() {
         <div className="text-center text-[color:var(--ink-3)] py-16">Loading...</div>
       ) : items.length === 0 ? (
         <div className="bg-white border border-[color:var(--line)] rounded-2xl p-16 text-center">
-          <MessageSquare className="h-10 w-10 text-[color:var(--ink-3)] mx-auto mb-3" />
+          <MessageText size={40} color="currentColor" variant="Linear" className="text-[color:var(--ink-3)] mx-auto mb-3" />
           <p className="text-[color:var(--ink-2)] font-medium">No AI conversations yet</p>
         </div>
       ) : (
@@ -107,7 +107,7 @@ export default function AiFeedbacksPage() {
                   <div>
                     {item.feedbackStatus === "rated" ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">
-                        <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                        <Star1 size={14} color="#F59E0B" variant="Bold" />
                         {item.feedbackRating ?? 0}/5
                       </span>
                     ) : item.feedbackStatus === "dismissed" ? (

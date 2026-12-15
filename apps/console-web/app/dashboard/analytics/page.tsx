@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { apiFetch } from "@/lib/api-client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { BarChart3, RefreshCw } from "lucide-react"
+import { Chart21, Refresh } from "iconsax-react"
 import { Button } from "@/components/ui/button"
 
 type SeriesItem = { label: string; value: number }
@@ -67,7 +67,7 @@ export default function AnalyticsPage() {
           <p className="mt-1 font-body text-[15px] font-medium text-[color:var(--ink-2)]">Live platform charts from your database</p>
         </div>
         <Button variant="outline" onClick={load}>
-          <RefreshCw className="h-4 w-4 mr-2" />
+          <Refresh size={16} color="currentColor" variant="Linear" className="mr-2" />
           Refresh
         </Button>
       </div>
@@ -89,8 +89,8 @@ export default function AnalyticsPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <MiniBarChartCard title="New Users (Last 14 Days)" icon={<BarChart3 className="h-4 w-4" />} data={data.patientsByDay} loading={loading} />
-        <MiniBarChartCard title="Bookings (Last 14 Days)" icon={<BarChart3 className="h-4 w-4" />} data={data.bookingsByDay} loading={loading} />
+        <MiniBarChartCard title="New Users (Last 14 Days)" icon={<Chart21 size={16} color="currentColor" variant="Linear" />} data={data.patientsByDay} loading={loading} />
+        <MiniBarChartCard title="Bookings (Last 14 Days)" icon={<Chart21 size={16} color="currentColor" variant="Linear" />} data={data.bookingsByDay} loading={loading} />
         <HorizontalBarsCard title="Bookings by Status" data={data.bookingStatus} loading={loading} />
         <HorizontalBarsCard title="AI Feedback Status" data={data.aiFeedback} loading={loading} />
         <HorizontalBarsCard title="Clinics by Plan" data={data.clinicsByPlan} loading={loading} />
