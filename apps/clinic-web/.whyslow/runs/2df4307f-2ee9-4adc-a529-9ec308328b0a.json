@@ -1,0 +1,13 @@
+{
+  "id": "2df4307f-2ee9-4adc-a529-9ec308328b0a",
+  "timestamp": "2026-12-14T11:44:49.890Z",
+  "command": "scan",
+  "gitCommit": "64c60c61ea30bee4d4fad482a7592eb595602f85",
+  "totalMs": 0,
+  "steps": [
+    {
+      "label": "no-lockfile",
+      "durationMs": 10000
+    }
+  ]
+}

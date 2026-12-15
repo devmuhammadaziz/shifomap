@@ -1,0 +1,17 @@
+{
+  "id": "4cf3c374-34f2-4f31-950b-af676b39143d",
+  "timestamp": "2026-12-14T11:41:31.777Z",
+  "command": "scan",
+  "gitCommit": "64c60c61ea30bee4d4fad482a7592eb595602f85",
+  "totalMs": 0,
+  "steps": [
+    {
+      "label": "node-modules-huge",
+      "durationMs": 8000
+    },
+    {
+      "label": "barrel-files",
+      "durationMs": 7000
+    }
+  ]
+}

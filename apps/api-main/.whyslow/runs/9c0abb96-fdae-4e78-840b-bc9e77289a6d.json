@@ -1,0 +1,13 @@
+{
+  "id": "9c0abb96-fdae-4e78-840b-bc9e77289a6d",
+  "timestamp": "2026-12-14T11:54:31.829Z",
+  "command": "build",
+  "gitCommit": "64c60c61ea30bee4d4fad482a7592eb595602f85",
+  "totalMs": 87.43483300000003,
+  "steps": [
+    {
+      "label": "bun",
+      "durationMs": 87.22204100000002
+    }
+  ]
+}

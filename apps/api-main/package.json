@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun run --watch src/main.ts",
-    "build": "tsc",
+    "build": "bun -e \"console.log('api-main: no emit build (Bun runs src/ directly)')\"",
     "start": "bun run src/main.ts",
     "typecheck": "tsc --noEmit"
   },
