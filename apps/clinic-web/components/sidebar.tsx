@@ -22,6 +22,8 @@ import {
   Tags,
   Users,
   X,
+  Play,
+  Wallet,
 } from '@/components/icons'
 import { useAuthStore } from '@/store/auth-store'
 import { useLanguage } from '@/contexts/language-context'
@@ -78,6 +80,8 @@ export default function Sidebar() {
       { name: t.sidebar.analytics, href: '/dashboard/analytics', icon: BarChart3 },
       { name: t.sidebar.ratingsAndReviews, href: '/dashboard/ratings', icon: Star },
       { name: t.sidebar.discounts, href: '/dashboard/discounts', icon: Tags },
+      { name: t.sidebar.content, href: '/dashboard/content', icon: Play },
+      { name: t.sidebar.loyalty, href: '/dashboard/loyalty', icon: Wallet },
       { name: t.sidebar.invitations, href: '/dashboard/invitations', icon: House },
     ],
     [t.sidebar]

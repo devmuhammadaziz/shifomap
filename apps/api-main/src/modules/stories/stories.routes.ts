@@ -12,6 +12,9 @@ type StoryDoc = {
   isActive: boolean
   expiresAt: Date | null
   createdBy: ObjectId | null
+  clinicId?: ObjectId | null
+  clinicName?: string | null
+  clinicLogoUrl?: string | null
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
@@ -37,6 +40,9 @@ function mapPublic(s: StoryDoc, seen: boolean) {
     isActive: s.isActive,
     expiresAt: s.expiresAt ? s.expiresAt.toISOString() : null,
     seen,
+    clinicId: s.clinicId ? s.clinicId.toHexString() : null,
+    clinicName: s.clinicName ?? null,
+    clinicLogoUrl: s.clinicLogoUrl ?? null,
   }
 }
 

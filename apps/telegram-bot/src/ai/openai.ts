@@ -8,6 +8,17 @@ const openai = new OpenAI({
 
 const MODEL = "gpt-4o-mini"
 
+const MEDICATION_PATTERN = new RegExp(
+  [
+    "\\d+(?:[.,]\\d+)?\\s?(?:mg|мг|mkg|мкг|ml|мл|g|гр?|ЕД|IU)(?![a-zа-яёʻ'])",
+    "paratsetamol|paracetamol|парацетамол|ibuprofen|ибупрофен|nurofen|нурофен|analgin|анальгин|aspirin|аспирин|sitramon|цитрамон",
+    "no-?shpa|но-?шпа|drotaverin|дротаверин|amoksitsillin|amoxicillin|амоксициллин|azitromitsin|azithromycin|азитромицин|antibiotik|антибиотик",
+    "omeprazol|омепразол|loratadin|лоратадин|suprastin|супрастин|diklofenak|diclofenac|диклофенак|ketorol|кеторол|smekta|смекта|mezim|мезим",
+    "tabletka iching|tabletka qabul|dori iching|dorini iching|примите таблетк|выпейте таблетк|принимайте по",
+  ].join("|"),
+  "i"
+)
+
 export type AiLang = "uz" | "ru"
 
 /**
@@ -57,7 +68,9 @@ export async function generateHealthReply(userMessage: string, replyLang: AiLang
       ? "Reply ONLY in Russian (Русский). Do not use Uzbek or other languages."
       : "Reply ONLY in Uzbek (O'zbekcha). Do not use Russian or other languages."
 
-  const systemPrompt = `You are a brief health assistant. Give short explanations and 2-4 bullet tips. Use simple words. Add emoji per section (e.g. 💡 📌 ⚠️). Do not replace a real doctor visit. Keep reply under 400 chars when possible.\n\n${langInstruction}`
+  const systemPrompt = `You are ShifoYo'l's health triage assistant. Your job: tell the person WHICH DOCTOR (specialty) to see, HOW URGENT it is, what they can do before the visit WITHOUT medicines (rest, water, watch temperature), and which red-flag signs mean calling 103 immediately.
+STRICTLY FORBIDDEN: naming any medicine (including over-the-counter drugs, vitamins, supplements, herbs, antibiotics), doses, mg/ml or how to take them. Never say "take ...". If the user asks about a medicine, say only a doctor chooses medicine and dose after an exam, and name the specialist.
+Do not diagnose. Use simple words, emoji per section (🩺 ⏱ 📌 ⚠️). Keep reply under 500 chars when possible.\n\n${langInstruction}`
 
   try {
     const response = await openai.chat.completions.create({
@@ -72,6 +85,14 @@ export async function generateHealthReply(userMessage: string, replyLang: AiLang
 
     let text = response.choices[0]?.message?.content?.trim()
     if (!text) throw new Error("OpenAI returned empty response")
+
+    // Safety net: never send medicine names / doses to patients.
+    if (MEDICATION_PATTERN.test(text)) {
+      text =
+        replyLang === "ru"
+          ? "🩺 Лекарство и дозу подбирает только врач после осмотра.\n⏱ Начните с терапевта (ребёнку — педиатр), он направит к нужному специалисту.\n📌 До визита: покой, больше воды, следите за температурой.\n⚠️ Боль в груди, сильная одышка, кровотечение, потеря сознания — сразу звоните 103."
+          : "🩺 Dori va dozani faqat shifokor koʻrikdan keyin tanlaydi.\n⏱ Avval terapevtga (bolaga — pediatrga) boring, u kerakli mutaxassisga yoʻnaltiradi.\n📌 Shifokorgacha: dam oling, koʻproq suv iching, haroratni kuzating.\n⚠️ Koʻkrakda ogʻriq, kuchli nafas qisishi, qon ketishi, hushdan ketish — darhol 103 ga qoʻngʻiroq qiling."
+    }
 
     // Step 3: Append service recommendations ONLY if we found matching services
     if (services.length > 0) {

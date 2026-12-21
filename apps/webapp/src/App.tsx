@@ -36,6 +36,8 @@ import { ClinicsMapPage, PrescriptionPage } from '@/pages/MiscPages'
 import { FirstAidIndexPage, FirstAidDetailPage } from '@/pages/FirstAidPages'
 import { HealthTestPage } from '@/pages/HealthTestPage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
+import { LoyaltyPage, LoyaltyQrPage } from '@/pages/LoyaltyPages'
+import { CashierPage } from '@/pages/CashierPage'
 
 function Authed() {
   return (
@@ -78,6 +80,8 @@ export default function App() {
       <ScrollToTop />
       <Routes>
         <Route path="/language" element={<LanguagePage />} />
+        {/* Partner cashier screen: PIN-based, no patient session */}
+        <Route path="/kassa" element={<CashierPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/agreements" element={<AgreementsPage />} />
 
@@ -122,6 +126,8 @@ export default function App() {
             <Route path="/first-aid/:slug" element={<FirstAidDetailPage />} />
             <Route path="/health-test" element={<HealthTestPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/loyalty" element={<LoyaltyPage />} />
+            <Route path="/loyalty/qr/:type/:id" element={<LoyaltyQrPage />} />
             <Route path="/prescription/:id" element={<PrescriptionPage />} />
           </Route>
         </Route>

@@ -13,6 +13,8 @@ import { landingRoutes } from "@/modules/landing/landing.routes"
 import { prescriptionsRoutes, prescriptionsPatientRoutes } from "@/modules/prescriptions/prescriptions.routes"
 import { discountsRoutes } from "@/modules/discounts/discounts.routes"
 import { pharmaciesRoutes } from "@/modules/pharmacies/pharmacies.routes"
+import { clinicContentRoutes } from "@/modules/clinic-content/clinic-content.routes"
+import { loyaltyPublicRoutes, loyaltyPatientRoutes, loyaltyStaffRoutes } from "@/modules/loyalty/loyalty.routes"
 import { prescriptionsAdminRoutes } from "@/modules/prescriptions/prescriptions.admin.routes"
 import { prescriptionsManageRoutes } from "@/modules/prescriptions/prescriptions.manage.routes"
 import { filesRoutes } from "@/modules/files/files.routes"
@@ -39,6 +41,10 @@ const v1 = new Elysia({ prefix: "/v1" })
   .use(patientsRoutes)
   .use(discountsRoutes)
   .use(pharmaciesRoutes)
+  .use(loyaltyPublicRoutes)
+  .use(loyaltyPatientRoutes)
+  .use(loyaltyStaffRoutes)
+  .use(clinicContentRoutes)
 .use(bookingsRoutes)
 .use(bookingsManageRoutes)
 .use(reviewsRoutes)

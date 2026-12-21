@@ -17,6 +17,13 @@ import {
   AI_CHAT_MESSAGES_COLLECTION,
   TELEGRAM_USERS_COLLECTION,
   SERVICE_CATEGORIES_COLLECTION,
+  LOYALTY_PROGRAMS_COLLECTION,
+  LOYALTY_CODES_COLLECTION,
+  LOYALTY_TRANSACTIONS_COLLECTION,
+  CLINIC_CONTENT_QUOTAS_COLLECTION,
+  CLINIC_CONTENT_USAGE_COLLECTION,
+  CLINIC_CONTENT_PACK_REQUESTS_COLLECTION,
+  STORIES_COLLECTION,
 } from "./mongo"
 
 async function safeIndex(fn: () => Promise<unknown>) {
@@ -173,4 +180,24 @@ export async function createIndexes(): Promise<void> {
     )
   )
   await safeIndex(() => serviceCatsColl.createIndex({ isActive: 1, sortOrder: 1 }))
+
+  // QR loyalty (discount / cashback)
+  const loyaltyProgramsColl = database.collection(LOYALTY_PROGRAMS_COLLECTION)
+  await safeIndex(() => loyaltyProgramsColl.createIndex({ partnerType: 1, partnerId: 1 }, { unique: true }))
+  await safeIndex(() => loyaltyProgramsColl.createIndex({ isActive: 1 }))
+  const loyaltyCodesColl = database.collection(LOYALTY_CODES_COLLECTION)
+  await safeIndex(() => loyaltyCodesColl.createIndex({ code: 1 }, { unique: true }))
+  await safeIndex(() => loyaltyCodesColl.createIndex({ patientId: 1, createdAt: -1 }))
+  const loyaltyTxColl = database.collection(LOYALTY_TRANSACTIONS_COLLECTION)
+  await safeIndex(() => loyaltyTxColl.createIndex({ patientId: 1, createdAt: -1 }))
+  await safeIndex(() => loyaltyTxColl.createIndex({ programId: 1, createdAt: -1 }))
+  await safeIndex(() => loyaltyTxColl.createIndex({ codeId: 1 }, { unique: true }))
+
+  // Clinic posts / stories quota
+  await safeIndex(() => database.collection(CLINIC_CONTENT_QUOTAS_COLLECTION).createIndex({ clinicId: 1 }, { unique: true }))
+  await safeIndex(() => database.collection(CLINIC_CONTENT_USAGE_COLLECTION).createIndex({ clinicId: 1, month: 1 }, { unique: true }))
+  await safeIndex(() => database.collection(CLINIC_CONTENT_PACK_REQUESTS_COLLECTION).createIndex({ status: 1, createdAt: -1 }))
+  await safeIndex(() => database.collection(CLINIC_CONTENT_PACK_REQUESTS_COLLECTION).createIndex({ clinicId: 1, createdAt: -1 }))
+  await safeIndex(() => database.collection(POSTS_COLLECTION).createIndex({ clinicId: 1, createdAt: -1 }, { sparse: true }))
+  await safeIndex(() => database.collection(STORIES_COLLECTION).createIndex({ clinicId: 1, createdAt: -1 }, { sparse: true }))
 }

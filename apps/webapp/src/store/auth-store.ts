@@ -159,6 +159,31 @@ async function doBoot(
       })
     }
 
+    // Local design preview outside Telegram: dev server only, opt-in via .env.local.
+    // Never active in production builds (import.meta.env.DEV is false there).
+    if (import.meta.env.DEV && import.meta.env.VITE_DEV_PREVIEW === '1' && !initData && !loginCode) {
+      const lang = get().language || 'uz'
+      localStorage.setItem(LANG_KEY, lang)
+      set({
+        token: 'dev-preview',
+        patient: {
+          _id: 'dev-preview',
+          fullName: 'Test Bemor',
+          gender: 'female',
+          age: 28,
+          avatarUrl: '',
+          contacts: { phone: '+998900000000', email: null, telegram: null },
+          preferences: { language: lang, notificationsEnabled: true },
+          location: { city: 'Tashkent' },
+        },
+        language: lang,
+        onboardingSeen: true,
+        agreementsAccepted: true,
+        bootStatus: 'ready',
+      })
+      return
+    }
+
     try {
       if (initData) {
         applySession(await authTelegramWebapp(initData))
