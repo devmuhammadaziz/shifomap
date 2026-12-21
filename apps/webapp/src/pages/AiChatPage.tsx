@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft2,
-  Flash,
+  ArrowRight2,
+  Activity,
+  Book1,
+  DocumentText,
   Hospital,
   Magicpen,
   Send2,
@@ -14,6 +17,34 @@ import { useAuthStore } from '@/store/auth-store'
 import { cn } from '@/lib/cn'
 
 type Msg = { id: string; role: 'user' | 'assistant'; text: string }
+
+/** Same four entry points as the mobile app's AI screen. */
+const START_OPTIONS = [
+  {
+    icon: Activity,
+    uz: ['Alomatlar bo‘yicha maslahat', 'Qaysi shifokorga borishni aytib beraman'],
+    ru: ['Совет по симптомам', 'Подскажу, к какому врачу идти'],
+    prompt: { uz: "Bosh og'rig'i va holsizlik bor, qaysi shifokorga borishim kerak?", ru: 'Болит голова и слабость, к какому врачу идти?' },
+  },
+  {
+    icon: Book1,
+    uz: ['Kasalliklar haqida ma’lumot', 'Sabablari va oldini olish'],
+    ru: ['Информация о болезнях', 'Причины и профилактика'],
+    prompt: { uz: 'Gripp nima va qanday oldini olish mumkin?', ru: 'Что такое грипп и как его предотвратить?' },
+  },
+  {
+    icon: DocumentText,
+    uz: ['Tahlil natijasini tushuntirish', 'Laboratoriya javobini tushuning'],
+    ru: ['Расшифровка анализов', 'Поймите результат лаборатории'],
+    path: '/ai-analyze',
+  },
+  {
+    icon: Hospital,
+    uz: ['Klinika yoki shifokor tanlash', 'Mutaxassisni topishga yordam'],
+    ru: ['Выбор клиники или врача', 'Поможем найти специалиста'],
+    prompt: { uz: 'Terapevt shifokor kerak, qayerga murojaat qilay?', ru: 'Нужен терапевт, к кому обратиться?' },
+  },
+] as const
 
 function uid() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -147,32 +178,53 @@ export function AiChatPage() {
         )}
       >
         {empty ? (
-          <div className="flex min-h-0 flex-1 flex-col justify-center gap-4 py-2">
-            <div className="rounded-[28px] bg-[color:var(--card)] p-4 shadow-[var(--shadow-card)]">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-[color:var(--blue)]">
-                  <Flash size={22} color="#fff" variant="Bulk" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--ink-3)]">
-                    ShifoYoʻl
-                  </p>
-                  <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--ink)]">
-                    {isUz ? 'Nima bezovta qilyapti?' : 'Что беспокоит?'}
-                  </h2>
-                </div>
-              </div>
-              <p className="mt-3 text-[13px] font-medium leading-snug text-[color:var(--ink-2)]">
-                {isUz
-                  ? 'Belgilaringizni yozing — qisqa maslahat beraman.'
-                  : 'Опишите симптомы — кратко подскажу.'}
-              </p>
-              <div className="mt-3 flex items-center gap-2 rounded-[14px] bg-[color:var(--canvas)] px-3 py-2">
-                <Warning2 size={14} color="var(--amber)" variant="Bold" className="shrink-0" />
-                <p className="text-[11px] font-medium text-[color:var(--ink-3)]">
-                  {isUz ? 'Tashxis emas · ogʻir holatda shifokor' : 'Не диагноз · при тяжёлом — к врачу'}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-3">
+            {/* Greeting with mascot — matches the mobile app */}
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[24px] font-extrabold leading-[1.15] tracking-[-0.02em] text-[color:var(--ink)]">
+                  {isUz ? 'Salom! 👋 Qanday yordam berishim mumkin?' : 'Привет! 👋 Чем могу помочь?'}
+                </h2>
+                <p className="mt-2 text-[13.5px] font-medium leading-snug text-[color:var(--ink-2)]">
+                  {isUz ? 'Alomatlaringizni yozing yoki savolingizni bering.' : 'Опишите симптомы или задайте вопрос.'}
                 </p>
               </div>
+              <img src="/images/ai-mascot.png" alt="" className="h-[118px] w-auto shrink-0 drop-shadow-[0_12px_18px_rgba(10,79,212,0.25)]" />
+            </div>
+
+            <div className="space-y-2.5">
+              {START_OPTIONS.map((o) => {
+                const Icon = o.icon
+                const [title, sub] = isUz ? o.uz : o.ru
+                return (
+                  <button
+                    key={title}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if ('path' in o) return navigate(o.path)
+                      void send(isUz ? o.prompt.uz : o.prompt.ru)
+                    }}
+                    className="flex w-full items-center gap-3 rounded-[20px] border-[1.5px] border-[#bcd3f5] bg-[color:var(--card)] p-3.5 text-left transition active:scale-[0.98] active:border-[color:var(--blue)] sy-ring disabled:opacity-50"
+                  >
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[color:var(--brand-50)]">
+                      <Icon size={22} color="var(--blue)" variant="Linear" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-bold text-[color:var(--ink)]">{title}</span>
+                      <span className="mt-0.5 block text-[12.5px] font-medium text-[color:var(--ink-2)]">{sub}</span>
+                    </span>
+                    <ArrowRight2 size={18} color="var(--blue)" variant="Linear" />
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 rounded-[14px] bg-[color:var(--card)] px-3 py-2">
+              <Warning2 size={14} color="var(--amber)" variant="Bold" className="shrink-0" />
+              <p className="text-[11px] font-medium text-[color:var(--ink-3)]">
+                {isUz ? 'Tashxis va dori emas — qaysi shifokorga borishni aytadi' : 'Не диагноз и не лекарства — подскажет, к какому врачу'}
+              </p>
             </div>
 
             <div className="flex flex-wrap gap-2">
