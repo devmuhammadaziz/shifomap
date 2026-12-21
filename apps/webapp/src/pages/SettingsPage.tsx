@@ -25,6 +25,15 @@ const SUPPORT_TG = 'https://t.me/shifoyol_admin'
 const PRIVACY_URL = 'https://shifoyol.uz/privacy'
 const TERMS_URL = 'https://shifoyol.uz/terms'
 const COOKIES_URL = 'https://shifoyol.uz/cookies'
+const BOT_URL = 'https://t.me/shifoyol_bot'
+
+/** Telegram mini-app ichida havolani to‘g‘ri ochadi (t.me — Telegram ichida, qolgani brauzerda). */
+function openLink(url: string) {
+  const tg = window.Telegram?.WebApp
+  if (tg && url.startsWith('https://t.me/') && tg.openTelegramLink) return tg.openTelegramLink(url)
+  if (tg?.openLink) return tg.openLink(url)
+  window.open(url, '_blank', 'noopener')
+}
 
 function haptic() {
   try {
@@ -159,21 +168,17 @@ export function SettingsPage() {
       }
 
   const shareApp = async () => {
-    const url = window.location.origin
+    const url = BOT_URL
     const text = lang === 'ru' ? 'ShifoYoʻl — клиники и врачи' : 'ShifoYoʻl — klinikalar va shifokorlar'
     try {
       if (navigator.share) {
         await navigator.share({ title: 'ShifoYoʻl', text, url })
         return
       }
-    } catch {
-      /* user cancelled */
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return
     }
-    try {
-      await navigator.clipboard.writeText(url)
-    } catch {
-      window.open(SUPPORT_TG, '_blank')
-    }
+    openLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`)
   }
 
   return (
@@ -239,33 +244,33 @@ export function SettingsPage() {
         <SettingsRow
           icon={Star1}
           title={copy.rate}
-          onClick={() => window.open('https://t.me/shifoyol_test_bot', '_blank')}
+          onClick={() => openLink(BOT_URL)}
         />
         <SettingsRow icon={Share} title={copy.share} onClick={() => void shareApp()} />
         <SettingsRow
           icon={Lock1}
           title={copy.privacy}
-          onClick={() => window.open(PRIVACY_URL, '_blank')}
+          onClick={() => openLink(PRIVACY_URL)}
         />
         <SettingsRow
           icon={DocumentText}
           title={copy.terms}
-          onClick={() => window.open(TERMS_URL, '_blank')}
+          onClick={() => openLink(TERMS_URL)}
         />
         <SettingsRow
           icon={DocumentCode}
           title={copy.cookies}
-          onClick={() => window.open(COOKIES_URL, '_blank')}
+          onClick={() => openLink(COOKIES_URL)}
         />
         <SettingsRow
           icon={Sms}
           title={copy.contact}
-          onClick={() => window.open(SUPPORT_TG, '_blank')}
+          onClick={() => openLink(SUPPORT_TG)}
         />
         <SettingsRow
           icon={MessageText1}
           title={copy.feedback}
-          onClick={() => window.open(SUPPORT_TG, '_blank')}
+          onClick={() => openLink(SUPPORT_TG)}
         />
       </div>
 

@@ -8,7 +8,7 @@ import {
   Refresh2,
   Repeat,
 } from 'iconsax-react'
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui'
+import { EmptyState, ErrorState, Skeleton, useToast } from '@/components/ui'
 import { listPosts, togglePostLike, type FeedPost } from '@/lib/api'
 import { cn } from '@/lib/cn'
 
@@ -115,11 +115,13 @@ function PostRow({
   onOpen,
   onLike,
   onShare,
+  onRepost,
 }: {
   post: FeedPost
   onOpen: () => void
   onLike: () => void
   onShare: () => void
+  onRepost: () => void
 }) {
   const images = (post.imageUrls?.length ? post.imageUrls : post.imageUrl ? [post.imageUrl] : []).filter(
     Boolean
@@ -225,7 +227,14 @@ function PostRow({
               />
             </ActionBtn>
 
-            <ActionBtn label="Qayta ulashish" hoverBg="group-hover:bg-emerald-500/10">
+            <ActionBtn
+              label="Qayta ulashish"
+              hoverBg="group-hover:bg-emerald-500/10"
+              onClick={(e) => {
+                e.stopPropagation()
+                onRepost()
+              }}
+            >
               <Repeat
                 size={18}
                 color="currentColor"
@@ -277,6 +286,7 @@ function PostRow({
 
 export function FeedPage() {
   const navigate = useNavigate()
+  const toast = useToast()
   const [posts, setPosts] = useState<FeedPost[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -349,21 +359,35 @@ export function FeedPage() {
     }
   }
 
+  const postLink = (post: FeedPost) => ({
+    url: `${window.location.origin}/post/${post._id}`,
+    text: post.caption || 'ShifoYoʻl yangiligi',
+  })
+
+  /** Telegram ichida: chatni tanlab yuborish oynasi. */
+  const onRepost = (post: FeedPost) => {
+    const { url, text } = postLink(post)
+    const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text.slice(0, 200))}`
+    const tg = window.Telegram?.WebApp
+    if (tg?.openTelegramLink) tg.openTelegramLink(share)
+    else window.open(share, '_blank', 'noopener')
+  }
+
   const onShare = async (post: FeedPost) => {
-    const url = `${window.location.origin}/post/${post._id}`
-    const text = post.caption || 'ShifoYoʻl yangiligi'
+    const { url, text } = postLink(post)
     try {
       if (navigator.share) {
         await navigator.share({ title: 'ShifoYoʻl', text, url })
         return
       }
-    } catch {
-      /* fall through */
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return
     }
     try {
       await navigator.clipboard.writeText(`${text}\n${url}`)
+      toast.show('Havola nusxalandi', 'ok')
     } catch {
-      /* noop */
+      onRepost(post)
     }
   }
 
@@ -426,6 +450,7 @@ export function FeedPage() {
                 post={p}
                 onOpen={() => navigate(`/post/${p._id}`)}
                 onLike={() => void onLike(p)}
+                onRepost={() => onRepost(p)}
                 onShare={() => void onShare(p)}
               />
             ))}
