@@ -12,6 +12,8 @@ import {
   Star1,
   Timer1,
   ScanBarcode,
+  Map1,
+  DocumentText,
 } from 'iconsax-react'
 import { ErrorState, Skeleton, SkeletonCard } from '@/components/ui'
 import { useHomeData } from '@/hooks/use-home-data'
@@ -99,7 +101,16 @@ const QUICK: QuickTile[] = [
     icon: Hospital,
     tile: 'bg-[#E0F2FE]',
     iconColor: '#0284C7',
+  },  {
+    key: 'history',
+    title: 'Kasallik tarixi',
+    caption: 'Yozuvlar',
+    path: '/medical-history',
+    icon: DocumentText,
+    tile: 'bg-[#E0F2FE]',
+    iconColor: '#0EA5E9',
   },
+
 ]
 
 /** Bright look for quick tiles: gradient badge + soft tint (keyed by action). */
@@ -111,6 +122,7 @@ const QUICK_LOOK: Record<string, { from: string; to: string; tint: string }> = {
   visit: { from: '#34D399', to: '#059669', tint: '#ECFDF5' },
   loyalty: { from: '#FB7185', to: '#E11D48', tint: '#FFF1F2' },
   aid: { from: '#22D3EE', to: '#0284C7', tint: '#ECFEFF' },
+  history: { from: '#7DD3FC', to: '#0EA5E9', tint: '#F0F9FF' },
 }
 
 function HomeLoading() {
@@ -182,6 +194,22 @@ export function HomePage() {
         <ErrorState onRetry={() => void refetch()} />
       ) : (
         <>
+          {/* Map search card — same as the mobile app */}
+          <button
+            type="button"
+            onClick={() => navigate('/map')}
+            className="sy-rise flex w-full items-center gap-3 rounded-[22px] bg-[color:var(--card)] p-3.5 text-left shadow-[var(--shadow-card)] ring-1 ring-[color:var(--line)] transition active:scale-[0.98] sy-ring"
+          >
+            <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,#1D4ED8,#0B2F78)] shadow-[0_10px_20px_-8px_#0A4FD4]">
+              <Map1 size={26} color="#fff" variant="Bold" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-extrabold text-[color:var(--ink)]">Xaritadan qidirish</span>
+              <span className="mt-0.5 block text-[12.5px] font-medium text-[color:var(--ink-2)]">Yaqin atrofdagi klinika va aptekalar</span>
+            </span>
+            <ArrowRight2 size={18} color="var(--ink-2)" variant="Linear" />
+          </button>
+
           {/* Hero — landing navy + doctor photo + ECG */}
           <section className="sy-rise relative overflow-hidden rounded-[28px] bg-[image:var(--grad-hero)] text-white shadow-[0_22px_44px_-18px_rgba(11,47,120,0.7)]">
             <img
