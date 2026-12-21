@@ -11,6 +11,7 @@ import {
   Hospital,
 } from 'iconsax-react'
 import { EmptyState, ErrorState, Skeleton, useToast } from '@/components/ui'
+import { OfferCta, useOfferFor } from '@/components/loyalty'
 import { HeroSymbol } from '@/components/onboarding'
 import { getClinicDetail, getClinicServices } from '@/lib/api'
 import { formatUzs } from '@/data/home-mock'
@@ -193,6 +194,7 @@ export function ClinicDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
+  const offer = useOfferFor('clinic', id)
   const [clinic, setClinic] = useState<ClinicView | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -498,6 +500,8 @@ export function ClinicDetailPage() {
       </div>
 
       <div className="mt-7 space-y-7 px-5">
+        {offer ? <OfferCta offer={offer} /> : null}
+
         {clinic.about ? (
           <section>
             <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[color:var(--ink)]">

@@ -19,6 +19,8 @@ import {
   Setting2,
   Logout,
   ShieldTick,
+  ScanBarcode,
+  Instagram,
 } from "iconsax-react"
 import { Button } from "./ui/button"
 import { cn } from "@/lib/utils"
@@ -33,7 +35,9 @@ const nav = [
   { name: "Categories", href: "/dashboard/service-categories", icon: FolderOpen },
   { name: "Posts", href: "/dashboard/posts", icon: Gallery },
   { name: "Stories", href: "/dashboard/stories", icon: Book1 },
+  { name: "Clinic posts", href: "/dashboard/clinic-content", icon: Instagram },
   { name: "Pharmacies", href: "/dashboard/pharmacies", icon: Location },
+  { name: "QR Loyalty", href: "/dashboard/loyalty", icon: ScanBarcode },
   { name: "AI Feedbacks", href: "/dashboard/ai-feedbacks", icon: MessageText1 },
   { name: "Pill check-ins", href: "/dashboard/pill-checks", icon: Health },
   { name: "Analytics", href: "/dashboard/analytics", icon: Chart21 },

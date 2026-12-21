@@ -18,6 +18,7 @@ import { Stagger } from '@/components/motion/page-motion'
 import { Activity, ArrowRight, Loader2 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { formatUzPhone, uzPhoneOrNull } from '@/lib/uz-phone'
+import { LoyaltyOfferForm } from '@/components/loyalty/LoyaltyOfferForm'
 
 type Props = {
   clinic: ClinicOnboardingData
@@ -341,6 +342,13 @@ export function ClinicOnboardingWizard({ clinic: initialClinic, onComplete }: Pr
                 </button>
               ))}
             </Stagger>
+          ) : null}
+
+          {/* Optional: QR discount / cashback opt-in during registration */}
+          {step === 5 ? (
+            <div className="mt-6 w-full">
+              <LoyaltyOfferForm compact />
+            </div>
           ) : null}
         </div>
 

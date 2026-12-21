@@ -15,6 +15,25 @@ type Specialty = {
   caption: string
   tile: string
   iconColor: string
+  /** Bright look: emoji + gradient badge */
+  emoji?: string
+  from?: string
+  to?: string
+}
+
+const LOOK: Record<string, [string, string, string]> = {
+  Terapevt: ['🩺', '#60A5FA', '#2563EB'],
+  Kardiolog: ['❤️', '#FB7185', '#DC2626'],
+  Nevropatolog: ['🧠', '#A78BFA', '#4F46E5'],
+  Stomatolog: ['🦷', '#38BDF8', '#0284C7'],
+  Pediatr: ['👶', '#F9A8D4', '#DB2777'],
+  Ginekolog: ['🤰', '#F472B6', '#BE185D'],
+  Dermatolog: ['🧴', '#FCD34D', '#D97706'],
+  Oftalmolog: ['👁️', '#6EE7B7', '#059669'],
+  LOR: ['👂', '#FDBA74', '#EA580C'],
+  Urolog: ['💧', '#93C5FD', '#1D4ED8'],
+  Ortoped: ['🦴', '#CBD5E1', '#475569'],
+  Endokrinolog: ['🧪', '#C4B5FD', '#7C3AED'],
 }
 
 const SPECIALTIES: Specialty[] = [
@@ -73,21 +92,22 @@ export function DoctorSearchPage() {
       </header>
 
       <div className="mx-auto w-full max-w-lg space-y-4 px-5 pb-8 pt-2">
-        <section className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#3B82F6_0%,#1D4ED8_60%,#1E3A8A_100%)] p-5 text-white shadow-[0_12px_28px_-12px_rgba(37,99,235,0.4)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/70">
-            Bron qilish
-          </p>
-          <h2 className="mt-1.5 text-[22px] font-extrabold leading-tight tracking-[-0.02em]">
-            Mutaxassislikni tanlang
-          </h2>
-          <p className="mt-1.5 max-w-[80%] text-[13px] font-medium leading-snug text-white/80">
-            Kerakli yoʻnalishni tanlang — shifokorlar roʻyxati ochiladi
-          </p>
-          <div
-            className="pointer-events-none absolute -right-3 top-1/2 flex h-28 w-28 -translate-y-1/2 items-center justify-center rounded-full bg-white/15"
-            aria-hidden
-          >
-            <User size={40} color="#FFFFFF" variant="Bulk" />
+        <section className="relative overflow-hidden rounded-[24px] bg-[image:var(--grad-hero)] text-white shadow-[0_22px_44px_-18px_rgba(11,47,120,0.7)]">
+          <img
+            src="/images/doctor-smile.jpg"
+            alt=""
+            className="pointer-events-none absolute -right-6 bottom-0 h-full w-[52%] object-cover object-[65%_center] [mask-image:linear-gradient(90deg,transparent_0%,#000_40%)]"
+          />
+          <div className="relative z-[1] max-w-[62%] p-5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-white/90">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#4ade80]" /> Bron qilish
+            </span>
+            <h2 className="mt-2.5 text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em]">
+              Kerakli shifokorni toping
+            </h2>
+            <p className="mt-1.5 text-[13px] font-medium leading-snug text-white/80">
+              Yoʻnalishni tanlang — shifokorlar va boʻsh vaqtlar chiqadi
+            </p>
           </div>
         </section>
 
@@ -111,10 +131,10 @@ export function DoctorSearchPage() {
               haptic()
               navigate('/clinics')
             }}
-            className="flex flex-1 items-center gap-2 rounded-[16px] border border-[#E2E8F0] bg-white px-3 py-3 text-left transition active:scale-[0.98] sy-ring"
+            className="flex flex-1 items-center gap-2 rounded-[16px] border border-white bg-[linear-gradient(150deg,#EFF6FF_0%,#fff_75%)] px-3 py-3 text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#DBEAFE]">
-              <Hospital size={20} color="#1D4ED8" variant="Bulk" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[linear-gradient(135deg,#0EA5E9,#0A4FD4)] shadow-[0_8px_16px_-8px_#0A4FD4]">
+              <Hospital size={20} color="#fff" variant="Bold" />
             </span>
             <span className="min-w-0">
               <span className="block text-[13px] font-bold text-[#0F172A]">Klinikalar</span>
@@ -127,10 +147,10 @@ export function DoctorSearchPage() {
               haptic()
               navigate('/services')
             }}
-            className="flex flex-1 items-center gap-2 rounded-[16px] border border-[#E2E8F0] bg-white px-3 py-3 text-left transition active:scale-[0.98] sy-ring"
+            className="flex flex-1 items-center gap-2 rounded-[16px] border border-white bg-[linear-gradient(150deg,#ECFDF5_0%,#fff_75%)] px-3 py-3 text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#D1FAE5]">
-              <Heart size={20} color="#059669" variant="Bulk" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[linear-gradient(135deg,#34D399,#059669)] shadow-[0_8px_16px_-8px_#059669]">
+              <Heart size={20} color="#fff" variant="Bold" />
             </span>
             <span className="min-w-0">
               <span className="block text-[13px] font-bold text-[#0F172A]">Xizmatlar</span>
@@ -139,15 +159,33 @@ export function DoctorSearchPage() {
           </button>
         </div>
 
+        <button
+          type="button"
+          onClick={() => {
+            haptic()
+            navigate('/ai-chat')
+          }}
+          className="flex w-full items-center gap-3 rounded-[20px] bg-[linear-gradient(120deg,#EEF2FF_0%,#fff_80%)] p-3.5 text-left shadow-[var(--shadow-card)] ring-1 ring-[color:var(--line)] transition active:scale-[0.98] sy-ring"
+        >
+          <img src="/images/ai-mascot.png" alt="" className="h-14 w-auto shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-extrabold text-[color:var(--ink)]">Qaysi shifokor kerakligini bilmaysizmi?</span>
+            <span className="mt-0.5 block text-[12px] font-medium text-[color:var(--ink-2)]">Belgilarni AI'ga yozing — mutaxassisni aytadi</span>
+          </span>
+          <ArrowRight2 size={18} color="var(--blue)" variant="Linear" />
+        </button>
+
         <section>
-          <h2 className="mb-3 text-[16px] font-bold text-[#0F172A]">Mutaxassisliklar</h2>
+          <h2 className="mb-3 text-[18px] font-extrabold tracking-[-0.02em] text-[color:var(--ink)]">Mutaxassisliklar</h2>
           {filtered.length === 0 ? (
             <div className="rounded-[20px] border border-[#E2E8F0] bg-white px-4 py-10 text-center">
               <p className="text-[14px] font-medium text-[#64748B]">Hech narsa topilmadi</p>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              {filtered.map((s) => (
+              {filtered.map((s) => {
+                const look = LOOK[s.name]
+                return (
                 <button
                   key={s.name}
                   type="button"
@@ -155,24 +193,35 @@ export function DoctorSearchPage() {
                     haptic()
                     navigate(`/doctors-by-specialty?specialty=${encodeURIComponent(s.name)}`)
                   }}
-                  className="flex min-h-[120px] flex-col items-start rounded-[20px] border border-[#E2E8F0] bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition active:scale-[0.98] sy-ring"
+                  className="relative flex min-h-[124px] flex-col items-start overflow-hidden rounded-[20px] border border-white p-4 text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring"
+                  style={{ background: look ? `linear-gradient(150deg, ${look[1]}26 0%, #ffffff 72%)` : '#ffffff' }}
                 >
-                  <span
-                    className={cn(
-                      'flex h-11 w-11 items-center justify-center rounded-[14px]',
-                      s.tile
-                    )}
-                  >
-                    <User size={22} color={s.iconColor} variant="Bulk" />
-                  </span>
-                  <p className="mt-3 text-[15px] font-bold text-[#0F172A]">{s.name}</p>
+                  {look ? (
+                    <>
+                      <span className="pointer-events-none absolute -right-2 -top-2 text-[64px] leading-none opacity-[0.12]" aria-hidden>
+                        {look[0]}
+                      </span>
+                      <span
+                        className="flex h-12 w-12 items-center justify-center rounded-[16px] text-[24px]"
+                        style={{ background: `linear-gradient(135deg, ${look[1]}, ${look[2]})`, boxShadow: `0 10px 20px -8px ${look[2]}` }}
+                      >
+                        {look[0]}
+                      </span>
+                    </>
+                  ) : (
+                    <span className={cn('flex h-11 w-11 items-center justify-center rounded-[14px]', s.tile)}>
+                      <User size={22} color={s.iconColor} variant="Bulk" />
+                    </span>
+                  )}
+                  <p className="mt-3 text-[15px] font-extrabold text-[color:var(--ink)]">{s.name}</p>
                   <p className="mt-0.5 text-[12px] font-medium text-[#64748B]">{s.caption}</p>
                   <span className="mt-auto pt-2 inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#1D4ED8]">
                     Tanlash
                     <ArrowRight2 size={12} color="#1D4ED8" variant="Linear" />
                   </span>
                 </button>
-              ))}
+                )
+              })}
             </div>
           )}
         </section>

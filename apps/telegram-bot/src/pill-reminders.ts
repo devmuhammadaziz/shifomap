@@ -6,6 +6,8 @@ const CUSTOM_REMINDERS = "custom_reminders"
 const PATIENTS = "patients"
 const PILL_CHECK_EVENTS = "pill_check_events"
 const PILL_NOTIFY_LOG = "pill_notify_log"
+/** How many minutes back a tick may still send a missed dose. */
+const CATCH_UP_MINUTES = 5
 
 type Lang = "uz" | "ru"
 
@@ -198,12 +200,21 @@ export async function recordPillAction(input: {
 
 export async function sendDuePillReminders(bot: Telegraf) {
   const db = getDb()
-  const { date, hhmm, weekday } = nowInTashkent()
+  // Look back a few minutes so a restart or slow tick doesn't drop a dose.
+  // claimSend() de-duplicates per reminder/date/time, so each dose is sent once.
+  const now = Date.now()
+  const slots = new Map<string, { date: string; weekday: number; at: number }>()
+  for (let k = CATCH_UP_MINUTES - 1; k >= 0; k--) {
+    const at = now - k * 60_000
+    const t = nowInTashkent(new Date(at))
+    // start of that minute
+    slots.set(t.hhmm, { date: t.date, weekday: t.weekday, at: at - (at % 60_000) })
+  }
 
   const due = await db
     .collection<ReminderDoc>(CUSTOM_REMINDERS)
     .find({
-      time: hhmm,
+      time: { $in: [...slots.keys()] },
       isActive: true,
       deletedAt: null,
     })
@@ -212,9 +223,15 @@ export async function sendDuePillReminders(bot: Telegraf) {
   if (!due.length) return
 
   for (const rem of due) {
+    const slot = slots.get(rem.time)
+    if (!slot) continue
+    const { date, weekday, at } = slot
     const days =
       rem.daysOfWeek && rem.daysOfWeek.length > 0 ? rem.daysOfWeek : [1, 2, 3, 4, 5, 6, 7]
     if (!days.includes(weekday)) continue
+    // A reminder created after this dose's minute ended waits for the next one.
+    const created = (rem as ReminderDoc & { createdAt?: Date }).createdAt
+    if (created instanceof Date && created.getTime() >= at + 60_000) continue
 
     if (!(await claimSend(db, rem._id, date, rem.time))) continue
 

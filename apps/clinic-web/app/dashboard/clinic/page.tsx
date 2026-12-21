@@ -23,7 +23,7 @@ function isValidSection(tab: string | null): tab is SectionId {
 type ClinicSummary = {
   clinicDisplayName: string
   branding?: { logoUrl: string | null; coverUrl: string | null }
-  plan?: { type: string }
+  plan?: { type: string; billingMode?: string }
   description?: { short: string | null }
 }
 

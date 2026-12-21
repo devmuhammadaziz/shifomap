@@ -248,6 +248,7 @@ export function PillReminderPage() {
             skipToast: 'Отмечено как пропуск',
             actionFail: 'Не удалось сохранить',
             createFail: 'Не удалось сохранить напоминание',
+            created: 'Напоминание добавлено — бот напишет в Telegram вовремя',
             timeRequired: 'Укажите все времена',
             timeDup: 'Времена не должны совпадать',
             daysLabel: 'Дни недели',
@@ -293,6 +294,7 @@ export function PillReminderPage() {
             skipToast: 'Oʻtkazib yuborildi deb belgilandi',
             actionFail: 'Belgilab boʻlmadi',
             createFail: 'Eslatmani saqlab boʻlmadi',
+            created: 'Eslatma qoʻshildi — vaqti kelganda bot Telegramda yozadi',
             timeRequired: 'Barcha vaqtlarni kiriting',
             timeDup: 'Vaqtlar bir xil boʻlmasligi kerak',
             daysLabel: 'Hafta kunlari',
@@ -392,6 +394,7 @@ export function PillReminderPage() {
       }
       haptic('medium')
       setAddOpen(false)
+      toast.show(copy.created, 'ok')
       await load()
     } catch {
       toast.show(copy.createFail, 'err')
@@ -638,7 +641,7 @@ export function PillReminderPage() {
         )}
       </div>
 
-      {!loading && !error && items.length > 0 ? (
+      {!loading && (error || items.length > 0) ? (
         <div
           className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-lg px-5 pt-3"
           style={{

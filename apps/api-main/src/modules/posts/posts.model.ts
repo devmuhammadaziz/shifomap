@@ -9,6 +9,11 @@ export interface PostDoc {
   likesCount: number
   commentsCount: number
   createdBy: ObjectId | null
+  /** Set when a clinic published the post from its panel (quota-limited). */
+  clinicId?: ObjectId | null
+  clinicName?: string | null
+  clinicLogoUrl?: string | null
+  quotaSource?: "monthly" | "extra" | "admin" | null
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
@@ -65,6 +70,9 @@ export function mapPostToPublic(doc: PostDoc, likedByMe: boolean) {
     likesCount: doc.likesCount,
     commentsCount: doc.commentsCount,
     likedByMe,
+    clinicId: doc.clinicId ? doc.clinicId.toHexString() : null,
+    clinicName: doc.clinicName ?? null,
+    clinicLogoUrl: doc.clinicLogoUrl ?? null,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   }

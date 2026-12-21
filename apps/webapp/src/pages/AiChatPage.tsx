@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft2,
-  Flash,
+  ArrowRight2,
+  Activity,
+  Book1,
+  DocumentText,
   Hospital,
-  Magicpen,
   Send2,
   Warning2,
 } from 'iconsax-react'
@@ -14,6 +16,34 @@ import { useAuthStore } from '@/store/auth-store'
 import { cn } from '@/lib/cn'
 
 type Msg = { id: string; role: 'user' | 'assistant'; text: string }
+
+/** Same four entry points as the mobile app's AI screen. */
+const START_OPTIONS = [
+  {
+    icon: Activity,
+    uz: ['Alomatlar bo‘yicha maslahat', 'Qaysi shifokorga borishni aytib beraman'],
+    ru: ['Совет по симптомам', 'Подскажу, к какому врачу идти'],
+    prompt: { uz: "Bosh og'rig'i va holsizlik bor, qaysi shifokorga borishim kerak?", ru: 'Болит голова и слабость, к какому врачу идти?' },
+  },
+  {
+    icon: Book1,
+    uz: ['Kasalliklar haqida ma’lumot', 'Sabablari va oldini olish'],
+    ru: ['Информация о болезнях', 'Причины и профилактика'],
+    prompt: { uz: 'Gripp nima va qanday oldini olish mumkin?', ru: 'Что такое грипп и как его предотвратить?' },
+  },
+  {
+    icon: DocumentText,
+    uz: ['Tahlil natijasini tushuntirish', 'Laboratoriya javobini tushuning'],
+    ru: ['Расшифровка анализов', 'Поймите результат лаборатории'],
+    path: '/ai-analyze',
+  },
+  {
+    icon: Hospital,
+    uz: ['Klinika yoki shifokor tanlash', 'Mutaxassisni topishga yordam'],
+    ru: ['Выбор клиники или врача', 'Поможем найти специалиста'],
+    prompt: { uz: 'Terapevt shifokor kerak, qayerga murojaat qilay?', ru: 'Нужен терапевт, к кому обратиться?' },
+  },
+] as const
 
 function uid() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -45,6 +75,8 @@ export function AiChatPage() {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const [params, setParams] = useSearchParams()
+  const startedFromQuery = useRef(false)
   const suggestions = isUz ? AI_SUGGESTIONS_UZ : AI_SUGGESTIONS_RU
   const empty = msgs.length === 0 && !busy
 
@@ -97,6 +129,17 @@ export function AiChatPage() {
     }
   }
 
+
+  // Opened with ?q= (e.g. from First aid → "AI bilan davom ettirish"): send it once.
+  useEffect(() => {
+    const q = params.get('q')?.trim()
+    if (!q || startedFromQuery.current) return
+    startedFromQuery.current = true
+    setParams({}, { replace: true })
+    void send(q.slice(0, 500))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <div
       className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[color:var(--canvas)]"
@@ -116,8 +159,8 @@ export function AiChatPage() {
           <ArrowLeft2 size={18} color="var(--ink)" variant="Linear" />
         </button>
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]">
-            <Magicpen size={18} color="#fff" variant="Bulk" />
+          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[color:var(--line)] bg-white">
+            <img src="/images/logo.png" alt="ShifoYoʻl" className="h-7 w-7 object-contain" />
             <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[color:var(--canvas)] bg-[#10B981]" />
           </div>
           <div className="min-w-0">
@@ -147,32 +190,53 @@ export function AiChatPage() {
         )}
       >
         {empty ? (
-          <div className="flex min-h-0 flex-1 flex-col justify-center gap-4 py-2">
-            <div className="rounded-[28px] bg-[color:var(--card)] p-4 shadow-[var(--shadow-card)]">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-[color:var(--blue)]">
-                  <Flash size={22} color="#fff" variant="Bulk" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--ink-3)]">
-                    ShifoYoʻl
-                  </p>
-                  <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--ink)]">
-                    {isUz ? 'Nima bezovta qilyapti?' : 'Что беспокоит?'}
-                  </h2>
-                </div>
-              </div>
-              <p className="mt-3 text-[13px] font-medium leading-snug text-[color:var(--ink-2)]">
-                {isUz
-                  ? 'Belgilaringizni yozing — qisqa maslahat beraman.'
-                  : 'Опишите симптомы — кратко подскажу.'}
-              </p>
-              <div className="mt-3 flex items-center gap-2 rounded-[14px] bg-[color:var(--canvas)] px-3 py-2">
-                <Warning2 size={14} color="var(--amber)" variant="Bold" className="shrink-0" />
-                <p className="text-[11px] font-medium text-[color:var(--ink-3)]">
-                  {isUz ? 'Tashxis emas · ogʻir holatda shifokor' : 'Не диагноз · при тяжёлом — к врачу'}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-3">
+            {/* Greeting with mascot — matches the mobile app */}
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[24px] font-extrabold leading-[1.15] tracking-[-0.02em] text-[color:var(--ink)]">
+                  {isUz ? 'Salom! 👋 Qanday yordam berishim mumkin?' : 'Привет! 👋 Чем могу помочь?'}
+                </h2>
+                <p className="mt-2 text-[13.5px] font-medium leading-snug text-[color:var(--ink-2)]">
+                  {isUz ? 'Alomatlaringizni yozing yoki savolingizni bering.' : 'Опишите симптомы или задайте вопрос.'}
                 </p>
               </div>
+              <img src="/images/ai-mascot.png" alt="" className="h-[118px] w-auto shrink-0 drop-shadow-[0_12px_18px_rgba(10,79,212,0.25)]" />
+            </div>
+
+            <div className="space-y-2.5">
+              {START_OPTIONS.map((o) => {
+                const Icon = o.icon
+                const [title, sub] = isUz ? o.uz : o.ru
+                return (
+                  <button
+                    key={title}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if ('path' in o) return navigate(o.path)
+                      void send(isUz ? o.prompt.uz : o.prompt.ru)
+                    }}
+                    className="flex w-full items-center gap-3 rounded-[20px] border-[1.5px] border-[#bcd3f5] bg-[color:var(--card)] p-3.5 text-left transition active:scale-[0.98] active:border-[color:var(--blue)] sy-ring disabled:opacity-50"
+                  >
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[color:var(--brand-50)]">
+                      <Icon size={22} color="var(--blue)" variant="Linear" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-bold text-[color:var(--ink)]">{title}</span>
+                      <span className="mt-0.5 block text-[12.5px] font-medium text-[color:var(--ink-2)]">{sub}</span>
+                    </span>
+                    <ArrowRight2 size={18} color="var(--blue)" variant="Linear" />
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 rounded-[14px] bg-[color:var(--card)] px-3 py-2">
+              <Warning2 size={14} color="var(--amber)" variant="Bold" className="shrink-0" />
+              <p className="text-[11px] font-medium text-[color:var(--ink-3)]">
+                {isUz ? 'Tashxis va dori emas — qaysi shifokorga borishni aytadi' : 'Не диагноз и не лекарства — подскажет, к какому врачу'}
+              </p>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -196,8 +260,8 @@ export function AiChatPage() {
               return (
                 <div key={m.id} className={cn('flex gap-2', mine ? 'justify-end' : 'justify-start')}>
                   {!mine ? (
-                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]">
-                      <Magicpen size={12} color="#fff" variant="Bulk" />
+                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line)] bg-white">
+                      <img src="/images/logo.png" alt="" className="h-5 w-5 object-contain" />
                     </div>
                   ) : null}
                   <div
@@ -216,8 +280,8 @@ export function AiChatPage() {
 
             {busy ? (
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[color:var(--blue)]">
-                  <Magicpen size={12} color="#fff" variant="Bulk" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[color:var(--line)] bg-white">
+                  <img src="/images/logo.png" alt="" className="h-5 w-5 object-contain" />
                 </div>
                 <div className="rounded-[18px] rounded-bl-md border border-[color:var(--line)] bg-[color:var(--card)] px-4 py-2.5">
                   <TypingDots />

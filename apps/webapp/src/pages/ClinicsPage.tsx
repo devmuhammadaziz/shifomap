@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft2, SearchNormal1, Building4 } from 'iconsax-react'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { ClinicCard } from '@/components/clinic/ClinicCard'
+import { useLoyaltyOffers } from '@/components/loyalty'
 import { getPublicClinics } from '@/lib/api'
 import { type MockClinic } from '@/data/home-mock'
 import { mapClinic } from '@/hooks/use-home-data'
@@ -11,12 +12,27 @@ import { cn } from '@/lib/cn'
 const FILTERS = [
   { id: 'all', label: 'Barchasi' },
   { id: 'open', label: 'Hozir ochiq' },
+  { id: 'offer', label: '% Chegirmali' },
   { id: 'branches', label: 'Koʻp filial' },
   { id: 'services', label: 'Koʻp xizmat' },
   { id: 'top', label: 'Reyting' },
 ] as const
 
 type FilterId = (typeof FILTERS)[number]['id']
+
+/** Specialty chips — matched by keywords because clinic categories are free text. */
+const SPECIALTIES = [
+  { id: 'dental', label: '🦷 Tish', re: /tish|stomat|стомат|dental|dent|implant|ortodont/i },
+  { id: 'kids', label: '👶 Bolalar', re: /bola|pediatr|педиатр|детск|baby|kids/i },
+  { id: 'women', label: '🤰 Ayollar', re: /ginekolog|гинеколог|ayollar|женск|homilador|беремен/i },
+  { id: 'diag', label: '🔬 Diagnostika', re: /diagnost|диагност|uzi|узи|mrt|мрт|laborator|лаборатор|analiz|анализ|rentgen|рентген/i },
+  { id: 'eye', label: '👁 Ko‘z', re: /ko.z|oftalmolog|офтальмолог|глаз|окулист/i },
+  { id: 'general', label: '🩺 Poliklinika', re: /poliklinika|поликлиник|terapevt|терапевт|oilaviy|семейн/i },
+] as const
+
+function clinicText(c: MockClinic) {
+  return [c.name, c.category, c.descriptionShort, ...(c.tags || [])].join(' ')
+}
 
 function ClinicsSkeleton() {
   return (
@@ -44,11 +60,13 @@ function ClinicsSkeleton() {
 
 export function ClinicsPage() {
   const navigate = useNavigate()
+  const loyalty = useLoyaltyOffers()
   const [items, setItems] = useState<MockClinic[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<FilterId>('all')
+  const [category, setCategory] = useState('')
 
   const load = () => {
     setLoading(true)
@@ -89,7 +107,15 @@ export function ClinicsPage() {
       })
     }
 
+    if (category) {
+      const sp = SPECIALTIES.find((x) => x.id === category)
+      if (sp) list = list.filter((c) => sp.re.test(clinicText(c)))
+    }
+
     switch (filter) {
+      case 'offer':
+        list = list.filter((c) => loyalty.byKey.has(`clinic:${c.id}`))
+        break
       case 'open':
         list = list.filter((c) => c.isOpen === true)
         break
@@ -112,7 +138,12 @@ export function ClinicsPage() {
         break
     }
     return list
-  }, [items, filter, q])
+  }, [items, filter, q, category, loyalty.byKey])
+
+  const categories = useMemo(
+    () => SPECIALTIES.filter((sp) => items.some((c) => sp.re.test(clinicText(c)))),
+    [items]
+  )
 
   const openCount = items.filter((c) => c.isOpen === true).length
   const cityCount = new Set(items.map((c) => c.city).filter(Boolean)).size
@@ -190,6 +221,27 @@ export function ClinicsPage() {
             )
           })}
         </div>
+
+        {categories.length > 0 ? (
+          <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {[{ id: '', label: 'Barcha yoʻnalish' }, ...categories].map(({ id: cat, label }) => {
+              const active = category === cat
+              return (
+                <button
+                  key={cat || 'all-cat'}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={cn(
+                    'h-8 shrink-0 rounded-full px-3 text-[12.5px] font-semibold transition active:scale-95 sy-ring',
+                    active ? 'bg-[color:var(--blue)] text-white' : 'bg-[color:var(--brand-50)] text-[color:var(--blue)]'
+                  )}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
       </header>
 
       <div className="flex-1 space-y-4 px-4 py-4 pb-[calc(24px+var(--safe-bottom))]">
@@ -204,6 +256,7 @@ export function ClinicsPage() {
             actionLabel="Filtrlarni tozalash"
             onAction={() => {
               setFilter('all')
+              setCategory('')
               setQ('')
             }}
           />
@@ -213,6 +266,7 @@ export function ClinicsPage() {
               key={c.id}
               clinic={c}
               variant="list"
+              offer={loyalty.byKey.get(`clinic:${c.id}`)}
               onOpen={() => navigate(`/clinic/${c.id}`)}
               onBook={() => navigate(`/book?clinicId=${encodeURIComponent(c.id)}`)}
             />

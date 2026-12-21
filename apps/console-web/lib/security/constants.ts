@@ -32,6 +32,8 @@ export const PROXY_ALLOWED_PREFIXES = [
   "v1/posts",
   "v1/stories/",
   "v1/pharmacies/",
+  "v1/loyalty/",
+  "v1/clinic-content/",
   "v1/ai-chat/",
   "v1/admin/",
   "v1/notify-bot/",

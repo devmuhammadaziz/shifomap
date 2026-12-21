@@ -8,14 +8,14 @@
 /* ─── Bold Editorial tokens (07) — wins over older rules ─── */
 :root {
   /* Soft blue page bg — same everywhere */
-  --canvas: #f5f8ff;
+  --canvas: #f4f8fd;
   --card: #ffffff;
-  --ink: #0b0f1a;
-  --ink-2: #4b5565;
-  --ink-3: #98a2b3;
-  --line: rgba(11, 15, 26, 0.12);
-  --blue: #1d4ed8;
-  --blue-deep: #1e3a8a;
+  --ink: #071833;
+  --ink-2: #3c5270;
+  --ink-3: #7d8fa8;
+  --line: #d5e3f4;
+  --blue: #0a4fd4;
+  --blue-deep: #0b2f78;
   --blue-light: #60a5fa;
   --amber: #ff9f1c;
   --ok: #10b981;
@@ -31,7 +31,7 @@
   --text-1: var(--ink);
   --text-2: var(--ink-2);
   --text-3: var(--ink-3);
-  --brand-50: #eff6ff;
+  --brand-50: #e7f1ff;
   --brand-100: #dbeafe;
   --brand-200: #bfdbfe;
   --brand-400: var(--blue-light);
@@ -48,12 +48,13 @@
   --pink: #ec4899;
   --pink-bg: #fdf2f8;
 
-  --grad-brand: linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%);
+  --grad-brand: linear-gradient(135deg, #0a4fd4 0%, #0b3d91 55%, #0b2f78 100%);
+  --grad-hero: radial-gradient(420px 260px at 85% 10%, rgba(110, 168, 240, 0.45), transparent 60%), linear-gradient(135deg, #0b3d91 0%, #0b2f78 60%, #071f55 100%);
   --grad-text: linear-gradient(90deg, var(--blue), var(--blue-light));
-  --shadow-card: 0 1px 0 rgba(11, 15, 26, 0.04), 0 12px 32px -12px rgba(11, 15, 26, 0.14);
+  --shadow-card: 0 1px 0 rgba(7, 24, 51, 0.03), 0 14px 34px -16px rgba(7, 24, 51, 0.16);
   --shadow-float: 0 1px 0 rgba(11, 15, 26, 0.04), 0 16px 40px -12px rgba(11, 15, 26, 0.18);
   --shadow-cta: 0 6px 0 var(--blue-deep);
-  --ring: 0 0 0 4px rgba(29, 78, 216, 0.15);
+  --ring: 0 0 0 4px rgba(10, 79, 212, 0.16);
 
   --radius-input: 16px;
   --radius-card: 28px;
@@ -320,3 +321,18 @@ textarea::placeholder {
   outline: none;
   box-shadow: var(--ring);
 }
+
+/* ─── ShifoYo'l: additive animation helpers (new blocks only) ─── */
+@keyframes sy-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.sy-rise { animation: sy-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sy-rise-1 { animation-delay: 0.08s; }
+@media (prefers-reduced-motion: reduce) {
+  .sy-rise { animation: none; }
+}
+
+@keyframes sy-ecg { from { stroke-dashoffset: 420; } to { stroke-dashoffset: 0; } }
+.sy-ecg path { stroke-dasharray: 420; animation: sy-ecg 2.4s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both; }
+@media (prefers-reduced-motion: reduce) { .sy-ecg path { animation: none; } }

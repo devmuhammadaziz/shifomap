@@ -11,9 +11,13 @@ import {
   SearchNormal1,
   Star1,
   Timer1,
+  ScanBarcode,
+  Map1,
+  DocumentText,
 } from 'iconsax-react'
 import { ErrorState, Skeleton, SkeletonCard } from '@/components/ui'
 import { useHomeData } from '@/hooks/use-home-data'
+import { OfferBadge, useLoyaltyOffers } from '@/components/loyalty'
 import {
   clinicMetaParts,
   clinicShowsRating,
@@ -37,7 +41,7 @@ const QUICK: QuickTile[] = [
   {
     key: 'ai',
     title: 'AI Doktor',
-    caption: 'Suhbat',
+    caption: 'Qaysi shifokorga?',
     path: '/ai-chat',
     icon: MagicStar,
     tile: 'bg-[#DBEAFE]',
@@ -56,7 +60,7 @@ const QUICK: QuickTile[] = [
   {
     key: 'clinic',
     title: 'Klinikalar',
-    caption: 'Topish va bron',
+    caption: 'Topish va yozilish',
     path: '/clinics',
     icon: Building,
     tile: 'bg-[#DBEAFE]',
@@ -81,6 +85,15 @@ const QUICK: QuickTile[] = [
     iconColor: '#059669',
   },
   {
+    key: 'loyalty',
+    title: 'Chegirma va keshbek',
+    caption: 'QR bilan tejang',
+    path: '/loyalty',
+    icon: ScanBarcode,
+    tile: 'bg-[#FFE4E6]',
+    iconColor: '#E11D48',
+  },
+  {
     key: 'aid',
     title: 'Birinchi yordam',
     caption: 'Tezkor maslahat',
@@ -88,8 +101,29 @@ const QUICK: QuickTile[] = [
     icon: Hospital,
     tile: 'bg-[#E0F2FE]',
     iconColor: '#0284C7',
+  },  {
+    key: 'history',
+    title: 'Kasallik tarixi',
+    caption: 'Yozuvlar',
+    path: '/medical-history',
+    icon: DocumentText,
+    tile: 'bg-[#E0F2FE]',
+    iconColor: '#0EA5E9',
   },
+
 ]
+
+/** Bright look for quick tiles: gradient badge + soft tint (keyed by action). */
+const QUICK_LOOK: Record<string, { from: string; to: string; tint: string }> = {
+  ai: { from: '#3B82F6', to: '#6D28D9', tint: '#EEF2FF' },
+  pills: { from: '#FBBF24', to: '#F97316', tint: '#FFF7ED' },
+  clinic: { from: '#0EA5E9', to: '#0A4FD4', tint: '#EFF6FF' },
+  quiz: { from: '#F472B6', to: '#DB2777', tint: '#FDF2F8' },
+  visit: { from: '#34D399', to: '#059669', tint: '#ECFDF5' },
+  loyalty: { from: '#FB7185', to: '#E11D48', tint: '#FFF1F2' },
+  aid: { from: '#22D3EE', to: '#0284C7', tint: '#ECFEFF' },
+  history: { from: '#7DD3FC', to: '#0EA5E9', tint: '#F0F9FF' },
+}
 
 function HomeLoading() {
   return (
@@ -108,6 +142,7 @@ function HomeLoading() {
 export function HomePage() {
   const navigate = useNavigate()
   const { data, isLoading, isError, refetch } = useHomeData()
+  const loyalty = useLoyaltyOffers()
   const [q, setQ] = useState('')
 
   const next = data?.nextBooking
@@ -159,45 +194,51 @@ export function HomePage() {
         <ErrorState onRetry={() => void refetch()} />
       ) : (
         <>
-          {/* Blue hero banner */}
-          <section className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#3B82F6_0%,#1D4ED8_55%,#1E3A8A_100%)] p-5 shadow-[0_12px_28px_-12px_rgba(37,99,235,0.45)]">
-            <div className="relative z-[1] max-w-[68%]">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/70">
-                Siz uchun
-              </p>
-              <h2 className="mt-2 text-[22px] font-extrabold leading-[1.2] tracking-[-0.02em] text-white">
-                {hasNext ? 'Keyingi tashrif tayyor' : "Shifokor bilan bog'laning"}
+          {/* Map search card — same as the mobile app */}
+          <button
+            type="button"
+            onClick={() => navigate('/map')}
+            className="sy-rise flex w-full items-center gap-3 rounded-[22px] bg-[color:var(--card)] p-3.5 text-left shadow-[var(--shadow-card)] ring-1 ring-[color:var(--line)] transition active:scale-[0.98] sy-ring"
+          >
+            <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,#1D4ED8,#0B2F78)] shadow-[0_10px_20px_-8px_#0A4FD4]">
+              <Map1 size={26} color="#fff" variant="Bold" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-extrabold text-[color:var(--ink)]">Xaritadan qidirish</span>
+              <span className="mt-0.5 block text-[12.5px] font-medium text-[color:var(--ink-2)]">Yaqin atrofdagi klinika va aptekalar</span>
+            </span>
+            <ArrowRight2 size={18} color="var(--ink-2)" variant="Linear" />
+          </button>
+
+          {/* Hero — landing navy + doctor photo + ECG */}
+          <section className="sy-rise relative overflow-hidden rounded-[28px] bg-[image:var(--grad-hero)] text-white shadow-[0_22px_44px_-18px_rgba(11,47,120,0.7)]">
+            <img
+              src="/images/hero-doctor.jpg"
+              alt=""
+              className="pointer-events-none absolute -right-4 bottom-0 h-full w-[50%] object-cover object-top [mask-image:linear-gradient(90deg,transparent_0%,#000_40%)]"
+            />
+            <svg className="sy-ecg pointer-events-none absolute bottom-2 left-0 h-9 w-full opacity-40" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden>
+              <path d="M0 24 H120 L134 24 L142 8 L152 36 L160 18 L168 24 H260 L270 24 L278 12 L286 30 L292 24 H400" fill="none" stroke="#9ec4f5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <div className="relative z-[1] max-w-[64%] p-5 pb-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-white/90">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#4ade80]" /> {hasNext ? 'Keyingi tashrif' : 'Navbatsiz'}
+              </span>
+              <h2 className="mt-3 text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em]">
+                {hasNext ? 'Tashrifingiz tayyor' : 'Shifokorga 1 daqiqada yoziling'}
               </h2>
               <p className="mt-1.5 text-[13px] font-medium leading-snug text-white/80">
-                {hasNext
-                  ? `${nextDateLabel} · ${next!.scheduledTime}`
-                  : 'Bir necha daqiqada bron qiling'}
+                {hasNext ? `${nextDateLabel} · ${next!.scheduledTime}` : 'Qo‘ng‘iroqsiz, bepul — vaqtni o‘zingiz tanlaysiz'}
               </p>
               <button
                 type="button"
-                onClick={() =>
-                  navigate(hasNext ? `/appointment/${next!.id}` : '/doctor-search')
-                }
-                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-bold text-[#1D4ED8] shadow-sm transition active:scale-95 sy-ring"
+                onClick={() => navigate(hasNext ? `/appointment/${next!.id}` : '/doctor-search')}
+                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-extrabold text-[#0b2f78] shadow-sm transition active:scale-95 sy-ring"
               >
                 {hasNext ? "Ko'rish" : 'Bron qilish'}
-                <ArrowRight2 size={16} color="#1D4ED8" variant="Linear" />
+                <ArrowRight2 size={16} color="#0b2f78" variant="Linear" />
               </button>
             </div>
-
-            {/* Decorative hospital orb */}
-            <div
-              className="pointer-events-none absolute -right-3 top-1/2 flex h-[132px] w-[132px] -translate-y-1/2 items-center justify-center rounded-full bg-white/15"
-              aria-hidden
-            >
-              <div className="flex h-[96px] w-[96px] items-center justify-center rounded-full bg-white/20">
-                <Hospital size={48} color="#FFFFFF" variant="Bulk" />
-              </div>
-            </div>
-            <div
-              className="pointer-events-none absolute -bottom-10 -left-8 h-28 w-28 rounded-full bg-white/10"
-              aria-hidden
-            />
           </section>
 
           {/* Tezkor grid */}
@@ -215,21 +256,38 @@ export function HomePage() {
                     key={action.key}
                     type="button"
                     onClick={() => navigate(action.path)}
-                    className="relative flex min-h-[118px] flex-col items-start rounded-[20px] border border-[#E2E8F0] bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition active:scale-[0.98] sy-ring"
+                    className="relative flex min-h-[118px] flex-col items-start overflow-hidden rounded-[20px] border border-white p-4 text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring"
+                    style={{
+                      background: QUICK_LOOK[action.key]
+                        ? `linear-gradient(150deg, ${QUICK_LOOK[action.key].tint} 0%, #ffffff 70%)`
+                        : '#ffffff',
+                    }}
                   >
+                    {QUICK_LOOK[action.key] ? (
+                      <span className="pointer-events-none absolute -right-3 -top-3 opacity-[0.10]" aria-hidden>
+                        <Icon size={76} color={QUICK_LOOK[action.key].to} variant="Bold" />
+                      </span>
+                    ) : null}
                     {badge > 0 ? (
                       <span className="absolute right-3 top-3 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F59E0B] px-1.5 text-[11px] font-bold text-white">
                         {badge > 99 ? '99+' : badge}
                       </span>
                     ) : null}
-                    <span
-                      className={cn(
-                        'flex h-11 w-11 items-center justify-center rounded-[14px]',
-                        action.tile
-                      )}
-                    >
-                      <Icon size={22} color={action.iconColor} variant="Bulk" />
-                    </span>
+                    {QUICK_LOOK[action.key] ? (
+                      <span
+                        className="flex h-12 w-12 items-center justify-center rounded-[16px]"
+                        style={{
+                          background: `linear-gradient(135deg, ${QUICK_LOOK[action.key].from}, ${QUICK_LOOK[action.key].to})`,
+                          boxShadow: `0 10px 20px -8px ${QUICK_LOOK[action.key].to}`,
+                        }}
+                      >
+                        <Icon size={24} color="#ffffff" variant="Bold" />
+                      </span>
+                    ) : (
+                      <span className={cn('flex h-11 w-11 items-center justify-center rounded-[14px]', action.tile)}>
+                        <Icon size={22} color={action.iconColor} variant="Bulk" />
+                      </span>
+                    )}
                     <p className="mt-3 text-[15px] font-bold text-[#0F172A]">{action.title}</p>
                     <p className="mt-0.5 text-[12px] font-medium text-[#64748B]">{action.caption}</p>
                   </button>
@@ -237,6 +295,61 @@ export function HomePage() {
               })}
             </div>
           </section>
+
+          {/* NEW (additive): trust strip */}
+          <div className="sy-rise grid grid-cols-3 gap-2">
+            {[
+              ['0 so‘m', 'bemor uchun'],
+              [data?.clinics?.length ? `${data.clinics.length}+` : '✓', data?.clinics?.length ? 'klinika' : 'tekshirilgan klinikalar'],
+              ['24/7', 'AI yordamchi'],
+            ].map(([v, l]) => (
+              <div key={l} className="rounded-[18px] border border-[color:var(--line)] bg-white px-3 py-2.5 text-center">
+                <p className="text-[16px] font-extrabold tracking-tight text-[color:var(--blue-deep)]">{v}</p>
+                <p className="text-[11px] font-semibold text-[color:var(--ink-3)]">{l}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* AI triage card with photo */}
+          <button
+            type="button"
+            onClick={() => navigate('/ai-chat')}
+            className="sy-rise sy-rise-1 relative flex w-full items-center overflow-hidden rounded-[24px] bg-white text-left shadow-[var(--shadow-card)] ring-1 ring-[color:var(--line)] transition active:scale-[0.98] sy-ring"
+          >
+            <img src="/images/doctor-smile.jpg" alt="" className="h-[128px] w-[36%] shrink-0 object-cover object-[60%_center]" />
+            <div className="min-w-0 flex-1 p-4">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--brand-50)] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+                <MagicStar size={12} color="currentColor" variant="Bold" /> AI · bepul
+              </span>
+              <p className="mt-2 text-[16px] font-extrabold leading-tight text-[color:var(--ink)]">Qaysi shifokorga borish kerak?</p>
+              <p className="mt-1 text-[12.5px] font-medium leading-snug text-[color:var(--ink-2)]">
+                Belgilaringizni yozing — AI mutaxassisni va nima qilishni aytadi
+              </p>
+            </div>
+          </button>
+
+          {/* NEW (additive): QR loyalty promo with photo */}
+          <button
+            type="button"
+            onClick={() => navigate('/loyalty')}
+            className="sy-rise sy-rise-1 relative flex w-full items-center overflow-hidden rounded-[24px] bg-[linear-gradient(120deg,#e7f1ff_0%,#ffffff_70%)] text-left shadow-[var(--shadow-card)] ring-1 ring-[color:var(--line)] transition active:scale-[0.98] sy-ring"
+          >
+            <div className="relative z-[1] min-w-0 flex-1 p-4 pr-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#0b2f78] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-white">
+                <ScanBarcode size={12} color="#fff" variant="Bold" /> Yangi
+              </span>
+              <p className="mt-2 text-[17px] font-extrabold leading-tight tracking-[-0.01em] text-[color:var(--ink)]">
+                Chegirma va keshbek
+              </p>
+              <p className="mt-1 text-[12.5px] font-medium leading-snug text-[color:var(--ink-2)]">
+                Hamkor klinika va dorixonalarda QR ko‘rsating — tejang
+              </p>
+              {loyalty.offers.length ? (
+                <p className="mt-2 text-[12px] font-bold text-[color:var(--blue)]">{loyalty.offers.length} ta hamkor →</p>
+              ) : null}
+            </div>
+            <img src="/images/consult.jpg" alt="" className="h-[132px] w-[38%] shrink-0 object-cover [mask-image:linear-gradient(90deg,transparent_0%,#000_35%)]" />
+          </button>
 
           {/* Clinics */}
           <section>
@@ -276,6 +389,9 @@ export function HomePage() {
                       {clinicMetaParts(c).join(' · ') || 'Klinika'}
                     </p>
                   </div>
+                  {loyalty.byKey.get(`clinic:${c.id}`) ? (
+                    <OfferBadge offer={loyalty.byKey.get(`clinic:${c.id}`)!} />
+                  ) : null}
                   {clinicShowsRating(c) && c.rating != null ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-semibold text-[#B45309]">
                       <Star1 size={12} color="#F59E0B" variant="Bulk" />

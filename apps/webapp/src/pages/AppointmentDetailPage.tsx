@@ -11,10 +11,12 @@ import {
   Profile2User,
   Refresh,
   CloseCircle,
+  ScanBarcode,
 } from 'iconsax-react'
 import { ErrorState, Input, Sheet, Skeleton, useToast } from '@/components/ui'
 import { cancelBooking, getBookingById } from '@/lib/api'
 import { formatDateUz } from '@/data/home-mock'
+import { formatSom } from '@/lib/loyalty'
 import { formatBookingPrice } from '@/lib/booking-price'
 import { openPhoneDialer } from '@/lib/phone'
 import { cn } from '@/lib/cn'
@@ -43,6 +45,13 @@ type BookingView = {
   time: string
   durationMin: number
   priceLabel: string
+  loyalty: {
+    mode: 'discount' | 'cashback' | 'none'
+    percent: number
+    discountAmount: number
+    payableAmount: number
+    cashbackAmount: number
+  } | null
   cancelReason: string
   cancelledAt: string
   phone: string
@@ -148,6 +157,7 @@ function mapBooking(raw: Record<string, unknown>): BookingView {
     time: String(raw.scheduledTime || '').slice(0, 5),
     durationMin: Number(raw.durationMin || 0),
     priceLabel: formatBookingPrice(consultationPrice, finalPrice),
+    loyalty: (raw.loyalty as BookingView['loyalty']) ?? null,
     cancelReason: String(cancel.reason || ''),
     cancelledAt: String(cancel.cancelledAt || ''),
     phone: String(
@@ -309,6 +319,17 @@ export function AppointmentDetailPage() {
               </p>
             </div>
           ) : null}
+          {booking.loyalty?.mode === 'discount' && booking.loyalty.discountAmount > 0 ? (
+            <div className="mt-2 flex items-center justify-between gap-3 text-[14px]">
+              <p className="font-medium text-[#BE123C]">Chegirma {booking.loyalty.percent}% bilan to‘lanadi</p>
+              <p className="font-semibold tabular-nums text-[color:var(--ink)]">{formatSom(booking.loyalty.payableAmount)}</p>
+            </div>
+          ) : booking.loyalty?.mode === 'cashback' && booking.loyalty.cashbackAmount > 0 ? (
+            <div className="mt-2 flex items-center justify-between gap-3 text-[14px]">
+              <p className="font-medium text-[#047857]">Keshbek {booking.loyalty.percent}% tashrifdan keyin</p>
+              <p className="font-semibold tabular-nums text-[#047857]">+{formatSom(booking.loyalty.cashbackAmount)}</p>
+            </div>
+          ) : null}
         </div>
 
         {/* People / place */}
@@ -417,6 +438,16 @@ export function AppointmentDetailPage() {
 
         {/* Actions */}
         <div className="space-y-3 pb-4">
+          {booking.clinicId && (booking.status === 'Kutilmoqda' || booking.status === 'Tasdiqlangan') ? (
+            <button
+              type="button"
+              onClick={() => navigate(`/loyalty/qr/clinic/${booking.clinicId}`)}
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[color:var(--ink)] text-[15px] font-semibold text-white transition active:scale-[0.98] sy-ring"
+            >
+              <ScanBarcode size={18} color="#fff" variant="Linear" />
+              Qabulxonada QR ko‘rsatish
+            </button>
+          ) : null}
           {booking.clinicId && booking.serviceId ? (
             <button
               type="button"

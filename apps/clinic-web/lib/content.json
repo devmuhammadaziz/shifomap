@@ -293,7 +293,9 @@
       "analytics": "Tahlillar",
       "clinicInformations": "Klinika ma'lumotlari",
       "ratingsAndReviews": "Baho va sharhlar",
-      "discounts": "Chegirmalar"
+      "discounts": "Chegirmalar",
+      "content": "Postlar va stories",
+      "loyalty": "Chegirma va keshbek"
     },
     "clinicInfo": {
       "title": "Klinika ma'lumotlari",
@@ -1002,7 +1004,9 @@
       "analytics": "Аналитика",
       "clinicInformations": "Информация о клинике",
       "ratingsAndReviews": "Оценки и отзывы",
-      "discounts": "Скидки"
+      "discounts": "Скидки",
+      "content": "Посты и сторис",
+      "loyalty": "Скидки и кэшбэк"
     },
     "ratings": {
       "title": "Оценки и отзывы",

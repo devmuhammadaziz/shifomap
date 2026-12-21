@@ -40,6 +40,18 @@ export interface BookingDoc {
     currency: string
   } | null
   price: number | null // optional final price (kept for backward compat)
+  /**
+   * Clinic offer at booking time (QR loyalty). For online payment charge `payableAmount`:
+   * discount is already taken off; cashback is credited after the visit.
+   */
+  loyalty?: {
+    mode: "discount" | "cashback" | "none"
+    percent: number
+    originalAmount: number
+    discountAmount: number
+    payableAmount: number
+    cashbackAmount: number
+  } | null
   cancel: {
     by: CancelBy | null
     reason: string | null

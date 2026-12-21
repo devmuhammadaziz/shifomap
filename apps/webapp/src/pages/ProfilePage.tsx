@@ -8,6 +8,7 @@ import {
   Message,
   Notification,
   Setting2,
+  Wallet3,
 } from 'iconsax-react'
 import {
   Avatar,
@@ -49,6 +50,7 @@ export function ProfilePage() {
         { label: t(lang, 'editProfile'), path: '/edit-profile', icon: Edit2, tone: 'brand' as const },
         { label: t(lang, 'settings'), path: '/settings', icon: Setting2, tone: 'brand' as const },
         { label: 'Bildirishnomalar', path: '/notifications', icon: Notification, tone: 'reminder' as const },
+        { label: 'Chegirma va keshbek', path: '/loyalty', icon: Wallet3, tone: 'ok' as const },
       ],
     },
     {

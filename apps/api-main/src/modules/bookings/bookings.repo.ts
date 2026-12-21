@@ -15,6 +15,7 @@ export interface InsertBookingInput {
   status: "pending"
   consultationPrice: { amount?: number; minAmount?: number; maxAmount?: number; currency: string } | null
   price: null
+  loyalty?: BookingDoc["loyalty"]
   cancel: { by: null; reason: null; cancelledAt: null }
   statusHistory: Array<{ type: "created"; at: Date; by: null }>
 }

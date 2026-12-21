@@ -10,6 +10,8 @@ import { HeroSymbol } from '@/components/onboarding'
 import { clinicMetaParts, clinicShowsRating, type MockClinic } from '@/data/home-mock'
 import { openPhoneDialer } from '@/lib/phone'
 import { cn } from '@/lib/cn'
+import { OfferBadge } from '@/components/loyalty'
+import type { LoyaltyOffer } from '@/lib/loyalty'
 
 type Variant = 'carousel' | 'list'
 
@@ -39,12 +41,15 @@ export function ClinicCard({
   onOpen,
   onBook,
   className,
+  offer,
 }: {
   clinic: MockClinic
   variant?: Variant
   onOpen: () => void
   onBook?: () => void
   className?: string
+  /** Live QR discount / cashback for this clinic, if any. */
+  offer?: Pick<LoyaltyOffer, 'mode' | 'percent'> | null
 }) {
   const showRating = clinicShowsRating(clinic)
   const meta = clinicMetaParts(clinic).join(' · ')
@@ -91,16 +96,11 @@ export function ClinicCard({
     >
       <button type="button" onClick={onOpen} className="block w-full text-left sy-ring">
         <div className="relative h-40 w-full bg-[color:var(--canvas)]">
-          {cover ? (
-            <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" />
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <HeroSymbol variant="cross" size="mini" className="!h-20 !w-20" />
-            </div>
-          )}
+          <img src={cover || '/images/clinic-interior.jpg'} alt="" className="h-full w-full object-cover" loading="lazy" />
           <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[color:var(--ink)]/45 to-transparent" />
           <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2">
             <OpenDot open={clinic.isOpen} />
+            {offer ? <OfferBadge offer={offer} className="border border-white/60 shadow-sm" /> : null}
             {showRating && clinic.rating != null ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line)] bg-[color:var(--card)]/95 px-2.5 py-1 text-[11px] font-semibold text-[color:var(--ink)] backdrop-blur-sm">
                 <Star1 size={12} color="var(--amber)" variant="Bulk" />

@@ -13,6 +13,8 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { createBooking, getBookedSlots, getClinicDetail, getServiceById } from '@/lib/api'
 import { formatDateUz } from '@/data/home-mock'
 import { formatServicePriceLabel } from '@/lib/booking-price'
+import { useOfferFor } from '@/components/loyalty'
+import { computeQuote, formatSom } from '@/lib/loyalty'
 import {
   normalizeBusyPayload,
   slotConflictsWithBusy,
@@ -146,6 +148,9 @@ function BookSkeleton() {
 export function BookPage() {
   const [params] = useSearchParams()
   const clinicId = params.get('clinicId') || ''
+  const [basePrice, setBasePrice] = useState(0)
+  const clinicOffer = useOfferFor('clinic', clinicId)
+  const quote = computeQuote(clinicOffer, basePrice)
   const serviceId = params.get('serviceId') || ''
   const preDoctor = params.get('doctorId') || ''
   const preDate = params.get('date') || ''
@@ -164,6 +169,8 @@ export function BookPage() {
   const [date, setDate] = useState(preDate || dateStr(new Date()))
   const [time, setTime] = useState(preTime)
   const [busyIntervals, setBusyIntervals] = useState<BusyInterval[]>([])
+  /** Branch working hours — used when a doctor has no personal schedule yet. */
+  const [branchHours, setBranchHours] = useState<Record<string, DoctorRow['weekly']>>({})
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -188,6 +195,10 @@ export function BookPage() {
         setServiceTitle(String(svc?.title || 'Xizmat'))
 
         setServicePriceLabel(formatServicePriceLabel(svc?.price as { amount?: number; minAmount?: number; maxAmount?: number } | undefined))
+        {
+          const p = (svc?.price ?? {}) as { amount?: number; minAmount?: number }
+          setBasePrice(Number(p.amount ?? p.minAmount ?? 0) || 0)
+        }
         setDurationMin(Number(svc?.durationMin ?? svc?.durationMinutes ?? 30))
 
         const paired = Array.isArray(svc?.doctors)
@@ -229,6 +240,12 @@ export function BookPage() {
         }
 
         const branches = (c?.branches || []) as { _id?: string; id?: string; isActive?: boolean }[]
+        const hours: Record<string, DoctorRow['weekly']> = {}
+        for (const b of (c?.branches || []) as { _id?: string; id?: string; isActive?: boolean; workingHours?: unknown }[]) {
+          if (b.isActive === false || !Array.isArray(b.workingHours)) continue
+          hours[String(b._id || b.id || '')] = b.workingHours as DoctorRow['weekly']
+        }
+        setBranchHours(hours)
         const firstBranch = branches.find((b) => b.isActive !== false)
         if (!pick?.branchIds[0] && firstBranch) {
           setBranchId(String(firstBranch._id || firstBranch.id || ''))
@@ -263,7 +280,11 @@ export function BookPage() {
   }, [clinicId, doctorId, date])
 
   const dayNum = isoWeekdayFromDateKey(date)
-  const slots = slotsFromSchedule(doctor?.weekly, dayNum, busyIntervals, durationMin)
+  // Doctor schedule first; if the clinic never filled it, fall back to branch hours so booking still works.
+  const effectiveWeekly = doctor?.weekly?.length
+    ? doctor.weekly
+    : branchHours[branchId] || branchHours[doctor?.branchIds[0] ?? ''] || Object.values(branchHours)[0] || []
+  const slots = slotsFromSchedule(effectiveWeekly, dayNum, busyIntervals, durationMin)
   const days = buildWeek(week)
   const progress = ((step + 1) / STEPS.length) * 100
 
@@ -659,6 +680,14 @@ export function BookPage() {
                   label: 'Narx',
                   value: servicePriceLabel || 'Kelishiladi',
                 },
+                ...(quote.mode === 'discount' && quote.discountAmount > 0
+                  ? [
+                      { label: `Chegirma ${quote.percent}%`, value: `−${formatSom(quote.discountAmount)}` },
+                      { label: 'To‘lanadi', value: formatSom(quote.payableAmount) },
+                    ]
+                  : quote.mode === 'cashback' && quote.cashbackAmount > 0
+                    ? [{ label: `Keshbek ${quote.percent}%`, value: `+${formatSom(quote.cashbackAmount)} tashrifdan keyin` }]
+                    : []),
               ].map((row, idx) => (
                 <div
                   key={row.label}
