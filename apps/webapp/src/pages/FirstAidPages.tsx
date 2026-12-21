@@ -8,7 +8,7 @@ import {
   Flash,
   Heart,
   Hospital,
-  InfoCircle,
+  MagicStar,
   Sun1,
   Warning2,
 } from 'iconsax-react'
@@ -145,17 +145,20 @@ const LOOK: Record<string, { emoji: string; from: string; to: string; hint: stri
 const DEFAULT_LOOK = { emoji: '🩹', from: '#60A5FA', to: '#1D4ED8', hint: 'Qadamlarni ketma-ket bajaring' }
 const lookOf = (slug: string) => LOOK[slug] ?? DEFAULT_LOOK
 
-const URGENCY_LABEL: Record<FirstAidArticle['urgency'], { text: string; className: string }> = {
+const URGENCY_LABEL: Record<FirstAidArticle['urgency'], { text: string; className: string; dot: string }> = {
   critical: {
     text: 'Shoshilinch',
+    dot: '#DC2626',
     className: 'bg-[#FEE2E2] text-[#B91C1C]',
   },
   urgent: {
     text: 'Tez yordam',
+    dot: '#EA580C',
     className: 'bg-[#FFEDD5] text-[#C2410C]',
   },
   caution: {
     text: 'Ehtiyot',
+    dot: '#D97706',
     className: 'bg-[#FEF3C7] text-[#B45309]',
   },
 }
@@ -197,55 +200,39 @@ export function FirstAidIndexPage() {
       <FirstAidHeader title="Birinchi yordam" onBack={() => navigate(-1)} />
 
       <div className="mx-auto w-full max-w-lg space-y-4 px-5 pb-8 pt-2">
-        {/* Emergency banner */}
-        <section className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#EF4444_0%,#B91C1C_100%)] p-5 text-white shadow-[0_12px_28px_-12px_rgba(185,28,28,0.45)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">
-            Favqulodda
-          </p>
-          <h2 className="mt-1.5 text-[22px] font-extrabold leading-tight tracking-[-0.02em]">
-            Tez yordam: 103
-          </h2>
-          <p className="mt-1.5 max-w-[85%] text-[13px] font-medium leading-snug text-white/85">
-            Hayotga xavf boʻlsa — avval 103 ga qoʻngʻiroq, keyin quyidagi qadamlar.
-          </p>
-          <a
-            href="tel:103"
-            onClick={() => haptic()}
-            className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-bold text-[#B91C1C] transition active:scale-95 sy-ring"
-          >
-            <CallCalling size={18} color="#B91C1C" variant="Bold" />
-            Qoʻngʻiroq qilish
-          </a>
-          <div
-            className="pointer-events-none absolute -right-4 -top-4 flex h-28 w-28 items-center justify-center rounded-full bg-white/10"
-            aria-hidden
-          >
-            <Hospital size={40} color="#FFFFFF" variant="Bulk" />
-          </div>
-        </section>
+        {/* Emergency line */}
+        <a
+          href="tel:103"
+          onClick={() => haptic()}
+          className="flex items-center gap-3 rounded-[18px] bg-[color:var(--card)] px-4 py-3.5 ring-1 ring-[color:var(--line)] transition active:scale-[0.99] sy-ring"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2]">
+            <CallCalling size={18} color="#DC2626" variant="Linear" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold text-[color:var(--ink)]">Tez yordam — 103</span>
+            <span className="block text-[12px] text-[color:var(--ink-3)]">Hayotga xavf boʻlsa, avval qoʻngʻiroq qiling</span>
+          </span>
+          <ArrowRight2 size={16} color="var(--ink-3)" variant="Linear" />
+        </a>
 
         <section className="relative overflow-hidden rounded-[24px] bg-[image:var(--grad-hero)] p-4 text-white shadow-[0_18px_36px_-18px_rgba(11,47,120,0.7)]">
           <img src="/images/consult.jpg" alt="" className="pointer-events-none absolute inset-y-0 right-0 h-full w-[45%] object-cover [mask-image:linear-gradient(90deg,transparent,#000_45%)]" />
           <div className="relative max-w-[62%]">
             <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/70">Bilish foydali</p>
             <p className="mt-1 text-[17px] font-extrabold leading-tight">Toʻgʻri birinchi yordam hayotni saqlaydi</p>
-            <p className="mt-1 text-[12px] font-medium text-white/80">Holatni tanlang — oddiy qadamlar va AI maslahati</p>
+            <p className="mt-1 text-[12px] font-medium text-white/80">Qisqa yoʻriqnoma — shifokor yordamining oʻrnini bosmaydi</p>
           </div>
         </section>
 
-        <div className="flex items-start gap-2 rounded-[16px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-3">
-          <InfoCircle size={18} color="#2563EB" variant="Bulk" className="mt-0.5 shrink-0" />
-          <p className="text-[13px] font-medium leading-snug text-[#1E40AF]">
-            Bu qisqa yoʻriqnoma. Jiddiy holatda professional yordam oʻrnini bosmaydi.
-          </p>
-        </div>
 
         <section>
-          <h2 className="mb-3 text-[20px] font-bold tracking-[-0.02em] text-[#0F172A]">
-            Qanday holat yuz berdi?
+          <h2 className="mb-3 text-[15px] font-semibold text-[color:var(--ink)]">
+            Holatni tanlang
           </h2>
-          <div className="grid grid-cols-2 gap-3">
-            {FIRST_AID.map((a) => {
+          <div className="overflow-hidden rounded-[20px] bg-[color:var(--card)] ring-1 ring-[color:var(--line)]">
+            {FIRST_AID.map((a, idx) => {
+              const Icon = a.icon
               const look = lookOf(a.slug)
               const urgency = URGENCY_LABEL[a.urgency]
               return (
@@ -256,23 +243,23 @@ export function FirstAidIndexPage() {
                     haptic()
                     navigate(`/first-aid/${a.slug}`)
                   }}
-                  className="relative flex min-h-[150px] flex-col items-start overflow-hidden rounded-[22px] border border-white p-3.5 text-left shadow-[var(--shadow-card)] transition active:scale-[0.97] sy-ring"
-                  style={{ background: `linear-gradient(155deg, ${look.from}30 0%, #ffffff 70%)` }}
+                  className={cn(
+                    'flex w-full items-center gap-3.5 px-4 py-4 text-left transition active:bg-[color:var(--canvas)] sy-ring',
+                    idx > 0 && 'border-t border-[color:var(--line)]'
+                  )}
                 >
-                  <span className="pointer-events-none absolute -right-3 -top-3 text-[70px] leading-none opacity-[0.13]" aria-hidden>
-                    {look.emoji}
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[color:var(--canvas)] ring-1 ring-[color:var(--line)]">
+                    <Icon size={20} color={look.to} variant="Linear" />
                   </span>
-                  <span
-                    className="flex h-12 w-12 items-center justify-center rounded-[16px] text-[24px]"
-                    style={{ background: `linear-gradient(135deg, ${look.from}, ${look.to})`, boxShadow: `0 10px 20px -8px ${look.to}` }}
-                  >
-                    {look.emoji}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold text-[color:var(--ink)]">{a.title}</span>
+                    <span className="mt-0.5 block truncate text-[12.5px] text-[color:var(--ink-3)]">{look.hint}</span>
                   </span>
-                  <span className="mt-3 text-[15px] font-extrabold leading-tight text-[color:var(--ink)]">{a.title}</span>
-                  <span className="mt-1 line-clamp-2 text-[11.5px] font-medium leading-snug text-[color:var(--ink-2)]">{look.hint}</span>
-                  <span className={cn('mt-auto inline-flex rounded-full px-2 py-0.5 pt-0.5 text-[9.5px] font-bold uppercase tracking-wide', urgency.className)}>
+                  <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[color:var(--ink-3)]">
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: urgency.dot }} />
                     {urgency.text}
                   </span>
+                  <ArrowRight2 size={16} color="var(--ink-3)" variant="Linear" />
                 </button>
               )
             })}
@@ -307,6 +294,7 @@ export function FirstAidDetailPage() {
     )
   }
 
+  const Icon = article.icon
   const urgency = URGENCY_LABEL[article.urgency]
   const look = lookOf(article.slug)
   const doneCount = done.length
@@ -316,32 +304,27 @@ export function FirstAidDetailPage() {
       <FirstAidHeader title={article.title} onBack={() => navigate('/first-aid')} />
 
       <div className="mx-auto w-full max-w-lg space-y-4 px-5 pt-2">
-        <section
-          className="relative overflow-hidden rounded-[26px] p-5 text-white"
-          style={{ background: `linear-gradient(140deg, ${look.from} 0%, ${look.to} 100%)`, boxShadow: `0 22px 40px -20px ${look.to}` }}
-        >
-          <span className="pointer-events-none absolute -right-4 -bottom-6 text-[130px] leading-none opacity-25" aria-hidden>
-            {look.emoji}
-          </span>
-          <span className="inline-flex rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-            {urgency.text}
-          </span>
-          <div className="relative mt-3 flex items-center gap-3">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-white/95 text-[30px] shadow-[0_8px_18px_-8px_rgba(0,0,0,0.4)]">
-              {look.emoji}
+        <section className="rounded-[22px] bg-[color:var(--card)] p-5 ring-1 ring-[color:var(--line)]">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[color:var(--canvas)] ring-1 ring-[color:var(--line)]">
+              <Icon size={22} color={look.to} variant="Linear" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-[24px] font-extrabold leading-tight tracking-[-0.02em]">{article.title}</h2>
-              <p className="mt-0.5 text-[13px] font-semibold text-white/85">{look.hint}</p>
+              <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--ink-3)]">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: urgency.dot }} />
+                {urgency.text}
+              </span>
+              <h2 className="mt-0.5 text-[22px] font-bold leading-tight tracking-[-0.02em] text-[color:var(--ink)]">{article.title}</h2>
             </div>
           </div>
-          <div className="relative mt-4">
-            <div className="flex items-center justify-between text-[11px] font-bold text-white/85">
-              <span>Bajarildi: {doneCount}/{article.steps.length}</span>
-              <span>{doneCount === article.steps.length ? 'Barakalla! ✅' : 'Qadamni bosib belgilang'}</span>
+          <p className="mt-3 text-[13.5px] leading-snug text-[color:var(--ink-2)]">{look.hint}</p>
+          <div className="mt-4">
+            <div className="flex items-center justify-between text-[11.5px] text-[color:var(--ink-3)]">
+              <span>{doneCount}/{article.steps.length} qadam bajarildi</span>
+              <span>{doneCount === article.steps.length ? 'Hammasi bajarildi' : 'Qadamni bosib belgilang'}</span>
             </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/25">
-              <div className="h-full rounded-full bg-white transition-all" style={{ width: `${(doneCount / article.steps.length) * 100}%` }} />
+            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[color:var(--line)]">
+              <div className="h-full rounded-full bg-[color:var(--blue)] transition-all" style={{ width: `${(doneCount / article.steps.length) * 100}%` }} />
             </div>
           </div>
         </section>
@@ -356,7 +339,7 @@ export function FirstAidDetailPage() {
         </section>
 
         <section>
-          <h3 className="mb-3 text-[18px] font-extrabold tracking-[-0.02em] text-[color:var(--ink)]">Nima qilish kerak — qadamma-qadam</h3>
+          <h3 className="mb-3 text-[15px] font-semibold text-[color:var(--ink)]">Nima qilish kerak</h3>
           <ol className="space-y-2.5">
             {article.steps.map((step, i) => {
               const isDone = done.includes(i)
@@ -369,17 +352,19 @@ export function FirstAidDetailPage() {
                       setDone((d) => (d.includes(i) ? d.filter((x) => x !== i) : [...d, i]))
                     }}
                     className={cn(
-                      'flex w-full gap-3 rounded-[18px] border px-3.5 py-3.5 text-left shadow-[var(--shadow-card)] transition active:scale-[0.99] sy-ring',
-                      isDone ? 'border-[#A7F3D0] bg-[#ECFDF5]' : 'border-white bg-white'
+                      'flex w-full gap-3 rounded-[16px] border px-3.5 py-3.5 text-left transition active:scale-[0.99] sy-ring',
+                      isDone ? 'border-[color:var(--line)] bg-[color:var(--canvas)]' : 'border-[color:var(--line)] bg-[color:var(--card)]'
                     )}
                   >
                     <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold text-white"
-                      style={{ background: isDone ? '#10B981' : `linear-gradient(135deg, ${look.from}, ${look.to})` }}
+                      className={cn(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold',
+                        isDone ? 'bg-[color:var(--blue)] text-white' : 'text-[color:var(--blue)] ring-1 ring-[color:var(--line)]'
+                      )}
                     >
                       {isDone ? '✓' : i + 1}
                     </span>
-                    <p className={cn('pt-1 text-[14px] font-medium leading-snug', isDone ? 'text-[#065F46] line-through decoration-[#10B981]/50' : 'text-[color:var(--ink)]')}>
+                    <p className={cn('pt-1 text-[14px] font-medium leading-snug', isDone ? 'text-[color:var(--ink-3)] line-through' : 'text-[color:var(--ink)]')}>
                       {step}
                     </p>
                   </button>
@@ -396,9 +381,9 @@ export function FirstAidDetailPage() {
             const q = `Birinchi yordam: ${article.title}. Ko'rsatmalarni bajardim. Keyin nima qilishim va qaysi shifokorga borishim kerak?`
             navigate(`/ai-chat?q=${encodeURIComponent(q)}`)
           }}
-          className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-[linear-gradient(135deg,#3B82F6,#6D28D9)] text-[15px] font-bold text-white shadow-[0_12px_26px_-10px_rgba(109,40,217,0.6)] transition active:scale-[0.98] sy-ring"
+          className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[color:var(--ink)] py-3.5 text-[15px] font-semibold text-white transition active:scale-[0.98] sy-ring"
         >
-          <img src="/images/ai-mascot.png" alt="" className="h-9 w-auto -my-1" />
+          <MagicStar size={18} color="#FFFFFF" variant="Linear" />
           AI bilan davom ettirish
           <ArrowRight2 size={18} color="#FFFFFF" variant="Linear" />
         </button>
