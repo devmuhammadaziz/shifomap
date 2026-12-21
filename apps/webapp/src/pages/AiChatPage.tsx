@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft2,
   ArrowRight2,
@@ -75,6 +75,8 @@ export function AiChatPage() {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const [params, setParams] = useSearchParams()
+  const startedFromQuery = useRef(false)
   const suggestions = isUz ? AI_SUGGESTIONS_UZ : AI_SUGGESTIONS_RU
   const empty = msgs.length === 0 && !busy
 
@@ -126,6 +128,17 @@ export function AiChatPage() {
       inputRef.current?.focus()
     }
   }
+
+
+  // Opened with ?q= (e.g. from First aid → "AI bilan davom ettirish"): send it once.
+  useEffect(() => {
+    const q = params.get('q')?.trim()
+    if (!q || startedFromQuery.current) return
+    startedFromQuery.current = true
+    setParams({}, { replace: true })
+    void send(q.slice(0, 500))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div

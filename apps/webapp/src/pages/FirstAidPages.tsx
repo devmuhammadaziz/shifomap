@@ -361,13 +361,26 @@ export function FirstAidDetailPage() {
           </ol>
         </section>
 
+        <button
+          type="button"
+          onClick={() => {
+            haptic()
+            const q = `Birinchi yordam: ${article.title}. Ko'rsatmalarni bajardim. Keyin nima qilishim va qaysi shifokorga borishim kerak?`
+            navigate(`/ai-chat?q=${encodeURIComponent(q)}`)
+          }}
+          className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-[linear-gradient(135deg,#3B82F6,#6D28D9)] text-[15px] font-bold text-white shadow-[0_12px_26px_-10px_rgba(109,40,217,0.6)] transition active:scale-[0.98] sy-ring"
+        >
+          <img src="/images/ai-mascot.png" alt="" className="h-9 w-auto -my-1" />
+          AI bilan davom ettirish
+          <ArrowRight2 size={18} color="#FFFFFF" variant="Linear" />
+        </button>
         <a
           href="tel:103"
           onClick={() => haptic()}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#DC2626] text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(220,38,38,0.55)] transition active:scale-[0.98] sy-ring"
+          className="flex items-center justify-center gap-1.5 py-1 text-[13px] font-semibold text-[#B91C1C] sy-ring"
         >
-          <CallCalling size={20} color="#FFFFFF" variant="Bold" />
-          103 ga qoʻngʻiroq
+          <CallCalling size={15} color="#B91C1C" variant="Bold" />
+          Hayotga xavf boʻlsa — 103
         </a>
       </div>
     </div>
