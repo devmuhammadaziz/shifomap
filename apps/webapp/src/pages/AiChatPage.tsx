@@ -7,7 +7,6 @@ import {
   Book1,
   DocumentText,
   Hospital,
-  Magicpen,
   Send2,
   Warning2,
 } from 'iconsax-react'
@@ -147,8 +146,8 @@ export function AiChatPage() {
           <ArrowLeft2 size={18} color="var(--ink)" variant="Linear" />
         </button>
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]">
-            <Magicpen size={18} color="#fff" variant="Bulk" />
+          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[color:var(--line)] bg-white">
+            <img src="/images/logo.png" alt="ShifoYoʻl" className="h-7 w-7 object-contain" />
             <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[color:var(--canvas)] bg-[#10B981]" />
           </div>
           <div className="min-w-0">
@@ -248,8 +247,8 @@ export function AiChatPage() {
               return (
                 <div key={m.id} className={cn('flex gap-2', mine ? 'justify-end' : 'justify-start')}>
                   {!mine ? (
-                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]">
-                      <Magicpen size={12} color="#fff" variant="Bulk" />
+                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line)] bg-white">
+                      <img src="/images/logo.png" alt="" className="h-5 w-5 object-contain" />
                     </div>
                   ) : null}
                   <div
@@ -268,8 +267,8 @@ export function AiChatPage() {
 
             {busy ? (
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[color:var(--blue)]">
-                  <Magicpen size={12} color="#fff" variant="Bulk" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[color:var(--line)] bg-white">
+                  <img src="/images/logo.png" alt="" className="h-5 w-5 object-contain" />
                 </div>
                 <div className="rounded-[18px] rounded-bl-md border border-[color:var(--line)] bg-[color:var(--card)] px-4 py-2.5">
                   <TypingDots />
