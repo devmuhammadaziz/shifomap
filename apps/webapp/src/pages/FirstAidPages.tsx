@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft2,
@@ -133,6 +133,18 @@ const FIRST_AID: FirstAidArticle[] = [
   },
 ]
 
+/** Bright look per article: emoji, gradient, friendly one-liner. */
+const LOOK: Record<string, { emoji: string; from: string; to: string; hint: string }> = {
+  bleeding: { emoji: '🩸', from: '#F87171', to: '#B91C1C', hint: 'Bosim bilan toʻxtating — sekundlar muhim' },
+  burn: { emoji: '🔥', from: '#FDBA74', to: '#EA580C', hint: 'Sovuq suv — eng yaxshi birinchi yordam' },
+  cpr: { emoji: '❤️', from: '#FB7185', to: '#BE123C', hint: 'Daqiqasiga 100–120 marta bosing' },
+  choking: { emoji: '😮‍💨', from: '#C4B5FD', to: '#6D28D9', hint: 'Yoʻtaltiring, keyin Heymlix usuli' },
+  fainting: { emoji: '😵', from: '#93C5FD', to: '#2563EB', hint: 'Yotqizing, oyoqlarini koʻtaring' },
+  fracture: { emoji: '🦴', from: '#7DD3FC', to: '#0369A1', hint: 'Harakatsiz tuting, sovuq qoʻying' },
+}
+const DEFAULT_LOOK = { emoji: '🩹', from: '#60A5FA', to: '#1D4ED8', hint: 'Qadamlarni ketma-ket bajaring' }
+const lookOf = (slug: string) => LOOK[slug] ?? DEFAULT_LOOK
+
 const URGENCY_LABEL: Record<FirstAidArticle['urgency'], { text: string; className: string }> = {
   critical: {
     text: 'Shoshilinch',
@@ -194,7 +206,7 @@ export function FirstAidIndexPage() {
             Tez yordam: 103
           </h2>
           <p className="mt-1.5 max-w-[85%] text-[13px] font-medium leading-snug text-white/85">
-            Hayot uchun xavfli holatda birinchi yordamdan oldin tez yordam chaqiring.
+            Hayotga xavf boʻlsa — avval 103 ga qoʻngʻiroq, keyin quyidagi qadamlar.
           </p>
           <a
             href="tel:103"
@@ -212,6 +224,15 @@ export function FirstAidIndexPage() {
           </div>
         </section>
 
+        <section className="relative overflow-hidden rounded-[24px] bg-[image:var(--grad-hero)] p-4 text-white shadow-[0_18px_36px_-18px_rgba(11,47,120,0.7)]">
+          <img src="/images/consult.jpg" alt="" className="pointer-events-none absolute inset-y-0 right-0 h-full w-[45%] object-cover [mask-image:linear-gradient(90deg,transparent,#000_45%)]" />
+          <div className="relative max-w-[62%]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/70">Bilish foydali</p>
+            <p className="mt-1 text-[17px] font-extrabold leading-tight">Toʻgʻri birinchi yordam hayotni saqlaydi</p>
+            <p className="mt-1 text-[12px] font-medium text-white/80">Holatni tanlang — oddiy qadamlar va AI maslahati</p>
+          </div>
+        </section>
+
         <div className="flex items-start gap-2 rounded-[16px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-3">
           <InfoCircle size={18} color="#2563EB" variant="Bulk" className="mt-0.5 shrink-0" />
           <p className="text-[13px] font-medium leading-snug text-[#1E40AF]">
@@ -221,11 +242,11 @@ export function FirstAidIndexPage() {
 
         <section>
           <h2 className="mb-3 text-[20px] font-bold tracking-[-0.02em] text-[#0F172A]">
-            Holatlar
+            Qanday holat yuz berdi?
           </h2>
-          <div className="overflow-hidden rounded-[20px] border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-            {FIRST_AID.map((a, idx) => {
-              const Icon = a.icon
+          <div className="grid grid-cols-2 gap-3">
+            {FIRST_AID.map((a) => {
+              const look = lookOf(a.slug)
               const urgency = URGENCY_LABEL[a.urgency]
               return (
                 <button
@@ -235,38 +256,23 @@ export function FirstAidIndexPage() {
                     haptic()
                     navigate(`/first-aid/${a.slug}`)
                   }}
-                  className={cn(
-                    'flex w-full min-h-[76px] items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#F8FAFC] sy-ring',
-                    idx > 0 && 'border-t border-[#E2E8F0]'
-                  )}
+                  className="relative flex min-h-[150px] flex-col items-start overflow-hidden rounded-[22px] border border-white p-3.5 text-left shadow-[var(--shadow-card)] transition active:scale-[0.97] sy-ring"
+                  style={{ background: `linear-gradient(155deg, ${look.from}30 0%, #ffffff 70%)` }}
                 >
+                  <span className="pointer-events-none absolute -right-3 -top-3 text-[70px] leading-none opacity-[0.13]" aria-hidden>
+                    {look.emoji}
+                  </span>
                   <span
-                    className={cn(
-                      'flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]',
-                      a.tile
-                    )}
+                    className="flex h-12 w-12 items-center justify-center rounded-[16px] text-[24px]"
+                    style={{ background: `linear-gradient(135deg, ${look.from}, ${look.to})`, boxShadow: `0 10px 20px -8px ${look.to}` }}
                   >
-                    <Icon size={22} color={a.iconColor} variant="Bulk" />
+                    {look.emoji}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-[15px] font-bold text-[#0F172A]">
-                        {a.title}
-                      </span>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
-                          urgency.className
-                        )}
-                      >
-                        {urgency.text}
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block truncate text-[12px] font-medium text-[#64748B]">
-                      {a.summary}
-                    </span>
+                  <span className="mt-3 text-[15px] font-extrabold leading-tight text-[color:var(--ink)]">{a.title}</span>
+                  <span className="mt-1 line-clamp-2 text-[11.5px] font-medium leading-snug text-[color:var(--ink-2)]">{look.hint}</span>
+                  <span className={cn('mt-auto inline-flex rounded-full px-2 py-0.5 pt-0.5 text-[9.5px] font-bold uppercase tracking-wide', urgency.className)}>
+                    {urgency.text}
                   </span>
-                  <ArrowRight2 size={18} color="#94A3B8" variant="Linear" />
                 </button>
               )
             })}
@@ -281,6 +287,7 @@ export function FirstAidDetailPage() {
   const { slug = '' } = useParams()
   const navigate = useNavigate()
   const article = useMemo(() => FIRST_AID.find((a) => a.slug === slug), [slug])
+  const [done, setDone] = useState<number[]>([])
 
   if (!article) {
     return (
@@ -300,37 +307,41 @@ export function FirstAidDetailPage() {
     )
   }
 
-  const Icon = article.icon
   const urgency = URGENCY_LABEL[article.urgency]
+  const look = lookOf(article.slug)
+  const doneCount = done.length
 
   return (
     <div className="min-h-dvh bg-[color:var(--canvas)] pb-8">
       <FirstAidHeader title={article.title} onBack={() => navigate('/first-aid')} />
 
       <div className="mx-auto w-full max-w-lg space-y-4 px-5 pt-2">
-        <section className="rounded-[24px] border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-          <div className="flex items-start gap-3">
-            <span
-              className={cn(
-                'flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px]',
-                article.tile
-              )}
-            >
-              <Icon size={28} color={article.iconColor} variant="Bulk" />
+        <section
+          className="relative overflow-hidden rounded-[26px] p-5 text-white"
+          style={{ background: `linear-gradient(140deg, ${look.from} 0%, ${look.to} 100%)`, boxShadow: `0 22px 40px -20px ${look.to}` }}
+        >
+          <span className="pointer-events-none absolute -right-4 -bottom-6 text-[130px] leading-none opacity-25" aria-hidden>
+            {look.emoji}
+          </span>
+          <span className="inline-flex rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+            {urgency.text}
+          </span>
+          <div className="relative mt-3 flex items-center gap-3">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-white/95 text-[30px] shadow-[0_8px_18px_-8px_rgba(0,0,0,0.4)]">
+              {look.emoji}
             </span>
-            <div className="min-w-0 flex-1">
-              <span
-                className={cn(
-                  'inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide',
-                  urgency.className
-                )}
-              >
-                {urgency.text}
-              </span>
-              <h2 className="mt-2 text-[22px] font-extrabold tracking-[-0.02em] text-[#0F172A]">
-                {article.title}
-              </h2>
-              <p className="mt-1 text-[14px] font-medium text-[#64748B]">{article.summary}</p>
+            <div className="min-w-0">
+              <h2 className="text-[24px] font-extrabold leading-tight tracking-[-0.02em]">{article.title}</h2>
+              <p className="mt-0.5 text-[13px] font-semibold text-white/85">{look.hint}</p>
+            </div>
+          </div>
+          <div className="relative mt-4">
+            <div className="flex items-center justify-between text-[11px] font-bold text-white/85">
+              <span>Bajarildi: {doneCount}/{article.steps.length}</span>
+              <span>{doneCount === article.steps.length ? 'Barakalla! ✅' : 'Qadamni bosib belgilang'}</span>
+            </div>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/25">
+              <div className="h-full rounded-full bg-white transition-all" style={{ width: `${(doneCount / article.steps.length) * 100}%` }} />
             </div>
           </div>
         </section>
@@ -345,19 +356,36 @@ export function FirstAidDetailPage() {
         </section>
 
         <section>
-          <h3 className="mb-3 text-[16px] font-bold text-[#0F172A]">Qadamlar</h3>
+          <h3 className="mb-3 text-[18px] font-extrabold tracking-[-0.02em] text-[color:var(--ink)]">Nima qilish kerak — qadamma-qadam</h3>
           <ol className="space-y-2.5">
-            {article.steps.map((step, i) => (
-              <li
-                key={i}
-                className="flex gap-3 rounded-[18px] border border-[#E2E8F0] bg-white px-3.5 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[13px] font-extrabold text-[#1D4ED8]">
-                  {i + 1}
-                </span>
-                <p className="pt-1 text-[14px] font-medium leading-snug text-[#0F172A]">{step}</p>
-              </li>
-            ))}
+            {article.steps.map((step, i) => {
+              const isDone = done.includes(i)
+              return (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic()
+                      setDone((d) => (d.includes(i) ? d.filter((x) => x !== i) : [...d, i]))
+                    }}
+                    className={cn(
+                      'flex w-full gap-3 rounded-[18px] border px-3.5 py-3.5 text-left shadow-[var(--shadow-card)] transition active:scale-[0.99] sy-ring',
+                      isDone ? 'border-[#A7F3D0] bg-[#ECFDF5]' : 'border-white bg-white'
+                    )}
+                  >
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold text-white"
+                      style={{ background: isDone ? '#10B981' : `linear-gradient(135deg, ${look.from}, ${look.to})` }}
+                    >
+                      {isDone ? '✓' : i + 1}
+                    </span>
+                    <p className={cn('pt-1 text-[14px] font-medium leading-snug', isDone ? 'text-[#065F46] line-through decoration-[#10B981]/50' : 'text-[color:var(--ink)]')}>
+                      {step}
+                    </p>
+                  </button>
+                </li>
+              )
+            })}
           </ol>
         </section>
 
