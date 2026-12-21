@@ -20,6 +20,8 @@ import { findPatientsByIds } from "@/modules/patients/patients.repo"
 import { notifyBookingEvent } from "@/modules/notifications/notifications.service"
 import { badRequest, forbidden, notFound, unauthorized } from "@/common/errors"
 import { toObjectId } from "@/common/utils/id"
+import { quoteForPartner } from "@/modules/loyalty/loyalty.quote"
+import { getDb, BOOKINGS_COLLECTION } from "@/db/mongo"
 import {
   makeBusyInterval,
   slotConflictsWithBusy,
@@ -88,6 +90,12 @@ export async function createBooking(userId: string, body: CreateBookingBody) {
     }
   }
 
+  // Snapshot the clinic's offer so the patient pays exactly what was shown (online or at the till).
+  const basePrice = service.price?.amount ?? service.price?.minAmount ?? 0
+  const loyalty = basePrice > 0
+    ? await quoteForPartner("clinic", clinicId, basePrice).catch(() => null)
+    : null
+
   const doc = await insertBooking({
     clinicId,
     branchId,
@@ -100,6 +108,7 @@ export async function createBooking(userId: string, body: CreateBookingBody) {
     status: "pending",
     consultationPrice: service.price ?? null,
     price: null,
+    loyalty: loyalty && loyalty.mode !== "none" ? loyalty : null,
     cancel: { by: null, reason: null, cancelledAt: null },
     statusHistory: [{ type: "created", at: scheduledAt, by: null }],
   })
@@ -241,6 +250,39 @@ export async function clinicConfirmBooking(auth: { role?: string; clinicId?: str
     scheduledTime: updated.scheduledTime,
   })
   return { ...mapBookingToPublic(updated, clinic), ...names }
+}
+
+/**
+ * The patient showed their clinic QR at reception: mark today's pending/confirmed
+ * booking at this clinic as arrived. Returns the booking id, or null if there is none.
+ */
+export async function markArrivedByVisitQr(clinicId: ObjectId, patientId: ObjectId, actorId: string): Promise<string | null> {
+  const today = dateKey(new Date())
+  const booking = await getDb()
+    .collection<BookingDoc>(BOOKINGS_COLLECTION)
+    .find({ clinicId, userId: patientId, scheduledDate: today, deletedAt: null, status: { $in: ["pending", "confirmed"] } })
+    .sort({ scheduledAt: 1 })
+    .limit(1)
+    .next()
+  if (!booking) return null
+  const updated = await updateBookingStatusByClinic(booking._id, clinicId, "patient_arrived", {
+    role: "clinic",
+    id: toObjectId(actorId),
+  })
+  if (!updated) return null
+  const clinic = await findClinicById(clinicId)
+  const names = getClinicDisplayNames(clinic ?? null, updated)
+  void notifyBookingEvent({
+    patientId: updated.userId,
+    bookingId: updated._id,
+    status: "patient_arrived",
+    clinicName: names.clinicDisplayName,
+    serviceTitle: names.serviceTitle,
+    doctorName: names.doctorName,
+    scheduledDate: updated.scheduledDate,
+    scheduledTime: updated.scheduledTime,
+  })
+  return updated._id.toHexString()
 }
 
 export async function clinicMarkArrived(auth: { role?: string; clinicId?: string; sub: string }, bookingId: string) {
@@ -426,6 +468,7 @@ function mapBookingToPublic(doc: BookingDoc, clinic?: ClinicDoc | null) {
     status: doc.status,
     consultationPrice: doc.consultationPrice ?? (service?.price ?? null),
     price: doc.price,
+    loyalty: doc.loyalty ?? null,
     cancel: {
       by: doc.cancel?.by ?? null,
       reason: doc.cancel?.reason ?? null,

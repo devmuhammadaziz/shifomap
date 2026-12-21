@@ -14,6 +14,13 @@ export type PartnerType = (typeof PARTNER_TYPES)[number]
 
 export const LOYALTY_MODES = ["discount", "cashback"] as const
 export type LoyaltyMode = (typeof LOYALTY_MODES)[number]
+/**
+ * What a patient's QR does at a partner:
+ *  - "discount": % off the price (also shown and applied when paying online)
+ *  - "cashback": % credited to the patient's balance after the visit
+ *  - "visit": the clinic has no offer — the QR only confirms the visit at reception
+ */
+export type CodeMode = LoyaltyMode | "visit"
 
 /** One-time QR code lifetime. */
 export const CODE_TTL_MS = 10 * 60 * 1000
@@ -53,11 +60,12 @@ export interface LoyaltyProgramDoc {
 export interface LoyaltyCodeDoc {
   _id: ObjectId
   code: string
-  programId: ObjectId
+  /** null for "visit" codes (clinic without an offer). */
+  programId: ObjectId | null
   patientId: ObjectId
   partnerType: PartnerType
   partnerId: ObjectId
-  mode: LoyaltyMode
+  mode: CodeMode
   percent: number
   expiresAt: Date
   usedAt: Date | null
@@ -71,15 +79,15 @@ export type RedeemedBy =
 
 export interface LoyaltyTransactionDoc {
   _id: ObjectId
-  programId: ObjectId
+  programId: ObjectId | null
   codeId: ObjectId
   patientId: ObjectId
   partnerType: PartnerType
   partnerId: ObjectId
   partnerName: string
-  mode: LoyaltyMode
+  mode: CodeMode
   percent: number
-  /** Purchase / visit amount entered by the cashier (so'm). */
+  /** Purchase / visit amount entered by the cashier (so'm). 0 for a "visit" check-in. */
   purchaseAmount: number
   /** Discount given or cashback credited (so'm). */
   benefitAmount: number
@@ -139,7 +147,14 @@ export const cashierLookupBodySchema = z.object({
 
 export const staffRedeemBodySchema = z.object({
   code: codeSchema,
-  amount: amountSchema,
+  /** Required for discount / cashback codes; not needed for a "visit" check-in. */
+  amount: amountSchema.optional(),
+})
+
+export const quoteQuerySchema = z.object({
+  partnerType: partnerTypeSchema,
+  partnerId: objectIdString,
+  amount: z.coerce.number().int().min(0).max(1_000_000_000),
 })
 
 export type UpsertProgramBody = z.infer<typeof upsertProgramBodySchema>
@@ -150,6 +165,36 @@ export function computeBenefit(
 ): number {
   const raw = Math.floor((amount * program.percent) / 100)
   return program.maxBenefitPerRedemption ? Math.min(raw, program.maxBenefitPerRedemption) : raw
+}
+
+/**
+ * Price breakdown for a partner's live offer. One source of truth for the booking
+ * screen, the stored booking snapshot and (later) online payment: charge `payableAmount`.
+ */
+export type LoyaltyQuote = {
+  mode: LoyaltyMode | "none"
+  percent: number
+  originalAmount: number
+  /** Taken off the price (discount mode). */
+  discountAmount: number
+  /** What the patient pays — online or at the till. */
+  payableAmount: number
+  /** Credited to the patient's balance after the visit (cashback mode). */
+  cashbackAmount: number
+}
+
+export function computeQuote(
+  program: Pick<LoyaltyProgramDoc, "mode" | "percent" | "maxBenefitPerRedemption"> | null,
+  amount: number
+): LoyaltyQuote {
+  const originalAmount = Math.max(0, Math.floor(amount))
+  if (!program || originalAmount <= 0) {
+    return { mode: program?.mode ?? "none", percent: program?.percent ?? 0, originalAmount, discountAmount: 0, payableAmount: originalAmount, cashbackAmount: 0 }
+  }
+  const benefit = computeBenefit(program, originalAmount)
+  return program.mode === "discount"
+    ? { mode: "discount", percent: program.percent, originalAmount, discountAmount: benefit, payableAmount: originalAmount - benefit, cashbackAmount: 0 }
+    : { mode: "cashback", percent: program.percent, originalAmount, discountAmount: 0, payableAmount: originalAmount, cashbackAmount: benefit }
 }
 
 export function isProgramLive(p: Pick<LoyaltyProgramDoc, "isActive" | "startsAt" | "endsAt">, now = new Date()) {

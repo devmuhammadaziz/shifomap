@@ -13,6 +13,8 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { createBooking, getBookedSlots, getClinicDetail, getServiceById } from '@/lib/api'
 import { formatDateUz } from '@/data/home-mock'
 import { formatServicePriceLabel } from '@/lib/booking-price'
+import { useOfferFor } from '@/components/loyalty'
+import { computeQuote, formatSom } from '@/lib/loyalty'
 import {
   normalizeBusyPayload,
   slotConflictsWithBusy,
@@ -146,6 +148,9 @@ function BookSkeleton() {
 export function BookPage() {
   const [params] = useSearchParams()
   const clinicId = params.get('clinicId') || ''
+  const [basePrice, setBasePrice] = useState(0)
+  const clinicOffer = useOfferFor('clinic', clinicId)
+  const quote = computeQuote(clinicOffer, basePrice)
   const serviceId = params.get('serviceId') || ''
   const preDoctor = params.get('doctorId') || ''
   const preDate = params.get('date') || ''
@@ -190,6 +195,10 @@ export function BookPage() {
         setServiceTitle(String(svc?.title || 'Xizmat'))
 
         setServicePriceLabel(formatServicePriceLabel(svc?.price as { amount?: number; minAmount?: number; maxAmount?: number } | undefined))
+        {
+          const p = (svc?.price ?? {}) as { amount?: number; minAmount?: number }
+          setBasePrice(Number(p.amount ?? p.minAmount ?? 0) || 0)
+        }
         setDurationMin(Number(svc?.durationMin ?? svc?.durationMinutes ?? 30))
 
         const paired = Array.isArray(svc?.doctors)
@@ -671,6 +680,14 @@ export function BookPage() {
                   label: 'Narx',
                   value: servicePriceLabel || 'Kelishiladi',
                 },
+                ...(quote.mode === 'discount' && quote.discountAmount > 0
+                  ? [
+                      { label: `Chegirma ${quote.percent}%`, value: `−${formatSom(quote.discountAmount)}` },
+                      { label: 'To‘lanadi', value: formatSom(quote.payableAmount) },
+                    ]
+                  : quote.mode === 'cashback' && quote.cashbackAmount > 0
+                    ? [{ label: `Keshbek ${quote.percent}%`, value: `+${formatSom(quote.cashbackAmount)} tashrifdan keyin` }]
+                    : []),
               ].map((row, idx) => (
                 <div
                   key={row.label}

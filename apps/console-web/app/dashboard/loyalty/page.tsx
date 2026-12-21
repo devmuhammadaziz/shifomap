@@ -11,6 +11,8 @@ import { DesktopTableShell, MobileCard, MobileList, MobileRow } from "@/componen
 
 type PartnerType = "clinic" | "pharmacy"
 type Mode = "discount" | "cashback"
+/** "visit" = a clinic without an offer: the patient's QR only confirms the visit. */
+type TxMode = Mode | "visit"
 
 type Partner = { id: string; type: PartnerType; name: string; city: string | null; active: boolean }
 
@@ -41,7 +43,7 @@ type Tx = {
   id: string
   partnerType: PartnerType
   partnerName: string
-  mode: Mode
+  mode: TxMode
   percent: number
   purchaseAmount: number
   benefitAmount: number
@@ -82,7 +84,8 @@ const EMPTY_FORM: Form = {
 const som = (n: number) => `${n.toLocaleString("ru-RU")} so'm`
 const dt = (s: string | null) => (s ? new Date(s).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }) : "—")
 const toLocalInput = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16) : "")
-const modeLabel = (m: Mode, p: number) => (m === "discount" ? `${p}% discount` : `${p}% cashback`)
+const modeLabel = (m: TxMode, p: number) =>
+  m === "discount" ? `${p}% discount` : m === "cashback" ? `${p}% cashback` : "QR check-in (no offer)"
 
 const selectCls =
   "h-12 w-full rounded-2xl border-[1.5px] border-[color:var(--line)] bg-white px-4 text-[15px] font-medium text-[color:var(--ink)] focus:border-[color:var(--blue)] focus:outline-none"
@@ -230,7 +233,7 @@ export default function LoyaltyAdminPage() {
     <div className="space-y-5 sm:space-y-6">
       <PageHeader
         title="QR Loyalty"
-        description="Discount or cashback per clinic / pharmacy. The partner funds the benefit; ShifoYo'l issues one-time QR codes and keeps the ledger."
+        description="Same data as the clinic panel. Clinics and pharmacies choose % discount (lower price at the till and in online payment) or % cashback (credited after the visit). A clinic with the offer off still has a QR: it only confirms the visit at reception. The partner funds the benefit; ShifoYo'l issues one-time QR codes and keeps the ledger."
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -271,8 +274,8 @@ export default function LoyaltyAdminPage() {
           <label className="space-y-1 text-sm font-medium text-[color:var(--ink-2)]">
             Type
             <select className={selectCls} value={form.mode} onChange={(e) => set("mode", e.target.value as Mode)}>
-              <option value="discount">% discount at the till</option>
-              <option value="cashback">% cashback to patient balance</option>
+              <option value="discount">% discount — at the till and in online payment</option>
+              <option value="cashback">% cashback — to patient balance after the visit</option>
             </select>
           </label>
           <label className="space-y-1 text-sm font-medium text-[color:var(--ink-2)]">
@@ -320,6 +323,9 @@ export default function LoyaltyAdminPage() {
             <label className="flex items-center gap-2 text-sm font-medium text-[color:var(--ink)]">
               <input type="checkbox" checked={form.isActive} onChange={(e) => set("isActive", e.target.checked)} />
               Active
+              <span className="text-xs font-normal text-[color:var(--ink-3)]">
+                {form.partnerKey.startsWith("clinic:") ? "(off → QR only confirms the visit)" : "(off → no QR at this pharmacy)"}
+              </span>
             </label>
             {form.partnerKey.startsWith("clinic:") ? (
               <label className="flex items-center gap-2 text-sm font-medium text-[color:var(--ink)]">
@@ -403,7 +409,7 @@ export default function LoyaltyAdminPage() {
                           </span>
                           {p.partnerType === "clinic" ? (
                             <span className="ml-1 text-[11px] text-[color:var(--ink-3)]">
-                              {p.clinicLocked ? "· locked" : p.lastEditedBy === "clinic" ? "· set by clinic" : ""}
+                              {p.clinicLocked ? "· locked" : p.lastEditedBy === "clinic" ? "· set by clinic" : "· set by admin"}
                             </span>
                           ) : null}
                         </td>

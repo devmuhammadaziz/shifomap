@@ -11,6 +11,7 @@ import {
   staffRedeemBodySchema,
   upsertProgramBodySchema,
   clinicProgramBodySchema,
+  quoteQuerySchema,
   type PartnerType,
 } from "./loyalty.model"
 import {
@@ -27,6 +28,8 @@ import {
   listLivePrograms,
   staffRedeem,
 } from "./loyalty.service"
+import { quoteForPartner } from "./loyalty.quote"
+import { toObjectId } from "@/common/utils/id"
 
 function parse<S extends ZodTypeAny>(schema: S, input: unknown): ZInfer<S> {
   const r = schema.safeParse(input ?? {})
@@ -49,6 +52,11 @@ export const loyaltyPublicRoutes = new Elysia({ prefix: "/loyalty" })
     const t = query.partnerType as string | undefined
     const partnerType = t && (PARTNER_TYPES as readonly string[]).includes(t) ? (t as PartnerType) : undefined
     return { success: true, data: { items: await listLivePrograms(partnerType) } }
+  })
+  /** Price breakdown with the live offer — booking screen and online payment use the same numbers. */
+  .get("/quote", async ({ query }) => {
+    const q = parse(quoteQuerySchema, query)
+    return { success: true, data: await quoteForPartner(q.partnerType, toObjectId(q.partnerId), q.amount) }
   })
   // Cashier page (/kassa): partner PIN instead of an account. PIN attempts are rate-limited per partner.
   .post("/cashier/lookup", async ({ body }) => {

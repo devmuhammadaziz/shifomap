@@ -146,11 +146,11 @@ export function LoyaltyPage() {
                     <p className="truncate text-[14px] font-semibold text-text-1">{h.partnerName}</p>
                     <p className="text-[12px] text-text-3">
                       {new Date(h.createdAt).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short' })} ·{' '}
-                      {formatSom(h.purchaseAmount)}
+                      {h.mode === 'visit' ? 'QR tasdiqlandi' : formatSom(h.purchaseAmount)}
                     </p>
                   </div>
-                  <p className={cn('text-[14px] font-bold', h.mode === 'cashback' ? 'text-[#047857]' : 'text-[#BE123C]')}>
-                    +{formatSom(h.benefitAmount)}
+                  <p className={cn('text-[14px] font-bold', h.mode === 'cashback' ? 'text-[#047857]' : h.mode === 'visit' ? 'text-[color:var(--blue)]' : 'text-[#BE123C]')}>
+                    {h.mode === 'visit' ? 'Tashrif' : `+${formatSom(h.benefitAmount)}`}
                   </p>
                 </div>
               ))}
@@ -228,6 +228,7 @@ export function LoyaltyQrPage() {
 
   const expired = Boolean(code) && left === 0
   const cashback = code?.mode === 'cashback'
+  const visit = code?.mode === 'visit'
 
   return (
     <div className="pb-8">
@@ -245,7 +246,11 @@ export function LoyaltyQrPage() {
               <span
                 className={cn(
                   'mt-2 inline-flex rounded-full px-3 py-1 text-[14px] font-extrabold',
-                  cashback ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#FFF1F2] text-[#BE123C]'
+                  visit
+                    ? 'bg-[color:var(--brand-50)] text-[color:var(--blue)]'
+                    : cashback
+                      ? 'bg-[#ECFDF5] text-[#047857]'
+                      : 'bg-[#FFF1F2] text-[#BE123C]'
                 )}
               >
                 {offerLabel(code)}
@@ -273,6 +278,13 @@ export function LoyaltyQrPage() {
                 <Refresh size={18} color="#fff" variant="Linear" /> Yangi QR olish
               </Button>
             ) : (
+              visit ? (
+              <Card className="space-y-2 text-[13px] leading-relaxed text-text-2">
+                <p>1. Qabulxonada ushbu QR yoki kodni ko‘rsating.</p>
+                <p>2. Xodim uni skanerlaydi — tashrifingiz tasdiqlanadi, navbat kutmaysiz.</p>
+                <p>3. Bu klinikada hozircha chegirma yoki keshbek yo‘q, to‘lov odatdagidek.</p>
+              </Card>
+              ) : (
               <Card className="space-y-2 text-[13px] leading-relaxed text-text-2">
                 <p>1. Kassirga ushbu QR yoki kodni ko‘rsating.</p>
                 <p>2. Kassir xarid summasini kiritadi.</p>
@@ -283,7 +295,9 @@ export function LoyaltyQrPage() {
                     : `${code.percent}% chegirma darhol hisoblanadi.`}
                   {code.maxBenefitPerRedemption ? ` (ko‘pi bilan ${formatSom(code.maxBenefitPerRedemption)})` : ''}
                 </p>
+                {!cashback ? <p>Onlayn to‘lovda ham shu chegirma bilan hisoblanadi.</p> : null}
               </Card>
+              )
             )}
 
             <Button variant="secondary" className="w-full" onClick={() => navigate('/loyalty')}>

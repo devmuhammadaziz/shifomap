@@ -28,18 +28,21 @@ export default function ClinicLoyaltyPage() {
     const c = code.toUpperCase().replace(/[^A-Z0-9]/g, '')
     const a = Number(amount.replace(/\D/g, ''))
     if (c.length !== 8) return setResult({ ok: false, text: L('Kod 8 belgidan iborat', 'Код из 8 символов') })
-    if (!a) return setResult({ ok: false, text: L('Summani kiriting', 'Введите сумму') })
     setBusy(true)
     try {
-      const r = await loyaltyApi<{ benefitAmount?: number; mode?: string; payAmount?: number }>('/staff/redeem', {
-        method: 'POST',
-        body: JSON.stringify({ code: c, amount: a }),
-      })
+      const r = await loyaltyApi<{ benefitAmount?: number; mode?: string; payAmount?: number; arrivedBookingId?: string | null }>(
+        '/staff/redeem',
+        { method: 'POST', body: JSON.stringify({ code: c, ...(a ? { amount: a } : {}) }) }
+      )
+      const arrived = r.arrivedBookingId ? ` · ${L('bron «keldi» deb belgilandi', 'запись отмечена «пришёл»')}` : ''
       setResult({
         ok: true,
-        text: `${L('Tasdiqlandi', 'Подтверждено')}: ${r.mode === 'cashback' ? L('keshbek', 'кэшбэк') : L('chegirma', 'скидка')} ${som(r.benefitAmount ?? 0)}${
-          r.payAmount != null ? ` · ${L('to‘lov', 'к оплате')} ${som(r.payAmount)}` : ''
-        }`,
+        text:
+          r.mode === 'visit'
+            ? `${L('Tashrif tasdiqlandi', 'Визит подтверждён')}${arrived}`
+            : `${L('Tasdiqlandi', 'Подтверждено')}: ${r.mode === 'cashback' ? L('keshbek', 'кэшбэк') : L('chegirma', 'скидка')} ${som(r.benefitAmount ?? 0)}${
+                r.payAmount != null ? ` · ${L('to‘lov', 'к оплате')} ${som(r.payAmount)}` : ''
+              }${arrived}`,
       })
       setCode('')
       setAmount('')
@@ -65,12 +68,15 @@ export default function ClinicLoyaltyPage() {
             <CardContent className="space-y-3 p-5">
               <p className="text-lg font-semibold">{L('QR kodni tasdiqlash', 'Подтвердить QR-код')}</p>
               <p className="text-sm text-muted-foreground">
-                {L('Bemor ko‘rsatgan 8 belgili kod va xizmat summasini kiriting.', 'Введите 8-значный код пациента и сумму услуги.')}
+                {L(
+                  'Bemor ko‘rsatgan 8 belgili kodni kiriting. Chegirma yoki keshbek bo‘lsa — xizmat summasini ham. Chegirmasiz QR uchun summa shart emas.',
+                  'Введите 8-значный код пациента. При скидке или кэшбэке — и сумму услуги. Для QR без скидки сумма не нужна.'
+                )}
               </p>
               <Input placeholder="ABCD-2345" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 9))} />
               <Input
                 inputMode="numeric"
-                placeholder={L('Summa, so‘m', 'Сумма, сум')}
+                placeholder={L('Summa, so‘m (chegirma/keshbek uchun)', 'Сумма, сум (для скидки/кэшбэка)')}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 10))}
               />
@@ -110,7 +116,9 @@ export default function ClinicLoyaltyPage() {
               <div key={t.id} className="flex items-center gap-3 px-5 py-3 text-sm">
                 <span className="font-medium">{som(t.purchaseAmount)}</span>
                 <span className="text-muted-foreground">
-                  {t.mode === 'cashback' ? L('keshbek', 'кэшбэк') : L('chegirma', 'скидка')} {t.percent}% · {som(t.benefitAmount)}
+                  {t.mode === 'visit'
+                    ? L('QR tashrif', 'QR-визит')
+                    : `${t.mode === 'cashback' ? L('keshbek', 'кэшбэк') : L('chegirma', 'скидка')} ${t.percent}% · ${som(t.benefitAmount)}`}
                 </span>
                 <span className="ml-auto text-muted-foreground">
                   {new Date(t.createdAt).toLocaleString(uz ? 'uz-UZ' : 'ru-RU', { dateStyle: 'short', timeStyle: 'short' })}

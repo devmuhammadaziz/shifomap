@@ -122,7 +122,12 @@ export function LoyaltyOfferForm({
       })
       setPin('')
       apply(d)
-      setMsg({ ok: true, text: nextActive ? L('Saqlandi — chegirma yoqildi', 'Сохранено — акция включена') : L('Saqlandi — chegirma o‘chiq', 'Сохранено — акция выключена') })
+      setMsg({
+        ok: true,
+        text: nextActive
+          ? L('Saqlandi — admin console’da ham shunday ko‘rinadi', 'Сохранено — так же видно в админ-консоли')
+          : L('Saqlandi — chegirmasiz, QR faqat tashrifni tasdiqlaydi', 'Сохранено — без скидки, QR только подтверждает визит'),
+      })
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : 'Error' })
     } finally {
@@ -139,12 +144,12 @@ export function LoyaltyOfferForm({
   }
 
   const statusText = !program
-    ? L('Hali yoqilmagan', 'Ещё не подключено')
+    ? L('Faqat QR (chegirmasiz)', 'Только QR (без скидки)')
     : program.live
       ? L('Faol — bemorlar ko‘rmoqda', 'Активно — пациенты видят')
       : program.isActive
         ? L('Yoqilgan, lekin muddat tashqarisida', 'Включено, но вне периода')
-        : L('O‘chiq', 'Выключено')
+        : L('Faqat QR (chegirmasiz)', 'Только QR (без скидки)')
 
   return (
     <div className={cn('rounded-3xl border border-slate-200 bg-white text-left', compact ? 'p-5' : 'p-6')}>
@@ -153,10 +158,16 @@ export function LoyaltyOfferForm({
           <p className="text-lg font-semibold text-slate-900">{L('QR chegirma yoki keshbek', 'QR-скидка или кэшбэк')}</p>
           <p className="mt-1 text-sm text-slate-500">
             {L(
-              'Ixtiyoriy. Faqat siz yoqsangiz ShifoYo‘l bemorlari ilovada QR oladi va sizda tejaydi.',
-              'По желанию. Только если вы включите, пациенты ShifoYo‘l получат QR и скидку у вас.'
+              'Bemor qabulxonada QR ko‘rsatadi. Uchta yo‘ldan birini tanlang. Bu sozlama admin console bilan bir xil.',
+              'Пациент показывает QR на ресепшене. Выберите один из трёх вариантов. Настройка совпадает с админ-консолью.'
             )}
           </p>
+          {program ? (
+            <p className="mt-1 text-xs text-slate-400">
+              {L('Oxirgi o‘zgartirgan', 'Последнее изменение')}: {program.lastEditedBy === 'admin' ? 'ShifoYo‘l admin' : L('klinika', 'клиника')} ·{' '}
+              {new Date(program.updatedAt).toLocaleString(uz ? 'uz-UZ' : 'ru-RU', { dateStyle: 'short', timeStyle: 'short' })}
+            </p>
+          ) : null}
         </div>
         <span
           className={cn(
@@ -178,38 +189,40 @@ export function LoyaltyOfferForm({
       ) : null}
 
       <fieldset disabled={locked || saving} className="mt-5 space-y-5 disabled:opacity-70">
-        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-slate-50 px-4 py-3">
-          <span className="text-sm font-medium text-slate-800">{L('Chegirmani yoqish', 'Включить предложение')}</span>
-          <input
-            type="checkbox"
-            className="h-5 w-5 accent-blue-700"
-            checked={isActive}
-            onChange={(e) => setIsActive(e.target.checked)}
-          />
-        </label>
-
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           {(
             [
-              ['discount', L('% chegirma', '% скидка'), L('Kassada narx darhol kamayadi', 'Цена снижается сразу на кассе')],
-              ['cashback', L('% keshbek', '% кэшбэк'), L('Bemor balansiga qaytadi', 'Возвращается на баланс пациента')],
+              ['discount', L('% chegirma', '% скидка'), L('Narx kassada va onlayn to‘lovda darhol kamayadi', 'Цена ниже сразу — на кассе и при онлайн-оплате')],
+              ['cashback', L('% keshbek', '% кэшбэк'), L('Tashrifdan keyin bemor balansiga qaytadi', 'После визита возвращается на баланс пациента')],
+              ['visit', L('Faqat QR', 'Только QR'), L('Chegirmasiz: bemor QR ko‘rsatib kiradi, tashrif tasdiqlanadi', 'Без скидки: пациент показывает QR, визит подтверждается')],
             ] as const
-          ).map(([id, title, sub]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setMode(id)}
-              className={cn(
-                'rounded-2xl border-2 p-4 text-left transition',
-                mode === id ? 'border-blue-700 bg-blue-50' : 'border-slate-200 hover:border-slate-300'
-              )}
-            >
-              <p className="font-semibold text-slate-900">{title}</p>
-              <p className="mt-1 text-xs text-slate-500">{sub}</p>
-            </button>
-          ))}
+          ).map(([id, title, sub]) => {
+            const selected = id === 'visit' ? !isActive : isActive && mode === id
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  if (id === 'visit') setIsActive(false)
+                  else {
+                    setIsActive(true)
+                    setMode(id)
+                  }
+                }}
+                className={cn(
+                  'rounded-2xl border-2 p-4 text-left transition',
+                  selected ? 'border-blue-700 bg-blue-50' : 'border-slate-200 hover:border-slate-300'
+                )}
+              >
+                <p className="font-semibold text-slate-900">{title}</p>
+                <p className="mt-1 text-xs text-slate-500">{sub}</p>
+              </button>
+            )
+          })}
         </div>
 
+        {isActive ? (
+        <>
         <div>
           <p className="mb-2 text-sm font-medium text-slate-700">{L('Foiz', 'Процент')}</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -249,7 +262,10 @@ export function LoyaltyOfferForm({
           </label>
         </div>
 
-        {!compact ? (
+        </>
+        ) : null}
+
+        {!compact && isActive ? (
           <label className="block space-y-1 text-sm font-medium text-slate-700">
             {L('Kassir PIN (/kassa sahifasi uchun, ixtiyoriy)', 'PIN кассира (для страницы /kassa, необязательно)')}
             <Input

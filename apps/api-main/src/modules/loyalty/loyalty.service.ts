@@ -13,12 +13,14 @@ import { badRequest, forbidden, notFound, AppError } from "@/common/errors"
 import { toObjectId } from "@/common/utils/id"
 import { logger } from "@/common/logger"
 import { createPatientNotification } from "@/modules/notifications/notifications.service"
+import { markArrivedByVisitQr } from "@/modules/bookings/bookings.service"
 import {
   CODE_TTL_MS,
   PIN_LOCK_MS,
   PIN_MAX_FAILS,
   computeBenefit,
   isProgramLive,
+  type CodeMode,
   type LoyaltyCodeDoc,
   type LoyaltyProgramDoc,
   type LoyaltyTransactionDoc,
@@ -136,20 +138,26 @@ function generateCode(): string {
 export async function issueCode(patientIdStr: string, partnerType: PartnerType, partnerIdStr: string) {
   const patientId = toObjectId(patientIdStr, "patientId")
   const partnerId = toObjectId(partnerIdStr, "partnerId")
-  const program = await programs().findOne({ partnerType, partnerId })
-  if (!program || !isProgramLive(program)) throw badRequest("This partner has no active QR offer", "LOYALTY_NOT_ACTIVE")
+  const found = await programs().findOne({ partnerType, partnerId })
+  const program = found && isProgramLive(found) ? found : null
+  // A clinic without an offer still gets a QR: it just confirms the visit at reception.
+  if (!program && partnerType !== "clinic") throw badRequest("This partner has no active QR offer", "LOYALTY_NOT_ACTIVE")
   const partner = await getPartner(partnerType, partnerId)
   if (!partner.active) throw badRequest("Partner is not active", "LOYALTY_NOT_ACTIVE")
+  const mode: CodeMode = program ? program.mode : "visit"
+  const percent = program ? program.percent : 0
 
   const now = new Date()
   // Reuse a still-valid unused code for the same partner (re-opening the screen must not spam codes).
   const existing = await codes().findOne({
     patientId,
-    programId: program._id,
+    partnerType,
+    partnerId,
+    programId: program?._id ?? null,
     usedAt: null,
     expiresAt: { $gt: new Date(now.getTime() + 60_000) },
   })
-  if (existing && existing.mode === program.mode && existing.percent === program.percent) {
+  if (existing && existing.mode === mode && existing.percent === percent) {
     return mapCode(existing, partner, program)
   }
 
@@ -162,12 +170,12 @@ export async function issueCode(patientIdStr: string, partnerType: PartnerType, 
     const doc: LoyaltyCodeDoc = {
       _id: new ObjectId(),
       code: generateCode(),
-      programId: program._id,
+      programId: program?._id ?? null,
       patientId,
       partnerType,
       partnerId,
-      mode: program.mode,
-      percent: program.percent,
+      mode,
+      percent,
       expiresAt: new Date(now.getTime() + CODE_TTL_MS),
       usedAt: null,
       createdAt: now,
@@ -182,13 +190,13 @@ export async function issueCode(patientIdStr: string, partnerType: PartnerType, 
   throw new AppError("Could not issue code", 500, "LOYALTY_CODE_FAILED")
 }
 
-function mapCode(c: LoyaltyCodeDoc, partner: PartnerInfo, program: LoyaltyProgramDoc) {
+function mapCode(c: LoyaltyCodeDoc, partner: PartnerInfo, program: LoyaltyProgramDoc | null) {
   return {
     code: c.code,
     expiresAt: c.expiresAt.toISOString(),
     mode: c.mode,
     percent: c.percent,
-    maxBenefitPerRedemption: program.maxBenefitPerRedemption,
+    maxBenefitPerRedemption: program?.maxBenefitPerRedemption ?? null,
     partnerType: c.partnerType,
     partnerId: c.partnerId.toHexString(),
     partnerName: partner.name,
@@ -235,9 +243,15 @@ async function findUsableCode(code: string) {
   if (!doc) throw notFound("QR code not found", "LOYALTY_CODE_NOT_FOUND")
   if (doc.usedAt) throw badRequest("QR code already used", "LOYALTY_CODE_USED")
   if (doc.expiresAt <= new Date()) throw badRequest("QR code expired", "LOYALTY_CODE_EXPIRED")
+  if (doc.mode === "visit" || !doc.programId) return { doc, program: null }
   const program = await programs().findOne({ _id: doc.programId })
   if (!program || !isProgramLive(program)) throw badRequest("Offer is no longer active", "LOYALTY_NOT_ACTIVE")
   return { doc, program }
+}
+
+function requireProgram(program: LoyaltyProgramDoc | null): LoyaltyProgramDoc {
+  if (!program) throw badRequest("This QR only confirms a visit — scan it in the clinic panel", "LOYALTY_VISIT_ONLY")
+  return program
 }
 
 async function verifyCashierPin(program: LoyaltyProgramDoc, pin: string) {
@@ -262,7 +276,8 @@ async function verifyCashierPin(program: LoyaltyProgramDoc, pin: string) {
 
 /** Cashier checks a code (partner, percent) before entering the amount. */
 export async function cashierLookup(code: string, pin: string) {
-  const { doc, program } = await findUsableCode(code)
+  const { doc, program: p } = await findUsableCode(code)
+  const program = requireProgram(p)
   await verifyCashierPin(program, pin)
   const partner = await getPartner(doc.partnerType, doc.partnerId)
   return { ...mapCode(doc, partner, program) }
@@ -270,12 +285,12 @@ export async function cashierLookup(code: string, pin: string) {
 
 export async function cashierRedeem(code: string, amount: number, pin: string) {
   const { program } = await findUsableCode(code)
-  await verifyCashierPin(program, pin)
+  await verifyCashierPin(requireProgram(program), pin)
   return redeem(code, amount, { kind: "cashier_pin" })
 }
 
 /** Clinic owner/admin/doctor (clinic-web) redeems a code issued for their own clinic. */
-export async function staffRedeem(auth: { sub: string; role: string; clinicId?: string }, code: string, amount: number) {
+export async function staffRedeem(auth: { sub: string; role: string; clinicId?: string }, code: string, amount?: number) {
   const isAdmin = auth.role === "SUPER_ADMIN_SHIFO" || auth.role === "admin"
   const { doc } = await findUsableCode(code)
   if (!isAdmin) {
@@ -283,21 +298,33 @@ export async function staffRedeem(auth: { sub: string; role: string; clinicId?: 
       throw forbidden("This QR code belongs to another partner", "LOYALTY_WRONG_PARTNER")
     }
   }
-  return redeem(
+  if (doc.mode !== "visit" && !amount) throw badRequest("Enter the purchase amount", "LOYALTY_AMOUNT_REQUIRED")
+  const result = await redeem(
     code,
-    amount,
+    doc.mode === "visit" ? 0 : (amount as number),
     isAdmin ? { kind: "admin", userId: auth.sub } : { kind: "clinic_user", userId: auth.sub, role: auth.role }
   )
+  // Showing the QR at reception = the patient has arrived for today's confirmed booking.
+  let arrivedBookingId: string | null = null
+  if (doc.partnerType === "clinic") {
+    arrivedBookingId = await markArrivedByVisitQr(doc.partnerId, doc.patientId, auth.sub).catch((e) => {
+      logger.warn("loyalty: mark arrived failed", { error: String(e) })
+      return null
+    })
+  }
+  return { ...result, arrivedBookingId }
 }
 
 async function redeem(code: string, amount: number, by: RedeemedBy) {
   const { doc, program } = await findUsableCode(code)
 
-  const dayStart = new Date()
-  dayStart.setHours(0, 0, 0, 0)
-  const today = await txs().countDocuments({ patientId: doc.patientId, programId: program._id, createdAt: { $gte: dayStart } })
-  if (today >= program.maxPerPatientPerDay) {
-    throw badRequest("Daily limit for this patient is reached", "LOYALTY_DAILY_LIMIT")
+  if (program) {
+    const dayStart = new Date()
+    dayStart.setHours(0, 0, 0, 0)
+    const today = await txs().countDocuments({ patientId: doc.patientId, programId: program._id, createdAt: { $gte: dayStart } })
+    if (today >= program.maxPerPatientPerDay) {
+      throw badRequest("Daily limit for this patient is reached", "LOYALTY_DAILY_LIMIT")
+    }
   }
 
   // Claim the code atomically: only one till can win.
@@ -311,10 +338,12 @@ async function redeem(code: string, amount: number, by: RedeemedBy) {
 
   const partner = await getPartner(doc.partnerType, doc.partnerId)
   // Benefit uses the terms shown to the patient when the code was issued.
-  const benefitAmount = computeBenefit({ percent: doc.percent, maxBenefitPerRedemption: program.maxBenefitPerRedemption }, amount)
+  const benefitAmount = program
+    ? computeBenefit({ percent: doc.percent, maxBenefitPerRedemption: program.maxBenefitPerRedemption }, amount)
+    : 0
   const tx: LoyaltyTransactionDoc = {
     _id: new ObjectId(),
-    programId: program._id,
+    programId: program?._id ?? null,
     codeId: doc._id,
     patientId: doc.patientId,
     partnerType: doc.partnerType,
@@ -347,11 +376,13 @@ function fmt(n: number) {
 }
 
 async function notifyPatient(tx: LoyaltyTransactionDoc) {
-  const title = tx.mode === "discount" ? "Chegirma qo‘llandi" : "Keshbek tushdi"
+  const title = tx.mode === "discount" ? "Chegirma qo‘llandi" : tx.mode === "cashback" ? "Keshbek tushdi" : "Tashrif tasdiqlandi"
   const body =
     tx.mode === "discount"
       ? `${tx.partnerName}: ${fmt(tx.benefitAmount)} so‘m tejadingiz (${tx.percent}% chegirma).`
-      : `${tx.partnerName}: balansingizga ${fmt(tx.benefitAmount)} so‘m keshbek tushdi (${tx.percent}%).`
+      : tx.mode === "cashback"
+        ? `${tx.partnerName}: balansingizga ${fmt(tx.benefitAmount)} so‘m keshbek tushdi (${tx.percent}%).`
+        : `${tx.partnerName}: QR kodingiz qabulxonada tasdiqlandi. Sog‘ bo‘ling!`
   await createPatientNotification({
     patientId: tx.patientId,
     kind: "clinic",
@@ -383,6 +414,7 @@ export async function adminListPrograms() {
     programs().find({}).sort({ updatedAt: -1 }).toArray(),
     txs()
       .aggregate<{ _id: ObjectId; count: number; purchase: number; benefit: number; last: Date }>([
+        { $match: { programId: { $ne: null } } },
         {
           $group: {
             _id: "$programId",

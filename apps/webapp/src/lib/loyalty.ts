@@ -3,6 +3,33 @@ import { api, getPublicClinics } from '@/lib/api'
 /** QR loyalty: partner-funded % discount or % cashback, configured in console. */
 export type PartnerType = 'clinic' | 'pharmacy'
 export type LoyaltyMode = 'discount' | 'cashback'
+/** 'visit' = clinic without an offer: the QR only confirms the visit at reception. */
+export type CodeMode = LoyaltyMode | 'visit'
+
+/** Same numbers the API stores on a booking; online payment charges `payableAmount`. */
+export type LoyaltyQuote = {
+  mode: LoyaltyMode | 'none'
+  percent: number
+  originalAmount: number
+  discountAmount: number
+  payableAmount: number
+  cashbackAmount: number
+}
+
+export function computeQuote(
+  offer: { mode: LoyaltyMode; percent: number; maxBenefitPerRedemption: number | null } | null | undefined,
+  amount: number
+): LoyaltyQuote {
+  const originalAmount = Math.max(0, Math.floor(amount))
+  if (!offer || originalAmount <= 0) {
+    return { mode: 'none', percent: 0, originalAmount, discountAmount: 0, payableAmount: originalAmount, cashbackAmount: 0 }
+  }
+  const raw = Math.floor((originalAmount * offer.percent) / 100)
+  const benefit = offer.maxBenefitPerRedemption ? Math.min(raw, offer.maxBenefitPerRedemption) : raw
+  return offer.mode === 'discount'
+    ? { mode: 'discount', percent: offer.percent, originalAmount, discountAmount: benefit, payableAmount: originalAmount - benefit, cashbackAmount: 0 }
+    : { mode: 'cashback', percent: offer.percent, originalAmount, discountAmount: 0, payableAmount: originalAmount, cashbackAmount: benefit }
+}
 
 export type LoyaltyOffer = {
   partnerType: PartnerType
@@ -19,7 +46,7 @@ export type LoyaltyOffer = {
 export type LoyaltyCode = {
   code: string
   expiresAt: string
-  mode: LoyaltyMode
+  mode: CodeMode
   percent: number
   maxBenefitPerRedemption: number | null
   partnerType: PartnerType
@@ -31,7 +58,7 @@ export type LoyaltyHistoryItem = {
   id: string
   partnerType: PartnerType
   partnerName: string
-  mode: LoyaltyMode
+  mode: CodeMode
   percent: number
   purchaseAmount: number
   benefitAmount: number
@@ -48,14 +75,15 @@ export type MyLoyalty = {
 export type RedeemResult = {
   id: string
   partnerName: string
-  mode: LoyaltyMode
+  mode: CodeMode
   percent: number
   purchaseAmount: number
   benefitAmount: number
   payAmount: number
 }
 
-export function offerLabel(o: { mode: LoyaltyMode; percent: number }, lang: 'uz' | 'ru' = 'uz') {
+export function offerLabel(o: { mode: CodeMode; percent: number }, lang: 'uz' | 'ru' = 'uz') {
+  if (o.mode === 'visit') return lang === 'ru' ? 'QR для визита' : 'Tashrif QR'
   if (lang === 'ru') return o.mode === 'discount' ? `Скидка ${o.percent}%` : `Кешбэк ${o.percent}%`
   return o.mode === 'discount' ? `${o.percent}% chegirma` : `${o.percent}% keshbek`
 }
@@ -150,16 +178,16 @@ export async function issueLoyaltyCode(partnerType: PartnerType, partnerId: stri
     const existing = mockState.codes.get(key)
     if (existing && new Date(existing.expiresAt).getTime() - Date.now() > 60_000) return existing
     const offer = (await mockOffers()).find((o) => o.partnerType === partnerType && o.partnerId === partnerId)
-    if (!offer) throw new Error('Bu hamkorda faol QR taklif yo‘q')
+    if (!offer && partnerType !== 'clinic') throw new Error('Bu hamkorda faol QR taklif yo‘q')
     const code: LoyaltyCode = {
       code: mockCode(),
       expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
-      mode: offer.mode,
-      percent: offer.percent,
-      maxBenefitPerRedemption: offer.maxBenefitPerRedemption,
+      mode: offer ? offer.mode : 'visit',
+      percent: offer ? offer.percent : 0,
+      maxBenefitPerRedemption: offer?.maxBenefitPerRedemption ?? null,
       partnerType,
       partnerId,
-      partnerName: offer.partnerName ?? '',
+      partnerName: offer?.partnerName ?? 'Klinika',
     }
     mockState.codes.set(key, code)
     return code
@@ -186,6 +214,7 @@ export async function cashierLookup(code: string, pin: string): Promise<LoyaltyC
   if (DEV_MOCK) {
     const found = [...mockState.codes.values()].find((c) => c.code === code.toUpperCase())
     if (!found) throw new Error('QR kod topilmadi')
+    if (found.mode === 'visit') throw new Error('Bu QR faqat tashrifni tasdiqlaydi — klinika panelida skanerlang')
     if (pin !== '1234') throw new Error('PIN noto‘g‘ri (demo PIN: 1234)')
     return found
   }
