@@ -217,7 +217,7 @@ export function FirstAidIndexPage() {
         </a>
 
         <section className="relative overflow-hidden rounded-[24px] bg-[image:var(--grad-hero)] p-4 text-white shadow-[0_18px_36px_-18px_rgba(11,47,120,0.7)]">
-          <img src="/images/consult.jpg" alt="" className="pointer-events-none absolute inset-y-0 right-0 h-full w-[45%] object-cover [mask-image:linear-gradient(90deg,transparent,#000_45%)]" />
+          <img src="/images/first-aid/hero.jpg" alt="" className="pointer-events-none absolute inset-y-0 right-0 h-full w-[45%] object-cover [mask-image:linear-gradient(90deg,transparent,#000_45%)]" />
           <div className="relative max-w-[62%]">
             <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/70">Bilish foydali</p>
             <p className="mt-1 text-[17px] font-extrabold leading-tight">Toʻgʻri birinchi yordam hayotni saqlaydi</p>
@@ -230,9 +230,8 @@ export function FirstAidIndexPage() {
           <h2 className="mb-3 text-[15px] font-semibold text-[color:var(--ink)]">
             Holatni tanlang
           </h2>
-          <div className="overflow-hidden rounded-[20px] bg-[color:var(--card)] ring-1 ring-[color:var(--line)]">
-            {FIRST_AID.map((a, idx) => {
-              const Icon = a.icon
+          <div className="grid grid-cols-2 gap-3">
+            {FIRST_AID.map((a) => {
               const look = lookOf(a.slug)
               const urgency = URGENCY_LABEL[a.urgency]
               return (
@@ -243,23 +242,19 @@ export function FirstAidIndexPage() {
                     haptic()
                     navigate(`/first-aid/${a.slug}`)
                   }}
-                  className={cn(
-                    'flex w-full items-center gap-3.5 px-4 py-4 text-left transition active:bg-[color:var(--canvas)] sy-ring',
-                    idx > 0 && 'border-t border-[color:var(--line)]'
-                  )}
+                  className="overflow-hidden rounded-[18px] bg-[color:var(--card)] text-left ring-1 ring-[color:var(--line)] transition active:scale-[0.98] sy-ring"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[color:var(--canvas)] ring-1 ring-[color:var(--line)]">
-                    <Icon size={20} color={look.to} variant="Linear" />
+                  <span className="relative block aspect-[4/3] overflow-hidden bg-[color:var(--canvas)]">
+                    <img src={`/images/first-aid/${a.slug}.jpg`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[color:var(--ink)] backdrop-blur">
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: urgency.dot }} />
+                      {urgency.text}
+                    </span>
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold text-[color:var(--ink)]">{a.title}</span>
-                    <span className="mt-0.5 block truncate text-[12.5px] text-[color:var(--ink-3)]">{look.hint}</span>
+                  <span className="block px-3 pb-3 pt-2.5">
+                    <span className="block text-[14.5px] font-semibold leading-tight text-[color:var(--ink)]">{a.title}</span>
+                    <span className="mt-1 line-clamp-2 block text-[11.5px] leading-snug text-[color:var(--ink-3)]">{look.hint}</span>
                   </span>
-                  <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[color:var(--ink-3)]">
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: urgency.dot }} />
-                    {urgency.text}
-                  </span>
-                  <ArrowRight2 size={16} color="var(--ink-3)" variant="Linear" />
                 </button>
               )
             })}
@@ -294,7 +289,6 @@ export function FirstAidDetailPage() {
     )
   }
 
-  const Icon = article.icon
   const urgency = URGENCY_LABEL[article.urgency]
   const look = lookOf(article.slug)
   const doneCount = done.length
@@ -304,21 +298,20 @@ export function FirstAidDetailPage() {
       <FirstAidHeader title={article.title} onBack={() => navigate('/first-aid')} />
 
       <div className="mx-auto w-full max-w-lg space-y-4 px-5 pt-2">
-        <section className="rounded-[22px] bg-[color:var(--card)] p-5 ring-1 ring-[color:var(--line)]">
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[color:var(--canvas)] ring-1 ring-[color:var(--line)]">
-              <Icon size={22} color={look.to} variant="Linear" />
-            </span>
-            <div className="min-w-0">
-              <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--ink-3)]">
+        <section className="overflow-hidden rounded-[22px] bg-[color:var(--card)] ring-1 ring-[color:var(--line)]">
+          <div className="relative aspect-[16/9] bg-[color:var(--canvas)]">
+            <img src={`/images/first-aid/${article.slug}.jpg`} alt="" className="h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(7,24,51,0.75))]" />
+            <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[10.5px] font-semibold text-[color:var(--ink)]">
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: urgency.dot }} />
                 {urgency.text}
               </span>
-              <h2 className="mt-0.5 text-[22px] font-bold leading-tight tracking-[-0.02em] text-[color:var(--ink)]">{article.title}</h2>
+              <h2 className="mt-1.5 text-[24px] font-bold leading-tight tracking-[-0.02em]">{article.title}</h2>
+              <p className="mt-0.5 text-[13px] text-white/85">{look.hint}</p>
             </div>
           </div>
-          <p className="mt-3 text-[13.5px] leading-snug text-[color:var(--ink-2)]">{look.hint}</p>
-          <div className="mt-4">
+          <div className="px-4 py-3.5">
             <div className="flex items-center justify-between text-[11.5px] text-[color:var(--ink-3)]">
               <span>{doneCount}/{article.steps.length} qadam bajarildi</span>
               <span>{doneCount === article.steps.length ? 'Hammasi bajarildi' : 'Qadamni bosib belgilang'}</span>
