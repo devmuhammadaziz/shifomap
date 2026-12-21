@@ -102,6 +102,17 @@ const QUICK: QuickTile[] = [
   },
 ]
 
+/** Bright look for quick tiles: gradient badge + soft tint (keyed by action). */
+const QUICK_LOOK: Record<string, { from: string; to: string; tint: string }> = {
+  ai: { from: '#3B82F6', to: '#6D28D9', tint: '#EEF2FF' },
+  pills: { from: '#FBBF24', to: '#F97316', tint: '#FFF7ED' },
+  clinic: { from: '#0EA5E9', to: '#0A4FD4', tint: '#EFF6FF' },
+  quiz: { from: '#F472B6', to: '#DB2777', tint: '#FDF2F8' },
+  visit: { from: '#34D399', to: '#059669', tint: '#ECFDF5' },
+  loyalty: { from: '#FB7185', to: '#E11D48', tint: '#FFF1F2' },
+  aid: { from: '#22D3EE', to: '#0284C7', tint: '#ECFEFF' },
+}
+
 function HomeLoading() {
   return (
     <div className="space-y-4">
@@ -217,21 +228,38 @@ export function HomePage() {
                     key={action.key}
                     type="button"
                     onClick={() => navigate(action.path)}
-                    className="relative flex min-h-[118px] flex-col items-start rounded-[20px] border border-[#E2E8F0] bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition active:scale-[0.98] sy-ring"
+                    className="relative flex min-h-[118px] flex-col items-start overflow-hidden rounded-[20px] border border-white p-4 text-left shadow-[var(--shadow-card)] transition active:scale-[0.98] sy-ring"
+                    style={{
+                      background: QUICK_LOOK[action.key]
+                        ? `linear-gradient(150deg, ${QUICK_LOOK[action.key].tint} 0%, #ffffff 70%)`
+                        : '#ffffff',
+                    }}
                   >
+                    {QUICK_LOOK[action.key] ? (
+                      <span className="pointer-events-none absolute -right-3 -top-3 opacity-[0.10]" aria-hidden>
+                        <Icon size={76} color={QUICK_LOOK[action.key].to} variant="Bold" />
+                      </span>
+                    ) : null}
                     {badge > 0 ? (
                       <span className="absolute right-3 top-3 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F59E0B] px-1.5 text-[11px] font-bold text-white">
                         {badge > 99 ? '99+' : badge}
                       </span>
                     ) : null}
-                    <span
-                      className={cn(
-                        'flex h-11 w-11 items-center justify-center rounded-[14px]',
-                        action.tile
-                      )}
-                    >
-                      <Icon size={22} color={action.iconColor} variant="Bulk" />
-                    </span>
+                    {QUICK_LOOK[action.key] ? (
+                      <span
+                        className="flex h-12 w-12 items-center justify-center rounded-[16px]"
+                        style={{
+                          background: `linear-gradient(135deg, ${QUICK_LOOK[action.key].from}, ${QUICK_LOOK[action.key].to})`,
+                          boxShadow: `0 10px 20px -8px ${QUICK_LOOK[action.key].to}`,
+                        }}
+                      >
+                        <Icon size={24} color="#ffffff" variant="Bold" />
+                      </span>
+                    ) : (
+                      <span className={cn('flex h-11 w-11 items-center justify-center rounded-[14px]', action.tile)}>
+                        <Icon size={22} color={action.iconColor} variant="Bulk" />
+                      </span>
+                    )}
                     <p className="mt-3 text-[15px] font-bold text-[#0F172A]">{action.title}</p>
                     <p className="mt-0.5 text-[12px] font-medium text-[#64748B]">{action.caption}</p>
                   </button>
